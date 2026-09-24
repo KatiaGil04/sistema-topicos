@@ -36,6 +36,7 @@
     <script>
         window._AdminLTE_Ready(() => {
             const form = document.getElementById('brand-crud-form');
+            const modal = document.getElementById('brand-crud-modal');
             const method = document.getElementById('brand-crud-method');
             const title = document.getElementById('brand-crud-modal-title');
             const submit = document.getElementById('brand-modal-submit');
@@ -67,21 +68,28 @@
                 details.querySelector('[data-detail="updated-at"]').textContent = data.updatedAt || '-';
             }
 
-            document.querySelector('.crud-header__button').addEventListener('click', () => {
-                setModalMode({ action: '', name: '', description: '', status: 'active' }, 'create');
-            });
+            modal.addEventListener('show.bs.modal', (event) => {
+                const button = event.relatedTarget;
 
-            document.querySelectorAll('.js-brand-edit, .js-brand-view').forEach((button) => {
-                button.addEventListener('click', () => {
+                if (button.classList.contains('crud-header__button')) {
                     setModalMode({
-                        action: button.dataset.action || '',
-                        name: button.dataset.name || '',
-                        description: button.dataset.description || '',
-                        status: button.dataset.status || 'active',
-                        createdAt: button.dataset.createdAt || '',
-                        updatedAt: button.dataset.updatedAt || '',
-                    }, button.classList.contains('js-brand-view') ? 'detail' : 'edit');
-                });
+                        action: '',
+                        name: '',
+                        description: '',
+                        status: 'active',
+                    }, 'create');
+
+                    return;
+                }
+
+                setModalMode({
+                    action: button.dataset.action || '',
+                    name: button.dataset.name || '',
+                    description: button.dataset.description || '',
+                    status: button.dataset.status || 'active',
+                    createdAt: button.dataset.createdAt || '',
+                    updatedAt: button.dataset.updatedAt || '',
+                }, button.classList.contains('js-brand-view') ? 'detail' : 'edit');
             });
         });
     </script>

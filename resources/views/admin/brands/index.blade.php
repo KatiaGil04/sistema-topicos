@@ -191,8 +191,8 @@
                 text: 'Esta acción no se puede revertir!',
                 icon: 'warning',
                 showCancelButton: true,
-                confirmButtonColor: '#3085d6',
-                cancelButtonColor: '#d33',
+                confirmButtonColor: '#012549',
+                cancelButtonColor: 'rgb(153, 29, 29)',
                 confirmButtonText: 'Si, eliminar!'
             }).then((result) => {
                 if (result.isConfirmed) {
