@@ -1,58 +1,218 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Proyecto RSU
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplicación web desarrollada con Laravel para la gestión del proyecto RSU. Actualmente incluye el módulo administrativo de marcas, con filtros, DataTables y operaciones CRUD mediante modales reutilizables.
 
-## About Laravel
+## Requisitos
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Instala estas herramientas antes de iniciar:
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- PHP 8.3 o superior.
+- Composer 2.
+- Node.js y npm.
+- Una base de datos:
+  - SQLite para una instalación rápida.
+  - MySQL/MariaDB si utilizarás una base de datos compartida.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Puedes comprobar las versiones instaladas con:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php -v
+composer --version
+node --version
+npm --version
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Instalación
 
-## Contributing
+Clona el proyecto y entra en su carpeta:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+git clone <URL_DEL_REPOSITORIO>
+cd example-app
+```
 
-## Code of Conduct
+Instala las dependencias de PHP y JavaScript:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+composer install
+npm install
+```
 
-## Security Vulnerabilities
+Crea el archivo de configuración local y genera la clave de la aplicación:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-## License
+> En Windows PowerShell, si `cp` no está disponible, utiliza:
+>
+> ```powershell
+> Copy-Item .env.example .env
+> ```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Configuración de la base de datos
+
+### Opción rápida: SQLite
+
+Configura SQLite en `.env`:
+
+```dotenv
+DB_CONNECTION=sqlite
+```
+
+Crea el archivo de base de datos si no existe:
+
+```bash
+php -r "file_exists('database/database.sqlite') || touch('database/database.sqlite');"
+```
+
+En Windows PowerShell puedes usar:
+
+```powershell
+New-Item database/database.sqlite -ItemType File -Force
+```
+
+### Opción MySQL/MariaDB
+
+Reemplaza la configuración de base de datos en `.env`:
+
+```dotenv
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=nombre_de_la_base
+DB_USERNAME=usuario
+DB_PASSWORD=contraseña
+```
+
+Primero crea la base de datos indicada y luego ejecuta las migraciones.
+
+## Migraciones
+
+Ejecuta las migraciones para crear las tablas:
+
+```bash
+php artisan migrate
+```
+
+Si necesitas datos de prueba y existen seeders configurados:
+
+```bash
+php artisan db:seed
+```
+
+## Archivos públicos
+
+Si el proyecto utiliza archivos almacenados en `storage/app/public`, crea el enlace público:
+
+```bash
+php artisan storage:link
+```
+
+## Ejecutar el proyecto
+
+Para trabajar en desarrollo, inicia Laravel:
+
+```bash
+php artisan serve
+```
+
+En otra terminal, inicia Vite para recompilar los recursos durante el desarrollo:
+
+```bash
+npm run dev
+```
+
+Abre la aplicación en:
+
+```text
+http://localhost:8000
+```
+
+También puedes usar el script combinado definido en `composer.json`:
+
+```bash
+composer run dev
+```
+
+## Compilar recursos para producción
+
+```bash
+npm run build
+```
+
+## Módulo de marcas
+
+El CRUD de marcas está disponible en:
+
+```text
+http://localhost:8000/brands
+```
+
+Incluye:
+
+- Listado con DataTables.
+- Búsqueda global.
+- Filtro por marca.
+- Filtro por estado.
+- Paginación.
+- Registro mediante modal Bootstrap.
+- Edición mediante modal Bootstrap.
+- Vista de detalle mediante modal Bootstrap.
+- Eliminación con confirmación SweetAlert2.
+
+## Pruebas y mantenimiento
+
+Ejecuta las pruebas existentes con:
+
+```bash
+php artisan test
+```
+
+Limpia las cachés de Laravel cuando cambies configuración, rutas o vistas:
+
+```bash
+php artisan optimize:clear
+```
+
+Para validar que las vistas Blade compilan:
+
+```bash
+php artisan view:cache
+```
+
+## Variables de entorno y seguridad
+
+El archivo `.env` contiene configuración local y secretos. No lo subas al repositorio. Está excluido mediante `.gitignore`, junto con `.env.backup` y `.env.production`.
+
+Para un nuevo entorno:
+
+1. Copia `.env.example` a `.env`.
+2. Configura la base de datos.
+3. Ejecuta `php artisan key:generate`.
+4. Ejecuta las migraciones.
+
+## Estructura relevante
+
+```text
+app/
+  Http/Controllers/Admin/       Controladores administrativos
+  Models/                       Modelos Eloquent
+public/css/admin/               Estilos reutilizables del panel CRUD
+resources/views/admin/brands/   Vista del módulo de marcas y su modal
+resources/views/components/admin/ Componentes Blade reutilizables
+routes/web.php                  Rutas web
+database/migrations/            Estructura de la base de datos
+```
+
+## Tecnologías principales
+
+- Laravel 13.
+- PHP 8.3 o superior.
+- AdminLTE 4.
+- Bootstrap 5.
+- DataTables.
+- SweetAlert2.
+- Livewire 3.
+- Vite.
