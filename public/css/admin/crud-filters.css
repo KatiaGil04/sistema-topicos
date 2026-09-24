@@ -1,0 +1,54 @@
+.crud-filters {
+    align-items: center;
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: minmax(300px, 2fr) minmax(180px, 1fr) minmax(180px, 1fr) auto;
+    margin-bottom: 0;
+}
+
+.crud-filter-global-field {
+    min-width: 0;
+}
+
+.crud-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin: 0;
+}
+
+.crud-filter-field > span {
+    color: #43474e;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.crud-filter-field .form-control,
+.crud-filter-field .form-select,
+.crud-filters .form-select option {
+    font-size: 0.875rem;
+}
+
+.crud-filters .form-select option {
+    color: #000;
+}
+
+.crud-filter-clear {
+    align-self: end;
+    border-color: #cbd3db;
+    color: #65717d;
+    font-size: 0.8125rem;
+    margin-bottom: 0;
+}
+
+.crud-filter-clear:hover {
+    background: #f8fafc;
+    border-color: #b8c2cc;
+    color: #52606d;
+}
+
+@media (max-width: 767.98px) {
+    .crud-filters {
+        grid-template-columns: 1fr;
+    }
+}

@@ -1,0 +1,57 @@
+.crud-status {
+    background: #dff1e5;
+    border-radius: 9999px;
+    color: #000;
+    display: inline-block;
+    font-weight: 400;
+    padding: 0.3rem 0.75rem;
+}
+
+.crud-status-inactive {
+    background: #f8dede;
+}
+
+.crud-status-active {
+    color: #000;
+}
+
+.crud-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+    white-space: nowrap;
+}
+
+.crud-actions-cell {
+    white-space: nowrap;
+}
+
+.crud-action {
+    background: transparent;
+    border: 0;
+    display: inline-flex;
+    font-size: 1.1rem;
+    justify-content: center;
+    margin: 0;
+    padding: 0.15rem;
+    text-decoration: none;
+    transition: transform 0.2s ease;
+}
+
+.crud-action-view {
+    color: #6fa6d1;
+}
+
+.crud-action-edit {
+    color: #b58acb;
+}
+
+.crud-action-delete {
+    color: #d87979;
+}
+
+.crud-action:hover {
+    background: transparent;
+    transform: translateY(-1px);
+}

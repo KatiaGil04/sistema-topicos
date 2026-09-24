@@ -1,0 +1,27 @@
+/* Custom logo styles to display full height without cutting */
+.sidebar-brand {
+  padding: 1rem 0.5rem !important;
+  min-height: auto !important;
+}
+
+.sidebar-brand .brand-link {
+  padding: 0 !important;
+  min-height: auto !important;
+}
+
+.sidebar-brand .brand-link img {
+  max-height: none !important;
+  height: auto !important;
+  width: 100% !important;
+  object-fit: contain;
+}
+
+.sidebar-brand .brand-image,
+.sidebar-brand .brand-image-xs,
+.sidebar-brand .brand-image-xl {
+  max-height: none !important;
+  float: none !important;
+  width: 100% !important;
+  margin: 0 !important;
+  line-height: normal;
+}

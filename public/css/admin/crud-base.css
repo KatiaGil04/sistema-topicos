@@ -1,0 +1,48 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+body {
+    font-family: 'Inter', sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
+.crud-table-card {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    margin: 0 2.5rem 2rem;
+}
+
+.crud-table-card > .card-body {
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+}
+
+.crud-filters-panel,
+.crud-data-panel {
+    background: #fff !important;
+    border: 1px solid #e1e5e9;
+    border-radius: 0.5rem;
+    box-shadow: none;
+    padding: 1rem;
+}
+
+.crud-filters-panel {
+    margin-bottom: 1rem;
+}
+
+.crud-data-panel {
+    overflow-x: auto;
+}
+
+@media (max-width: 767.98px) {
+    .crud-table-card {
+        margin: 0 1rem 1.5rem;
+    }
+}

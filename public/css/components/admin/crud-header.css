@@ -1,0 +1,76 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;800&display=swap');
+
+.crud-header {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+    margin: 2.5rem 2.5rem 2rem;
+}
+
+.crud-header__title {
+    color: #002448;
+    font-family: 'Inter', sans-serif;
+    font-size: 40px;
+    font-weight: 800;
+    line-height: 48px;
+    margin: 0 0 0.65rem;
+}
+
+.crud-header__title::after {
+    background: #f7c600;
+    border-radius: 9999px;
+    content: '';
+    display: block;
+    height: 0.45rem;
+    margin-top: 0.5rem;
+    width: 6.25rem;
+}
+
+.crud-header__description {
+    color: #43474e;
+    font-family: 'Inter', sans-serif;
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 28px;
+    margin: 0;
+}
+
+.crud-header__button {
+    align-items: center;
+    background: #012549;
+    border: 1px solid #000;
+    border-radius: 10px;
+    color: #fff;
+    display: inline-flex;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    gap: 0.6rem;
+    line-height: 20px;
+    padding: 12px 24px;
+    text-decoration: none;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.crud-header__button:hover {
+    background: #012549;
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+@media (max-width: 767.98px) {
+    .crud-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 1rem;
+        margin: 1.5rem 1rem 1.5rem;
+    }
+
+    .crud-header__title {
+        font-size: 2rem;
+    }
+
+    .crud-header__button {
+        justify-content: center;
+        width: 100%;
+    }
+}
