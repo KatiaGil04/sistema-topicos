@@ -9,9 +9,7 @@ Instala estas herramientas antes de iniciar:
 - PHP 8.3 o superior.
 - Composer 2.
 - Node.js y npm.
-- Una base de datos:
-  - SQLite para una instalación rápida.
-  - MySQL/MariaDB si utilizarás una base de datos compartida.
+- MySQL 8 o superior.
 
 Puedes comprobar las versiones instaladas con:
 
@@ -51,42 +49,26 @@ php artisan key:generate
 > Copy-Item .env.example .env
 > ```
 
-## Configuración de la base de datos
+## Configuración de MySQL
 
-### Opción rápida: SQLite
+Crea una base de datos en MySQL, por ejemplo:
 
-Configura SQLite en `.env`:
-
-```dotenv
-DB_CONNECTION=sqlite
+```sql
+CREATE DATABASE rsu CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-Crea el archivo de base de datos si no existe:
-
-```bash
-php -r "file_exists('database/database.sqlite') || touch('database/database.sqlite');"
-```
-
-En Windows PowerShell puedes usar:
-
-```powershell
-New-Item database/database.sqlite -ItemType File -Force
-```
-
-### Opción MySQL/MariaDB
-
-Reemplaza la configuración de base de datos en `.env`:
+Configura las credenciales de MySQL en `.env`:
 
 ```dotenv
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=nombre_de_la_base
-DB_USERNAME=usuario
-DB_PASSWORD=contraseña
+DB_DATABASE=rsu
+DB_USERNAME=root
+DB_PASSWORD=
 ```
 
-Primero crea la base de datos indicada y luego ejecuta las migraciones.
+Si tu instalación utiliza otro usuario, contraseña, host o puerto, reemplaza estos valores según tu configuración local. Luego ejecuta las migraciones.
 
 ## Migraciones
 
@@ -169,6 +151,8 @@ Ejecuta las pruebas existentes con:
 ```bash
 php artisan test
 ```
+
+Las pruebas del proyecto deben ejecutarse con una conexión MySQL disponible y configurada en el entorno de pruebas.
 
 Limpia las cachés de Laravel cuando cambies configuración, rutas o vistas:
 
