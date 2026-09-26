@@ -1,0 +1,257 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Incident;
+use App\Models\Operation;
+use App\Models\OperationCrew;
+use App\Models\OperationGpsPoint;
+use App\Models\OperationSubstitution;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class OperationController extends Controller
+{
+    /**
+     * Operación del día e inicio de recorrido (Fila 10 / N° 6).
+     */
+    public function index(Request $request): View
+    {
+        $query = Operation::with(['activeCrews', 'substitutions', 'gpsPoints']);
+
+        if ($request->filled('date')) {
+            $query->whereDate('date', $request->date);
+        } else {
+            $query->whereDate('date', today());
+        }
+
+        if ($request->filled('shift')) {
+            $query->where('shift', 'like', "%{$request->shift}%");
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        $operations = $query->orderBy('scheduled_start_time')->get();
+
+        // Resumen
+        $totalToday = $operations->count();
+        $inProgress = $operations->where('status', 'EN_RECORRIDO')->count();
+        $completed = $operations->where('status', 'FINALIZADA')->count();
+        $pending = $operations->where('status', 'PROGRAMADA')->count();
+
+        return view('admin.operations.index', compact(
+            'operations',
+            'totalToday',
+            'inProgress',
+            'completed',
+            'pending'
+        ));
+    }
+
+    /**
+     * Inicia el recorrido con validación de requisitos según SCRUM (Fila 10 / N° 6).
+     */
+    public function start(Request $request, Operation $operation): RedirectResponse
+    {
+        $reasons = [];
+        if (! $operation->canStart($reasons)) {
+            return redirect()->route('admin.operations.index')
+                ->with('error', 'No se puede iniciar el recorrido:')
+                ->with('start_errors', $reasons);
+        }
+
+        $operation->start();
+
+        return redirect()->route('admin.operations.tracking', $operation)
+            ->with('success', "Recorrido de la operación {$operation->code} iniciado exitosamente.");
+    }
+
+    /**
+     * Pantalla de Recorrido en Curso (Fila 5 / N° 8 - Móvil).
+     */
+    public function tracking(Operation $operation): View
+    {
+        $operation->load(['activeCrews', 'substitutions', 'gpsPoints']);
+
+        // Buscar incidencias reportadas en esta zona/vehículo
+        $relatedIncidents = Incident::where('vehicle', $operation->vehicle)
+            ->orWhere('zone', $operation->zone)
+            ->orderByDesc('reported_at')
+            ->take(5)
+            ->get();
+
+        return view('admin.operations.tracking', compact('operation', 'relatedIncidents'));
+    }
+
+    /**
+     * Actualiza contador de compactadas (+ o -) (Fila 5 / N° 8).
+     */
+    public function updateCompacted(Request $request, Operation $operation): JsonResponse|RedirectResponse
+    {
+        $delta = (int) $request->input('delta', 1);
+        $newCount = max(0, $operation->compacted_count + $delta);
+        $operation->update(['compacted_count' => $newCount]);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'compacted_count' => $newCount,
+            ]);
+        }
+
+        return back()->with('success', "Contador de compactadas actualizado: {$newCount}");
+    }
+
+    /**
+     * Registra punto GPS emitido periódicamente desde campo (Fila 5 / N° 8).
+     */
+    public function sendGps(Request $request, Operation $operation): JsonResponse
+    {
+        $validated = $request->validate([
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'speed' => ['nullable', 'numeric'],
+        ]);
+
+        $point = OperationGpsPoint::create([
+            'operation_id' => $operation->id,
+            'latitude' => $validated['latitude'],
+            'longitude' => $validated['longitude'],
+            'speed' => $validated['speed'] ?? null,
+            'recorded_at' => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'point_id' => $point->id,
+            'time' => $point->recorded_at->format('H:i:s'),
+        ]);
+    }
+
+    /**
+     * Finaliza la operación con confirmación (Fila 5 / N° 8).
+     */
+    public function finish(Request $request, Operation $operation): RedirectResponse
+    {
+        $operation->finish();
+
+        return redirect()->route('admin.operations.show', $operation)
+            ->with('success', "Operación {$operation->code} finalizada con éxito.");
+    }
+
+    /**
+     * Sustituciones de personal o vehículo (Fila 11 / N° 7).
+     */
+    public function substitute(Request $request, Operation $operation): RedirectResponse
+    {
+        $validated = $request->validate([
+            'type' => ['required', 'in:personal,vehiculo'],
+            'outgoing_resource' => ['required', 'string', 'max:150'],
+            'incoming_resource' => ['required', 'string', 'max:150'],
+            'reason' => ['required', 'string', 'max:500'],
+            'authorized_by' => ['nullable', 'string', 'max:150'],
+        ], [
+            'outgoing_resource.required' => 'Debe indicar el recurso saliente.',
+            'incoming_resource.required' => 'Debe indicar el recurso entrante.',
+            'reason.required' => 'Debe detallar el motivo de la sustitución.',
+        ]);
+
+        if ($validated['type'] === 'personal') {
+            // Desactivar tripulante saliente
+            OperationCrew::where('operation_id', $operation->id)
+                ->where('person_name', $validated['outgoing_resource'])
+                ->update(['is_active' => false]);
+
+            // Crear nuevo tripulante activo con asistencia
+            OperationCrew::create([
+                'operation_id' => $operation->id,
+                'person_name' => $validated['incoming_resource'],
+                'role' => $request->input('role', 'Ayudante (Sustitución)'),
+                'attendance_status' => 'asistio',
+                'is_active' => true,
+                'notes' => 'Ingreso por sustitución: '.$validated['reason'],
+            ]);
+        } else {
+            // Sustitución de vehículo
+            $operation->update([
+                'vehicle' => $validated['incoming_resource'],
+            ]);
+        }
+
+        // Registrar en bitácora de sustituciones
+        OperationSubstitution::create([
+            'operation_id' => $operation->id,
+            'type' => $validated['type'],
+            'outgoing_resource' => $validated['outgoing_resource'],
+            'incoming_resource' => $validated['incoming_resource'],
+            'reason' => $validated['reason'],
+            'authorized_by' => $validated['authorized_by'] ?? auth()->user()?->name ?? 'Supervisor de Operaciones',
+            'substituted_at' => now(),
+        ]);
+
+        return back()->with('success', 'Sustitución registrada en bitácora correctamente.');
+    }
+
+    /**
+     * Detalle de operación - Solo lectura (Fila 12 / N° 11).
+     */
+    public function show(Operation $operation): View
+    {
+        $operation->load(['crews', 'substitutions', 'gpsPoints']);
+
+        $relatedIncidents = Incident::where('vehicle', $operation->vehicle)
+            ->orWhere('zone', $operation->zone)
+            ->orderByDesc('reported_at')
+            ->get();
+
+        return view('admin.operations.show', compact('operation', 'relatedIncidents'));
+    }
+
+    /**
+     * Monitoreo en tiempo real (Fila 6 / N° 5).
+     */
+    public function monitoring(Request $request): View
+    {
+        $activeOperations = Operation::with(['gpsPoints', 'activeCrews'])
+            ->where('status', 'EN_RECORRIDO')
+            ->get();
+
+        return view('admin.operations.monitoring', compact('activeOperations'));
+    }
+
+    /**
+     * Polling de posiciones GPS cada 10-15s (Fila 6 / N° 5).
+     */
+    public function gpsPolling(): JsonResponse
+    {
+        $operations = Operation::with(['gpsPoints' => fn ($q) => $q->latest('recorded_at')->take(1)])
+            ->where('status', 'EN_RECORRIDO')
+            ->get()
+            ->map(function ($op) {
+                $lastGps = $op->gpsPoints->first();
+
+                return [
+                    'id' => $op->id,
+                    'code' => $op->code,
+                    'zone' => $op->zone,
+                    'vehicle' => $op->vehicle,
+                    'compacted_count' => $op->compacted_count,
+                    'lat' => $lastGps?->latitude ?? -12.046374,
+                    'lng' => $lastGps?->longitude ?? -77.042793,
+                    'speed' => $lastGps?->speed ?? 0,
+                    'last_update' => $lastGps?->recorded_at?->diffForHumans() ?? 'Reciente',
+                    'detail_url' => route('admin.operations.show', $op),
+                ];
+            });
+
+        return response()->json([
+            'timestamp' => now()->toIso8601String(),
+            'operations' => $operations,
+        ]);
+    }
+}

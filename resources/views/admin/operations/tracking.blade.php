@@ -1,0 +1,254 @@
+@extends('layouts.admin.crud')
+
+@section('title', 'Recorrido en Curso - Operación ' . $operation->code)
+
+@section('crud-content')
+    <div class="container py-3" style="max-width: 620px;">
+        {{-- Tarjeta Principal de la Operación en Campo --}}
+        <div class="card shadow-sm border-0 rounded-4 mb-3 overflow-hidden">
+            <div class="card-header text-white p-3" style="background: linear-gradient(135deg, #012549 0%, #004085 100%);">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="badge bg-danger text-white px-3 py-1 rounded-pill animate-pulse">
+                        <i class="bi bi-record-circle me-1"></i> EN RECORRIDO
+                    </span>
+                    <a href="{{ route('admin.operations.index') }}" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                        <i class="bi bi-arrow-left"></i> Salir
+                    </a>
+                </div>
+                <h4 class="mb-1 fw-bold text-white">{{ $operation->code }}</h4>
+                <div class="text-white-50 small mb-2">
+                    <i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ $operation->zone }} | {{ $operation->route_name }}
+                </div>
+                <div class="d-flex gap-3 small text-white-50">
+                    <div><i class="bi bi-truck me-1"></i>{{ $operation->vehicle }}</div>
+                    <div><i class="bi bi-clock me-1"></i>Inicio: {{ $operation->real_start_time?->format('H:i') ?? '--:--' }}</div>
+                </div>
+            </div>
+
+            <div class="card-body p-4">
+                {{-- Cronómetro de Tiempo Transcurrido --}}
+                <div class="text-center p-3 mb-3 bg-light rounded-3 border">
+                    <div class="small text-muted text-uppercase fw-semibold mb-1">Tiempo Transcurrido</div>
+                    <div id="stopwatch" class="display-6 fw-bold text-primary" style="font-family: monospace;">00:00:00</div>
+                </div>
+
+                {{-- Tripulación en Campo --}}
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted text-uppercase mb-1">Tripulación en servicio</label>
+                    <div class="d-flex flex-wrap gap-1">
+                        @foreach ($operation->activeCrews as $c)
+                            <span class="badge bg-light text-dark border px-2 py-1">
+                                <i class="bi bi-person-badge text-primary me-1"></i>{{ $c->role }}: <strong>{{ $c->person_name }}</strong>
+                            </span>
+                        @endforeach
+                    </div>
+                </div>
+
+                <hr class="my-3">
+
+                {{-- CONTADOR DE COMPACTADAS (Botones grandes según SCRUM) --}}
+                <div class="text-center mb-4 p-3 rounded-4" style="background: #f8fafc; border: 2px dashed #cbd5e1;">
+                    <label class="form-label fw-bold text-dark mb-2">
+                        <i class="bi bi-recycle text-success me-1"></i> Contador de Compactadas
+                    </label>
+                    <div class="d-flex align-items-center justify-content-center gap-3 my-2">
+                        {{-- Botón Disminuir / Corrección --}}
+                        <button type="button" id="btn-dec-compacted" class="btn btn-outline-danger btn-lg rounded-circle"
+                            style="width: 60px; height: 60px; font-size: 1.8rem; line-height: 1;" title="Restar o corrección">
+                            <i class="bi bi-dash"></i>
+                        </button>
+
+                        <div class="px-4 py-2 bg-white rounded-3 border shadow-sm text-center" style="min-width: 120px;">
+                            <div id="compacted-display" class="display-4 fw-bold text-dark">{{ $operation->compacted_count }}</div>
+                            <div class="small text-muted">ciclos</div>
+                        </div>
+
+                        {{-- Botón Sumar Compactada --}}
+                        <button type="button" id="btn-inc-compacted" class="btn btn-success btn-lg rounded-circle"
+                            style="width: 60px; height: 60px; font-size: 1.8rem; line-height: 1;" title="Añadir compactada">
+                            <i class="bi bi-plus"></i>
+                        </button>
+                    </div>
+                    <small class="text-muted">Presione (+) en cada ciclo de compactación del camión</small>
+                </div>
+
+                {{-- Estado de Emisión Satelital GPS (cada 10-30s según SCRUM) --}}
+                <div class="p-3 mb-4 bg-light rounded-3 border d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="fw-semibold small text-dark"><i class="bi bi-broadcast text-primary me-1"></i> Monitoreo GPS Activo</div>
+                        <div id="gps-status-msg" class="small text-muted">Transmitiendo ubicación satelital cada 15 segundos</div>
+                    </div>
+                    <div class="spinner-grow spinner-grow-sm text-success" role="status">
+                        <span class="visually-hidden">Transmitiendo...</span>
+                    </div>
+                </div>
+
+                {{-- Botones de Acción Rápida --}}
+                <div class="d-grid gap-2">
+                    {{-- Atajo para registrar incidencia según SCRUM --}}
+                    <a href="{{ route('admin.incidents.create') }}?zone={{ urlencode($operation->zone) }}&vehicle={{ urlencode($operation->vehicle) }}"
+                        class="btn btn-outline-danger btn-lg fw-semibold py-3 rounded-pill">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i> Reportar Incidencia en Ruta
+                    </a>
+
+                    {{-- Botón Finalizar Recorrido con confirmación --}}
+                    <button type="button" class="btn btn-danger btn-lg fw-bold py-3 rounded-pill mt-2"
+                        data-bs-toggle="modal" data-bs-target="#modal-finish-operation">
+                        <i class="bi bi-flag-fill me-2"></i> Finalizar Recorrido
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal Confirmar Finalización --}}
+    <div class="modal fade" id="modal-finish-operation" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content crud-modal">
+                <div class="modal-header">
+                    <div class="crud-modal-heading">
+                        <span class="crud-modal-icon" aria-hidden="true" style="background: #f8dede; color: #721c24;">
+                            <i class="bi bi-flag"></i>
+                        </span>
+                        <div>
+                            <h2 class="modal-title">Finalizar Operación</h2>
+                            <p class="crud-modal-description">{{ $operation->code }}</p>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <form action="{{ route('admin.operations.finish', $operation) }}" method="POST">
+                    @csrf
+                    <div class="modal-body">
+                        <p class="mb-2">¿Confirmar la finalización del recorrido en la <strong>{{ $operation->zone }}</strong>?</p>
+                        <ul class="small text-muted mb-0">
+                            <li>Se registrará la hora actual como fin real del recorrido.</li>
+                            <li>El estado pasará a <strong>FINALIZADA</strong>.</li>
+                            <li>Total de compactadas registradas: <strong id="finish-compacted-count">{{ $operation->compacted_count }}</strong>.</li>
+                        </ul>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Continuar Recorrido</button>
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-check-lg"></i> Sí, Finalizar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@stop
+
+@push('js')
+    <script>
+        window._AdminLTE_Ready(() => {
+            // Cronómetro de tiempo transcurrido
+            const startTimeStr = @json($operation->real_start_time?->toIso8601String() ?? now()->toIso8601String());
+            const startTime = new Date(startTimeStr).getTime();
+            const stopwatch = document.getElementById('stopwatch');
+
+            function updateTimer() {
+                const now = new Date().getTime();
+                const diff = Math.max(0, now - startTime);
+
+                const hours = Math.floor(diff / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+                const pad = (n) => n.toString().padStart(2, '0');
+                if (stopwatch) {
+                    stopwatch.textContent = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+                }
+            }
+
+            setInterval(updateTimer, 1000);
+            updateTimer();
+
+            // Contador de compactadas Ajax
+            const display = document.getElementById('compacted-display');
+            const finishDisplay = document.getElementById('finish-compacted-count');
+            const btnInc = document.getElementById('btn-inc-compacted');
+            const btnDec = document.getElementById('btn-dec-compacted');
+            const compactedUrl = @json(route('admin.operations.compacted', $operation));
+
+            function changeCompacted(delta) {
+                fetch(compactedUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ delta: delta })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        display.textContent = data.compacted_count;
+                        if (finishDisplay) finishDisplay.textContent = data.compacted_count;
+                    }
+                })
+                .catch(err => console.error('Error al actualizar compactadas:', err));
+            }
+
+            if (btnInc) btnInc.addEventListener('click', () => changeCompacted(1));
+            if (btnDec) btnDec.addEventListener('click', () => changeCompacted(-1));
+
+            // Transmisión GPS periódica cada 15 segundos
+            const gpsUrl = @json(route('admin.operations.gps', $operation));
+            const gpsMsg = document.getElementById('gps-status-msg');
+
+            function emitGPS() {
+                if (!navigator.geolocation) {
+                    if (gpsMsg) gpsMsg.textContent = 'GPS no soportado en este dispositivo.';
+                    return;
+                }
+
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        fetch(gpsUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                latitude: pos.coords.latitude,
+                                longitude: pos.coords.longitude,
+                                speed: pos.coords.speed || 0
+                            })
+                        })
+                        .then(res => res.json())
+                        .then(d => {
+                            if (gpsMsg) gpsMsg.textContent = `Última señal enviada a las ${d.time}`;
+                        })
+                        .catch(() => {
+                            if (gpsMsg) gpsMsg.textContent = 'Reintentando señal satelital...';
+                        });
+                    },
+                    (err) => {
+                        // Simulación fallback si se deniega en desktop para pruebas
+                        fetch(gpsUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                latitude: -12.046374 + (Math.random() - 0.5) * 0.005,
+                                longitude: -77.042793 + (Math.random() - 0.5) * 0.005,
+                                speed: 15
+                            })
+                        });
+                    },
+                    { enableHighAccuracy: true, timeout: 6000 }
+                );
+            }
+
+            emitGPS();
+            setInterval(emitGPS, 15000);
+        });
+    </script>
+@endpush

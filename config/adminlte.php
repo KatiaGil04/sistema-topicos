@@ -818,9 +818,22 @@ return [
             'icon' => 'bi bi-map',
         ],
         [
-            'text' => 'Iniciar recorrido',
-            'url' => '#',
-            'icon' => 'bi bi-play',
+            'text' => 'Operación del día',
+            'icon' => 'bi bi-play-circle',
+            'submenu' => [
+                [
+                    'text' => 'Operación e inicio',
+                    'route' => 'admin.operations.index',
+                    'icon' => 'bi bi-clipboard-check',
+                    'active' => ['operations', 'operations/*/tracking', 'operations/*'],
+                ],
+                [
+                    'text' => 'Monitoreo en tiempo real',
+                    'route' => 'admin.operations.monitoring',
+                    'icon' => 'bi bi-broadcast',
+                    'active' => ['operations/monitoring*'],
+                ],
+            ],
         ],
         [
             'text' => 'Gestión de turnos',

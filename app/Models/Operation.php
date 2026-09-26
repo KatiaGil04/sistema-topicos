@@ -1,0 +1,157 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\OperationFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Operation extends Model
+{
+    /** @use HasFactory<OperationFactory> */
+    use HasFactory;
+
+    /**
+     * @var list<string>
+     */
+    protected $fillable = [
+        'code',
+        'date',
+        'shift',
+        'zone',
+        'route_name',
+        'vehicle',
+        'vehicle_status',
+        'status',
+        'scheduled_start_time',
+        'scheduled_end_time',
+        'real_start_time',
+        'real_end_time',
+        'compacted_count',
+        'notes',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'date' => 'date',
+            'real_start_time' => 'datetime',
+            'real_end_time' => 'datetime',
+            'compacted_count' => 'integer',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function ($operation) {
+            if (empty($operation->code)) {
+                $year = now()->format('Y');
+                $nextId = (static::max('id') ?? 0) + 1;
+                $operation->code = sprintf('OP-%s-%04d', $year, $nextId);
+            }
+            if (empty($operation->date)) {
+                $operation->date = today();
+            }
+        });
+    }
+
+    /**
+     * Integrantes de la tripulación asignados.
+     */
+    public function crews(): HasMany
+    {
+        return $this->hasMany(OperationCrew::class);
+    }
+
+    /**
+     * Integrantes activos actualmente.
+     */
+    public function activeCrews(): HasMany
+    {
+        return $this->hasMany(OperationCrew::class)->where('is_active', true);
+    }
+
+    /**
+     * Bitácora de sustituciones.
+     */
+    public function substitutions(): HasMany
+    {
+        return $this->hasMany(OperationSubstitution::class)->orderByDesc('substituted_at');
+    }
+
+    /**
+     * Puntos GPS registrados durante el recorrido.
+     */
+    public function gpsPoints(): HasMany
+    {
+        return $this->hasMany(OperationGpsPoint::class)->orderByDesc('recorded_at');
+    }
+
+    /**
+     * Valida si la operación cumple los requisitos para INICIAR según SCRUM.
+     * Regla: INICIAR solo si programación vigente y no cancelada, vehículo disponible,
+     * tripulación completa y con asistencia confirmada.
+     *
+     * @param  list<string>  $reasons
+     */
+    public function canStart(array &$reasons = []): bool
+    {
+        $reasons = [];
+
+        if ($this->status !== 'PROGRAMADA') {
+            $reasons[] = "La operación ya fue iniciada, finalizada o cancelada (Estado actual: {$this->status}).";
+        }
+
+        if ($this->vehicle_status !== 'disponible') {
+            $reasons[] = "El vehículo ({$this->vehicle}) no está disponible (en mantenimiento o averiado).";
+        }
+
+        $activeCrews = $this->activeCrews;
+
+        if ($activeCrews->isEmpty()) {
+            $reasons[] = 'No hay tripulación asignada a esta programación.';
+        } else {
+            // Verificar conductor
+            $hasDriver = $activeCrews->contains(fn ($c) => str_contains(strtolower($c->role), 'conductor') || str_contains(strtolower($c->role), 'chofer'));
+            if (! $hasDriver) {
+                $reasons[] = 'Falta asignar un conductor a la tripulación.';
+            }
+
+            // Verificar semáforo de asistencia
+            $missingAttendance = $activeCrews->filter(fn ($c) => $c->attendance_status !== 'asistio');
+            if ($missingAttendance->isNotEmpty()) {
+                foreach ($missingAttendance as $member) {
+                    $reasons[] = "El tripulante {$member->person_name} ({$member->role}) no tiene asistencia confirmada (Estado: {$member->attendance_status}).";
+                }
+            }
+        }
+
+        return empty($reasons);
+    }
+
+    /**
+     * Inicia el recorrido.
+     */
+    public function start(): void
+    {
+        $this->update([
+            'status' => 'EN_RECORRIDO',
+            'real_start_time' => now(),
+        ]);
+    }
+
+    /**
+     * Finaliza el recorrido.
+     */
+    public function finish(): void
+    {
+        $this->update([
+            'status' => 'FINALIZADA',
+            'real_end_time' => now(),
+        ]);
+    }
+}
