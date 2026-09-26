@@ -68,10 +68,10 @@ class IncidentTest extends TestCase
             'incident_type_id' => $type->id,
             'urgency' => 'critica',
             'description' => 'Neumático reventado en avenida principal',
-            'zone' => 'Zona 4 - Sector Oeste',
-            'vehicle' => 'Camión #10',
-            'latitude' => -12.046374,
-            'longitude' => -77.042793,
+            'zone' => 'Sector Moshoqueque - JLO',
+            'vehicle' => 'Camión Compactador MDJLO #04',
+            'latitude' => -6.762200,
+            'longitude' => -79.841500,
         ];
 
         $response = $this->post(route('admin.incidents.store'), $payload);
@@ -83,7 +83,7 @@ class IncidentTest extends TestCase
             'incident_type_id' => $type->id,
             'urgency' => 'critica',
             'status' => 'abierta',
-            'zone' => 'Zona 4 - Sector Oeste',
+            'zone' => 'Sector Moshoqueque - JLO',
         ]);
 
         $this->assertDatabaseHas('incident_histories', [

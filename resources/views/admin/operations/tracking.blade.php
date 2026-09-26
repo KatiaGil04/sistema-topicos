@@ -237,8 +237,8 @@
                                 'Accept': 'application/json'
                             },
                             body: JSON.stringify({
-                                latitude: -12.046374 + (Math.random() - 0.5) * 0.005,
-                                longitude: -77.042793 + (Math.random() - 0.5) * 0.005,
+                                latitude: -6.762200 + (Math.random() - 0.5) * 0.005,
+                                longitude: -79.841500 + (Math.random() - 0.5) * 0.005,
                                 speed: 15
                             })
                         });

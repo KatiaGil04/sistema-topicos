@@ -132,8 +132,8 @@ class OperationTest extends TestCase
         ]);
 
         $response = $this->postJson(route('admin.operations.gps', $op), [
-            'latitude' => -12.046374,
-            'longitude' => -77.042793,
+            'latitude' => -6.762200,
+            'longitude' => -79.841500,
             'speed' => 20.5,
         ]);
 
@@ -141,7 +141,7 @@ class OperationTest extends TestCase
         $response->assertJson(['success' => true]);
         $this->assertDatabaseHas('operation_gps_points', [
             'operation_id' => $op->id,
-            'latitude' => -12.046374,
+            'latitude' => -6.762200,
         ]);
     }
 

@@ -125,8 +125,8 @@
                         data-code="{{ $op->code }}"
                         data-vehicle="{{ $op->vehicle }}"
                         data-zone="{{ $op->zone }}"
-                        data-lat="{{ $lastGps?->latitude ?? -12.046374 }}"
-                        data-lng="{{ $lastGps?->longitude ?? -77.042793 }}"
+                        data-lat="{{ $lastGps?->latitude ?? -6.7622 }}"
+                        data-lng="{{ $lastGps?->longitude ?? -79.8415 }}"
                         data-compacted="{{ $op->compacted_count }}"
                         data-detail="{{ route('admin.operations.show', $op) }}">
                         <div class="d-flex justify-content-between align-items-center mb-1">
@@ -167,8 +167,8 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script>
         window._AdminLTE_Ready(() => {
-            // Inicializar mapa centrado en Lima / coordenadas de las operaciones
-            const map = L.map('monitoring-map').setView([-12.046374, -77.042793], 13);
+            // Inicializar mapa centrado en José Leonardo Ortiz, Chiclayo
+            const map = L.map('monitoring-map').setView([-6.7622, -79.8415], 14);
 
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,

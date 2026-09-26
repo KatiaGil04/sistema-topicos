@@ -14,19 +14,21 @@ class OperationSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. Operación Lista para Iniciar (Asistencia completa)
+        Operation::query()->delete();
+
+        // 1. Operación Lista para Iniciar en José Leonardo Ortiz (Asistencia completa)
         $op1 = Operation::create([
             'code' => 'OP-2026-0001',
             'date' => today(),
             'shift' => 'Mañana (06:00 - 14:00)',
-            'zone' => 'Zona Norte - Sector 1',
-            'route_name' => 'Ruta N1: Av. Central - Casco Antiguo',
-            'vehicle' => 'Camión Compactador #04 (GH-402)',
+            'zone' => 'Sector Moshoqueque - JLO',
+            'route_name' => 'Ruta 01: Mercado Mayorista Moshoqueque - Av. Kennedy',
+            'vehicle' => 'Camión Compactador MDJLO #04 (EAG-402)',
             'vehicle_status' => 'disponible',
             'status' => 'PROGRAMADA',
             'scheduled_start_time' => '06:00',
             'scheduled_end_time' => '14:00',
-            'notes' => 'Recorrido regular de recolección de residuos domiciliarios.',
+            'notes' => 'Recolección prioritaria en perímetro del Mercado Moshoqueque y zonas comerciales.',
         ]);
 
         OperationCrew::create([
@@ -51,21 +53,21 @@ class OperationSeeder extends Seeder
             'attendance_status' => 'asistio',
         ]);
 
-        // 2. Operación EN RECORRIDO (Para monitoreo y pantalla móvil de recorrido en curso)
+        // 2. Operación EN RECORRIDO en JLO (Para monitoreo satelital en Chiclayo)
         $op2 = Operation::create([
             'code' => 'OP-2026-0002',
             'date' => today(),
             'shift' => 'Mañana (06:00 - 14:00)',
-            'zone' => 'Zona Sur - Sector 4',
-            'route_name' => 'Ruta S2: Mercados y Avenidas Principales',
-            'vehicle' => 'Camión Compactador #07 (GH-510)',
+            'zone' => 'Urb. Urrunaga - JLO',
+            'route_name' => 'Ruta 02: Av. México - Parque Principal JLO - Av. Sáenz Peña',
+            'vehicle' => 'Camión Compactador MDJLO #07 (EAG-510)',
             'vehicle_status' => 'disponible',
             'status' => 'EN_RECORRIDO',
             'scheduled_start_time' => '06:00',
             'scheduled_end_time' => '14:00',
             'real_start_time' => now()->subHours(2)->subMinutes(15),
-            'compacted_count' => 18,
-            'notes' => 'Ruta con alta generación en zonas comerciales.',
+            'compacted_count' => 19,
+            'notes' => 'Operación activa con ruta regular en cuadrantes residenciales de Urrunaga.',
         ]);
 
         OperationCrew::create([
@@ -90,42 +92,42 @@ class OperationSeeder extends Seeder
             'attendance_status' => 'asistio',
         ]);
 
-        // Puntos GPS para monitoreo
+        // Puntos GPS en José Leonardo Ortiz, Chiclayo
         OperationGpsPoint::create([
             'operation_id' => $op2->id,
-            'latitude' => -12.046374,
-            'longitude' => -77.042793,
-            'speed' => 22.5,
+            'latitude' => -6.765800,
+            'longitude' => -79.840900,
+            'speed' => 20.5,
             'recorded_at' => now()->subMinutes(15),
         ]);
         OperationGpsPoint::create([
             'operation_id' => $op2->id,
-            'latitude' => -12.049120,
-            'longitude' => -77.045300,
-            'speed' => 18.0,
+            'latitude' => -6.763500,
+            'longitude' => -79.841500,
+            'speed' => 17.0,
             'recorded_at' => now()->subMinutes(5),
         ]);
         OperationGpsPoint::create([
             'operation_id' => $op2->id,
-            'latitude' => -12.051500,
-            'longitude' => -77.047800,
-            'speed' => 15.2,
+            'latitude' => -6.761200,
+            'longitude' => -79.842100,
+            'speed' => 14.8,
             'recorded_at' => now(),
         ]);
 
-        // 3. Operación con Faltante para probar semáforo y sustitución
+        // 3. Operación en Sector Atusparia (con alerta de personal para prueba de sustitución)
         $op3 = Operation::create([
             'code' => 'OP-2026-0003',
             'date' => today(),
             'shift' => 'Mañana (06:00 - 14:00)',
-            'zone' => 'Centro Histórico',
-            'route_name' => 'Ruta C1: Plazas y Jirón Comercial',
-            'vehicle' => 'Camión Auxiliar #02 (GH-112)',
+            'zone' => 'Sector Atusparia - JLO',
+            'route_name' => 'Ruta 03: Av. Chiclayo - Cuadrante Atusparia',
+            'vehicle' => 'Camión Auxiliar MDJLO #02 (EAG-112)',
             'vehicle_status' => 'disponible',
             'status' => 'PROGRAMADA',
             'scheduled_start_time' => '07:00',
             'scheduled_end_time' => '15:00',
-            'notes' => 'Requiere atención a la asistencia del personal.',
+            'notes' => 'Verificar cuadrilla antes de despachar a la Av. Chiclayo.',
         ]);
 
         OperationCrew::create([
@@ -141,40 +143,40 @@ class OperationSeeder extends Seeder
             'dni' => '70142589',
             'role' => 'Ayudante 1',
             'attendance_status' => 'falto',
-            'notes' => 'Sin comunicación previa.',
+            'notes' => 'Ausente sin aviso.',
         ]);
 
-        // 4. Operación con Vehículo en mantenimiento
+        // 4. Operación en Villa Hermosa (vehículo en mantenimiento preventivo)
         Operation::create([
             'code' => 'OP-2026-0004',
             'date' => today(),
             'shift' => 'Tarde (14:00 - 22:00)',
-            'zone' => 'Zona Este - Sector 3',
-            'route_name' => 'Ruta E1: Vía Evitamiento y Colectoras',
-            'vehicle' => 'Camión Compactador #09 (GH-901)',
+            'zone' => 'Sector Villa Hermosa - JLO',
+            'route_name' => 'Ruta 04: Av. El Dorado - Villa Hermosa',
+            'vehicle' => 'Camión Compactador MDJLO #09 (EAG-901)',
             'vehicle_status' => 'en_mantenimiento',
             'status' => 'PROGRAMADA',
             'scheduled_start_time' => '14:00',
             'scheduled_end_time' => '22:00',
-            'notes' => 'Vehículo programado para cambio de aceite.',
+            'notes' => 'Unidad en maestranza de JLO para mantenimiento de mangueras hidráulicas.',
         ]);
 
-        // 5. Operación FINALIZADA
+        // 5. Operación FINALIZADA en Casco Antiguo JLO
         $op5 = Operation::create([
             'code' => 'OP-2026-0005',
             'date' => today(),
             'shift' => 'Noche (22:00 - 06:00)',
-            'zone' => 'Zona Norte - Sector 2',
-            'route_name' => 'Ruta N2: Avenidas Industriales',
-            'vehicle' => 'Camión Compactador #03 (GH-330)',
+            'zone' => 'Casco Urbano Central - JLO',
+            'route_name' => 'Ruta 05: Av. Balta Norte - Av. Leguía',
+            'vehicle' => 'Camión Compactador MDJLO #03 (EAG-330)',
             'vehicle_status' => 'disponible',
             'status' => 'FINALIZADA',
             'scheduled_start_time' => '22:00',
             'scheduled_end_time' => '06:00',
             'real_start_time' => now()->subHours(10),
             'real_end_time' => now()->subHours(3),
-            'compacted_count' => 32,
-            'notes' => 'Recorrido culminado satisfactoriamente sin novedades.',
+            'compacted_count' => 34,
+            'notes' => 'Ruta nocturna completada sin observaciones.',
         ]);
 
         OperationCrew::create([
