@@ -5,8 +5,7 @@ namespace App\Models;
 use Database\Factories\IncidentTypeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class IncidentType extends Model
 {
@@ -35,12 +34,14 @@ class IncidentType extends Model
      */
     public function hasIncidents(): bool
     {
-        if (Schema::hasTable('incidents')) {
-            return DB::table('incidents')
-                ->where('incident_type_id', $this->id)
-                ->exists();
-        }
+        return $this->incidents()->exists();
+    }
 
-        return false;
+    /**
+     * Incidencias registradas de este tipo.
+     */
+    public function incidents(): HasMany
+    {
+        return $this->hasMany(Incident::class);
     }
 }

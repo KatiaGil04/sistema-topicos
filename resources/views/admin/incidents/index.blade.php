@@ -1,0 +1,445 @@
+@extends('layouts.admin.crud')
+
+@section('title', 'Gestión de Incidencias - Proyecto RSU')
+
+@section('plugins.Jquery', true)
+@section('plugins.Datatables', true)
+@section('plugins.Chartjs', true)
+
+@section('css')
+    @parent
+    <style>
+        .stats-card-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin: 0 2.5rem 1.25rem;
+        }
+
+        .stat-card {
+            background: #fff;
+            border: 1px solid #e1e5e9;
+            border-radius: 0.5rem;
+            padding: 1.1rem 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .stat-card-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: #687482;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-card-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #012549;
+            line-height: 1;
+        }
+
+        .stat-card-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+        }
+
+        .stat-icon-total { background: #e8f1f8; color: #012549; }
+        .stat-icon-abierta { background: #fff3cd; color: #856404; }
+        .stat-icon-atencion { background: #cce5ff; color: #004085; }
+        .stat-icon-resuelta { background: #d4edda; color: #155724; }
+        .stat-icon-critica { background: #f8d7da; color: #721c24; }
+
+        .chart-panel-card {
+            background: #fff;
+            border: 1px solid #e1e5e9;
+            border-radius: 0.5rem;
+            padding: 1.25rem;
+            margin: 0 2.5rem 1.25rem;
+        }
+
+        .badge-urgency-critica { background-color: #dc3545; color: #fff; }
+        .badge-urgency-alta { background-color: #fd7e14; color: #fff; }
+        .badge-urgency-media { background-color: #ffc107; color: #212529; }
+        .badge-urgency-baja { background-color: #6c757d; color: #fff; }
+
+        .badge-status-abierta { background-color: #ffeeba; color: #856404; border: 1px solid #ffeeba; }
+        .badge-status-en_atencion { background-color: #b8daff; color: #004085; border: 1px solid #b8daff; }
+        .badge-status-resuelta { background-color: #c3e6cb; color: #155724; border: 1px solid #c3e6cb; }
+        .badge-status-cerrada { background-color: #e2e3e5; color: #383d41; border: 1px solid #d6d8db; }
+
+        @media (max-width: 767.98px) {
+            .stats-card-container, .chart-panel-card {
+                margin-left: 1rem;
+                margin-right: 1rem;
+            }
+        }
+    </style>
+@stop
+
+@section('crud-content')
+    <x-admin.crud-header
+        title="Incidencias - Listado y totales"
+        description="Supervisión, filtrado y atención de incidencias operativas registradas en campo"
+        button-text="Registrar incidencia"
+        button-target="#incident-register-modal"
+    />
+
+    {{-- Tarjetas de totales según SCRUM (Totales por tipo, urgencia y estado) --}}
+    <div class="stats-card-container">
+        <div class="stat-card">
+            <div>
+                <div class="stat-card-title">Total Incidencias</div>
+                <div class="stat-card-value">{{ $totalCount }}</div>
+            </div>
+            <div class="stat-card-icon stat-icon-total">
+                <i class="bi bi-journal-text"></i>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div>
+                <div class="stat-card-title">Abiertas</div>
+                <div class="stat-card-value">{{ $openCount }}</div>
+            </div>
+            <div class="stat-card-icon stat-icon-abierta">
+                <i class="bi bi-clock-history"></i>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div>
+                <div class="stat-card-title">En Atención</div>
+                <div class="stat-card-value">{{ $inProgressCount }}</div>
+            </div>
+            <div class="stat-card-icon stat-icon-atencion">
+                <i class="bi bi-tools"></i>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div>
+                <div class="stat-card-title">Resueltas</div>
+                <div class="stat-card-value">{{ $resolvedCount }}</div>
+            </div>
+            <div class="stat-card-icon stat-icon-resuelta">
+                <i class="bi bi-check-circle"></i>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div>
+                <div class="stat-card-title">Críticas</div>
+                <div class="stat-card-value">{{ $urgencyStats['critica'] ?? 0 }}</div>
+            </div>
+            <div class="stat-card-icon stat-icon-critica">
+                <i class="bi bi-exclamation-octagon"></i>
+            </div>
+        </div>
+    </div>
+
+    {{-- Gráficos rápidos de resumen --}}
+    <div class="chart-panel-card">
+        <div class="row align-items-center">
+            <div class="col-md-6 mb-3 mb-md-0 border-end-md">
+                <h6 class="fw-bold text-dark mb-2"><i class="bi bi-pie-chart me-1"></i> Distribución por Estado</h6>
+                <div style="max-height: 160px; display: flex; justify-content: center;">
+                    <canvas id="chartStatus" style="max-height: 160px; max-width: 320px;"></canvas>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <h6 class="fw-bold text-dark mb-2"><i class="bi bi-bar-chart me-1"></i> Incidencias por Nivel de Urgencia</h6>
+                <div style="max-height: 160px; display: flex; justify-content: center;">
+                    <canvas id="chartUrgency" style="max-height: 160px; max-width: 320px;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @php
+        $heads = [
+            'Código',
+            'Fecha y hora',
+            'Tipo de incidencia',
+            'Urgencia',
+            'Zona / Vehículo',
+            'Estado',
+            ['label' => 'Acciones', 'no-export' => true],
+        ];
+
+        $config = [
+            'order' => [[1, 'desc']],
+            'pageLength' => 5,
+            'lengthMenu' => [5, 10, 25, 50],
+            'layout' => [
+                'topStart' => null,
+                'topEnd' => null,
+                'bottomStart' => ['pageLength', 'info'],
+                'bottomEnd' => 'paging',
+            ],
+            'columnDefs' => [
+                [
+                    'targets' => [6],
+                    'orderable' => false,
+                    'searchable' => false,
+                ],
+            ],
+            'language' => [
+                'emptyTable' => 'No hay incidencias registradas',
+                'info' => 'Mostrando _START_ a _END_ de _TOTAL_ incidencias',
+                'infoEmpty' => 'Mostrando 0 a 0 de 0 incidencias',
+                'infoFiltered' => '(filtrado de _MAX_ incidencias)',
+                'lengthMenu' => 'Mostrar _MENU_ incidencias',
+                'search' => 'Buscar:',
+                'zeroRecords' => 'No se encontraron incidencias',
+                'paginate' => [
+                    'first' => 'Primero',
+                    'last' => 'Último',
+                    'next' => 'Siguiente',
+                    'previous' => 'Anterior',
+                ],
+            ],
+        ];
+    @endphp
+
+    <div class="card crud-table-card">
+        <div class="card-body">
+            {{-- Panel de Filtros según requerimiento SCRUM --}}
+            <div class="crud-filters-panel">
+                <form method="GET" action="{{ route('admin.incidents.index') }}" id="filter-form">
+                    <div class="crud-filters" aria-label="Filtros de incidencias">
+                        <label class="crud-filter-field crud-filter-global-field">
+                            <span>Buscar</span>
+                            <input type="search" id="incident-filter-global" name="search"
+                                value="{{ request('search') }}" class="form-control"
+                                placeholder="Código, descripción, zona o vehículo">
+                        </label>
+
+                        <label class="crud-filter-field">
+                            <span>Tipo</span>
+                            <select id="incident-filter-type" name="type_id" class="form-select">
+                                <option value="">Todos los tipos</option>
+                                @foreach ($incidentTypes as $type)
+                                    <option value="{{ $type->id }}" {{ request('type_id') == $type->id ? 'selected' : '' }}>
+                                        {{ $type->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </label>
+
+                        <label class="crud-filter-field">
+                            <span>Urgencia</span>
+                            <select id="incident-filter-urgency" name="urgency" class="form-select">
+                                <option value="">Todas las urgencias</option>
+                                <option value="critica" {{ request('urgency') === 'critica' ? 'selected' : '' }}>Crítica</option>
+                                <option value="alta" {{ request('urgency') === 'alta' ? 'selected' : '' }}>Alta</option>
+                                <option value="media" {{ request('urgency') === 'media' ? 'selected' : '' }}>Media</option>
+                                <option value="baja" {{ request('urgency') === 'baja' ? 'selected' : '' }}>Baja</option>
+                            </select>
+                        </label>
+
+                        <label class="crud-filter-field">
+                            <span>Estado</span>
+                            <select id="incident-filter-status" name="status" class="form-select">
+                                <option value="">Todos los estados</option>
+                                <option value="abierta" {{ request('status') === 'abierta' ? 'selected' : '' }}>Abierta</option>
+                                <option value="en_atencion" {{ request('status') === 'en_atencion' ? 'selected' : '' }}>En atención</option>
+                                <option value="resuelta" {{ request('status') === 'resuelta' ? 'selected' : '' }}>Resuelta</option>
+                                <option value="cerrada" {{ request('status') === 'cerrada' ? 'selected' : '' }}>Cerrada</option>
+                            </select>
+                        </label>
+
+                        <label class="crud-filter-field">
+                            <span>Desde</span>
+                            <input type="date" name="date_from" value="{{ request('date_from') }}" class="form-control">
+                        </label>
+
+                        <label class="crud-filter-field">
+                            <span>Hasta</span>
+                            <input type="date" name="date_to" value="{{ request('date_to') }}" class="form-control">
+                        </label>
+
+                        <div class="d-flex gap-2 align-items-end">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-funnel"></i> Filtrar
+                            </button>
+                            <a href="{{ route('admin.incidents.index') }}" class="btn btn-outline-secondary crud-filter-clear">
+                                <i class="bi bi-arrow-counterclockwise"></i> Limpiar
+                            </a>
+                            <a href="{{ route('admin.incidents.export') }}" class="btn btn-outline-success" title="Exportar a CSV / Excel">
+                                <i class="bi bi-file-earmark-excel"></i> Exportar
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            {{-- Tabla de listado --}}
+            <div class="crud-data-panel">
+                <x-adminlte-datatable id="incidents-table" class="crud-table" :heads="$heads" :config="$config">
+                    @foreach ($incidents as $incident)
+                        <tr>
+                            <td class="fw-bold text-primary">
+                                <span class="badge bg-light text-dark border">{{ $incident->code }}</span>
+                            </td>
+                            <td>{{ $incident->reported_at?->format('d/m/Y H:i') ?? '-' }}</td>
+                            <td class="fw-semibold">{{ $incident->incidentType?->name ?? 'Sin tipo' }}</td>
+                            <td>
+                                @php
+                                    $urgencyClasses = [
+                                        'critica' => 'badge-urgency-critica',
+                                        'alta' => 'badge-urgency-alta',
+                                        'media' => 'badge-urgency-media',
+                                        'baja' => 'badge-urgency-baja',
+                                    ];
+                                @endphp
+                                <span class="badge {{ $urgencyClasses[$incident->urgency] ?? 'badge-secondary' }} px-2 py-1">
+                                    {{ ucfirst($incident->urgency) }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="small">
+                                    @if ($incident->zone)
+                                        <div><i class="bi bi-geo-alt text-muted me-1"></i>{{ $incident->zone }}</div>
+                                    @endif
+                                    @if ($incident->vehicle)
+                                        <div><i class="bi bi-truck text-muted me-1"></i>{{ $incident->vehicle }}</div>
+                                    @endif
+                                    @if (!$incident->zone && !$incident->vehicle)
+                                        <span class="text-muted">No asignado</span>
+                                    @endif
+                                </div>
+                            </td>
+                            <td>
+                                @php
+                                    $statusLabels = [
+                                        'abierta' => 'Abierta',
+                                        'en_atencion' => 'En atención',
+                                        'resuelta' => 'Resuelta',
+                                        'cerrada' => 'Cerrada',
+                                    ];
+                                    $statusClasses = [
+                                        'abierta' => 'badge-status-abierta',
+                                        'en_atencion' => 'badge-status-en_atencion',
+                                        'resuelta' => 'badge-status-resuelta',
+                                        'cerrada' => 'badge-status-cerrada',
+                                    ];
+                                @endphp
+                                <span class="badge {{ $statusClasses[$incident->status] ?? 'badge-secondary' }} px-2 py-1 rounded-pill">
+                                    {{ $statusLabels[$incident->status] ?? ucfirst($incident->status) }}
+                                </span>
+                            </td>
+                            <td class="crud-actions-cell">
+                                <div class="crud-actions">
+                                    {{-- Ver detalle y gestionar atención (Fila 7 / N° 10) --}}
+                                    <button type="button" class="crud-action crud-action-view js-incident-detail"
+                                        data-bs-toggle="modal" data-bs-target="#incident-detail-modal"
+                                        data-id="{{ $incident->id }}"
+                                        data-code="{{ $incident->code }}"
+                                        data-type="{{ $incident->incidentType?->name ?? 'Sin tipo' }}"
+                                        data-urgency="{{ ucfirst($incident->urgency) }}"
+                                        data-status="{{ $incident->status }}"
+                                        data-status-label="{{ $statusLabels[$incident->status] ?? ucfirst($incident->status) }}"
+                                        data-zone="{{ $incident->zone ?? 'No especificada' }}"
+                                        data-vehicle="{{ $incident->vehicle ?? 'No especificado' }}"
+                                        data-reported-at="{{ $incident->reported_at?->format('d/m/Y H:i') }}"
+                                        data-description="{{ $incident->description }}"
+                                        data-photo="{{ $incident->photo_path ? asset('storage/' . $incident->photo_path) : '' }}"
+                                        data-lat="{{ $incident->latitude }}"
+                                        data-lng="{{ $incident->longitude }}"
+                                        data-update-url="{{ route('admin.incidents.update-status', $incident) }}"
+                                        title="Ver detalle y trazabilidad">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-adminlte-datatable>
+            </div>
+        </div>
+    </div>
+
+    @include('admin.incidents.modal_register')
+    @include('admin.incidents.modal_detail')
+@stop
+
+@section('js')
+    <script>
+        window._AdminLTE_Ready(() => {
+            // Inicializar DataTables
+            const table = window.jQuery('#incidents-table').DataTable();
+
+            // Gráfico 1: Estado
+            const ctxStatus = document.getElementById('chartStatus');
+            if (ctxStatus) {
+                new Chart(ctxStatus, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Abiertas', 'En atención', 'Resueltas', 'Cerradas'],
+                        datasets: [{
+                            data: [
+                                {{ $openCount }},
+                                {{ $inProgressCount }},
+                                {{ $resolvedCount }},
+                                {{ $closedCount }}
+                            ],
+                            backgroundColor: ['#ffc107', '#17a2b8', '#28a745', '#6c757d']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                        }
+                    }
+                });
+            }
+
+            // Gráfico 2: Urgencia
+            const ctxUrgency = document.getElementById('chartUrgency');
+            if (ctxUrgency) {
+                new Chart(ctxUrgency, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Crítica', 'Alta', 'Media', 'Baja'],
+                        datasets: [{
+                            label: 'Incidencias',
+                            data: [
+                                {{ $urgencyStats['critica'] ?? 0 }},
+                                {{ $urgencyStats['alta'] ?? 0 }},
+                                {{ $urgencyStats['media'] ?? 0 }},
+                                {{ $urgencyStats['baja'] ?? 0 }}
+                            ],
+                            backgroundColor: ['#dc3545', '#fd7e14', '#ffc107', '#6c757d'],
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+@stop

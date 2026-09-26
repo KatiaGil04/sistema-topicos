@@ -833,10 +833,22 @@ return [
             'icon' => 'bi bi-calendar4',
         ],
         [
-            'text' => 'Tipos de incidencia',
-            'route' => 'admin.incident-types.index',
+            'text' => 'Gestión de Incidencias',
             'icon' => 'bi bi-exclamation-triangle',
-            'active' => ['incident-types*'],
+            'submenu' => [
+                [
+                    'text' => 'Listado y totales',
+                    'route' => 'admin.incidents.index',
+                    'icon' => 'bi bi-list-check',
+                    'active' => ['incidents*'],
+                ],
+                [
+                    'text' => 'Tipos de incidencia',
+                    'route' => 'admin.incident-types.index',
+                    'icon' => 'bi bi-tags',
+                    'active' => ['incident-types*'],
+                ],
+            ],
         ],
         [
             'text' => 'Configuración',
