@@ -15,6 +15,8 @@
 @stop
 
 @push('js')
+    <script src="{{ asset('js/admin/crud.js') }}"></script>
+
     @if (session('success'))
         <script>
             window._AdminLTE_Ready(() => {
@@ -44,7 +46,7 @@
             window._AdminLTE_Ready(() => {
                 Swal.fire({
                     title: 'Revisa los datos',
-                    html: @json(implode('<br>', $errors->all())),
+                    html: @json(implode('<br>', array_map('e', $errors->all()))),
                     icon: 'warning'
                 });
             });

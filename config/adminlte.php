@@ -791,12 +791,20 @@ return [
             'type' => 'fullscreen-widget',
             'topnav_right' => true,
         ],
-
-        // Sidebar items:
         [
             'text' => 'Gestión de vehículos',
             'icon' => 'bi bi-truck',
             'submenu' => [
+                [
+                    'text' => 'Marcas',
+                    'route' => 'admin.brands.index',
+                    'icon' => 'bi bi-tag',
+                ],
+                [
+                    'text' => 'Tipos de vehículo',
+                    'route' => 'admin.vehicle-types.index',
+                    'icon' => 'bi bi-truck-front',
+                ],
                 [
                     'text' => 'Listado de vehículos',
                     'url' => '#',
