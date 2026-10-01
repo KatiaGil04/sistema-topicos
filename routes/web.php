@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\BrandController;
+use App\Http\Controllers\Admin\ColorController;
 use App\Http\Controllers\Admin\VehicleTypeController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,5 +27,10 @@ Route::middleware([
             ->only(['index', 'store', 'update']);
         Route::patch('vehicle-types/{vehicle_type}/status', [VehicleTypeController::class, 'toggleStatus'])
             ->name('vehicle-types.toggle-status');
+
+        Route::resource('colors', ColorController::class)
+            ->only(['index', 'store', 'update']);
+        Route::patch('colors/{color}/status', [ColorController::class, 'toggleStatus'])
+            ->name('colors.toggle-status');
     });
 });

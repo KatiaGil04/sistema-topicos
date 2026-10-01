@@ -15,7 +15,9 @@
 <link rel="stylesheet" href="{{ asset('css/admin/crud-base.css') }}">
 <link rel="stylesheet" href="{{ asset('css/admin/sidebar.css') }}">
 
-<aside class="{{ $layoutHelper->makeSidebarWrapperClasses() }}" {!! $layoutHelper->makeSidebarData() !!}>
+<aside class="{{ $layoutHelper->makeSidebarWrapperClasses() }}" 
+    {{-- {!! $layoutHelper->makeSidebarData() !!} --}}
+    >
     @include('adminlte::partials.common.brand-logo-xs')
 
     @foreach($sidebarSearchItems as $item)

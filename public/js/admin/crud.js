@@ -1,5 +1,5 @@
 /**
- * Comportamiento compartido de los CRUD con modal del panel admin.
+ * Comportamiento compartido de los CRUD con modal del panel admin — versión asíncrona.
  *
  * Modal genérico (<x-admin.crud-modal crud ...>):
  *   - Botones que lo abren: data-bs-toggle="modal" data-bs-target="#id"
@@ -9,7 +9,17 @@
  *   - Los campos con name que empieza por "_" (_token, _method...) se ignoran.
  *   - Elementos con data-detail="campo" se rellenan en modo ver.
  *
+ * Envío: el formulario del modal se manda con fetch (FormData), sin recargar la página.
+ *   - 2xx con JSON {success, message, data} -> cierra el modal, SweetAlert de éxito,
+ *     refresca la tabla (AdminCrud.refreshTable) y dispara el evento "crud:saved" en el modal.
+ *   - 422 con JSON {message, errors: {campo: [...]}} -> pinta errores bajo cada campo.
+ *   - Cualquier otro error -> SweetAlert de error con el mensaje recibido o uno genérico.
+ *
  * Confirmación: <form data-confirm data-confirm-title data-confirm-text data-confirm-button>
+ *   también se envía por fetch; úsalo para activar/desactivar o eliminar sin recargar.
+ *
+ * Listados: AdminCrud.initListing({...}) arma un DataTable con fuente AJAX (ver documentación
+ * en la función) para que crear/editar/activar sólo repinten esa tabla, nunca la página entera.
  */
 (function () {
     'use strict';
@@ -22,10 +32,52 @@
         }
     };
 
+    const csrfToken = () =>
+        document.querySelector('meta[name="csrf-token"]')?.content ||
+        document.querySelector('input[name="_token"]')?.value ||
+        '';
+
+    function swalSuccess(message) {
+        if (window.Swal) {
+            window.Swal.fire({ title: 'Proceso exitoso', text: message, icon: 'success' });
+        }
+    }
+
+    function swalError(message) {
+        if (window.Swal) {
+            window.Swal.fire({ title: 'Ocurrió un error', text: message || 'Inténtalo de nuevo.', icon: 'error' });
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Modal genérico: configurar según el modo (crear / editar / ver)
+    // ---------------------------------------------------------------------
+
     function dataFields(form) {
         return Array.from(form.elements).filter((el) =>
             el.name && !el.name.startsWith('_') && el.type !== 'submit' && el.type !== 'button'
         );
+    }
+
+    function clearErrors(form) {
+        form.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+        form.querySelectorAll('.invalid-feedback[data-server-error]').forEach((el) => (el.textContent = ''));
+    }
+
+    function paintErrors(form, errors) {
+        Object.entries(errors || {}).forEach(([field, messages]) => {
+            const input = form.elements.namedItem(field);
+            if (!input) return;
+            input.classList.add('is-invalid');
+            let feedback = input.closest('.mb-3, .mb-1')?.querySelector('.invalid-feedback');
+            if (!feedback) {
+                feedback = document.createElement('div');
+                feedback.className = 'invalid-feedback';
+                input.insertAdjacentElement('afterend', feedback);
+            }
+            feedback.dataset.serverError = '1';
+            feedback.textContent = Array.isArray(messages) ? messages[0] : messages;
+        });
     }
 
     function configure(modal, { mode, record = {}, action, keepErrors = false }) {
@@ -35,10 +87,7 @@
         const isEdit = mode === 'edit';
 
         form.reset();
-
-        if (!keepErrors) {
-            form.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
-        }
+        if (!keepErrors) clearErrors(form);
 
         dataFields(form).forEach((el) => {
             if (Object.prototype.hasOwnProperty.call(record, el.name)) {
@@ -48,27 +97,21 @@
         });
 
         form.action = action || d.storeAction;
+        form.dataset.crudId = record.id || '';
 
-        // Un input _method vacío rompe la petición; en crear se deshabilita para que no se envíe.
         const method = form.querySelector('input[name="_method"]');
         if (method) {
             method.value = 'PUT';
             method.disabled = !isEdit;
         }
 
-        const modeInput = form.querySelector('input[name="_mode"]');
-        if (modeInput) modeInput.value = isView ? 'create' : mode;
-        const actionInput = form.querySelector('input[name="_form_action"]');
-        if (actionInput) actionInput.value = form.action;
-
         const title = modal.querySelector('.modal-title');
-        if (title) {
-            title.textContent = isView ? d.detailTitle : isEdit ? d.editTitle : d.createTitle;
-        }
+        if (title) title.textContent = isView ? d.detailTitle : isEdit ? d.editTitle : d.createTitle;
 
         const submit = form.querySelector('button[type="submit"]');
         if (submit) {
             submit.hidden = isView;
+            submit.disabled = false;
             const label = submit.querySelector('.js-submit-label');
             if (label) label.textContent = isEdit ? d.submitEdit : d.submitCreate;
         }
@@ -84,12 +127,6 @@
 
     function initModal(modal) {
         modal.addEventListener('show.bs.modal', (event) => {
-            if (modal._pendingContext) {
-                configure(modal, modal._pendingContext);
-                modal._pendingContext = null;
-                return;
-            }
-
             const trigger = event.relatedTarget;
             let record = {};
             try {
@@ -111,34 +148,79 @@
             );
             if (first) first.focus();
         });
+    }
 
-        // Reabrir el modal con lo escrito cuando el servidor devolvió errores de validación.
-        if (modal.dataset.reopen && window.bootstrap) {
-            try {
-                const r = JSON.parse(modal.dataset.reopen);
-                modal._pendingContext = {
-                    mode: r.mode === 'edit' ? 'edit' : 'create',
-                    record: r.values || {},
-                    action: r.action,
-                    keepErrors: true,
-                };
-                window.bootstrap.Modal.getOrCreateInstance(modal).show();
-            } catch (e) {
-                modal._pendingContext = null;
+    // ---------------------------------------------------------------------
+    // Envío asíncrono de los formularios del modal
+    // ---------------------------------------------------------------------
+
+    async function submitCrudForm(form) {
+        const modal = form.closest('[data-crud-modal]');
+        const submit = form.querySelector('button[type="submit"]');
+        const method = form.elements.namedItem('_method');
+        const isEdit = method && !method.disabled;
+
+        clearErrors(form);
+        if (submit) submit.disabled = true;
+
+        const formData = new FormData(form);
+        formData.set('_method', isEdit ? 'PUT' : 'POST');
+
+        try {
+            const res = await fetch(form.action, {
+                method: 'POST', // Laravel lee _method para simular PUT con multipart/form-data.
+                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+                body: formData,
+            });
+
+            const payload = await res.json().catch(() => ({}));
+
+            if (res.status === 422) {
+                paintErrors(form, payload.errors);
+                return;
             }
+
+            if (!res.ok || payload.success === false) {
+                swalError(payload.message);
+                return;
+            }
+
+            if (modal && window.bootstrap) {
+                window.bootstrap.Modal.getOrCreateInstance(modal).hide();
+            }
+            swalSuccess(payload.message || 'Guardado correctamente.');
+
+            const table = form.closest('.crud-table-card')?.querySelector('table.dataTable')
+                || document.querySelector('table.dataTable');
+            if (table && window.jQuery) window.jQuery(table).DataTable().ajax.reload(null, false);
+
+            modal?.dispatchEvent(new CustomEvent('crud:saved', { detail: payload.data }));
+        } catch (err) {
+            swalError('No se pudo conectar con el servidor.');
+        } finally {
+            if (submit) submit.disabled = false;
         }
     }
 
-    ready(() => {
-        document.querySelectorAll('[data-crud-modal]').forEach(initModal);
+    document.addEventListener('submit', (event) => {
+        const form = event.target.closest('[data-crud-modal] form');
+        if (!form) return;
+        event.preventDefault();
+        submitCrudForm(form);
     });
 
-    // Confirmación con SweetAlert2 para formularios marcados con data-confirm.
+    // Confirmación con SweetAlert2 para formularios marcados con data-confirm (activar/desactivar, eliminar).
     document.addEventListener('submit', (event) => {
         const form = event.target.closest('form[data-confirm]');
-        if (!form || typeof window.Swal === 'undefined') return;
-
+        if (!form) return;
         event.preventDefault();
+
+        const run = () => submitConfirmForm(form);
+
+        if (!window.Swal) {
+            run();
+            return;
+        }
 
         window.Swal.fire({
             title: form.dataset.confirmTitle || '¿Está seguro?',
@@ -151,7 +233,177 @@
             confirmButtonColor: '#012549',
             cancelButtonColor: '#6c757d',
         }).then((result) => {
-            if (result.isConfirmed) form.submit();
+            if (result.isConfirmed) run();
         });
     });
+
+    async function submitConfirmForm(form) {
+        const formData = new FormData(form);
+        try {
+            const res = await fetch(form.action, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+                body: formData,
+            });
+            const payload = await res.json().catch(() => ({}));
+
+            if (!res.ok || payload.success === false) {
+                swalError(payload.message);
+                return;
+            }
+
+            swalSuccess(payload.message);
+            const table = form.closest('.crud-table-card')?.querySelector('table.dataTable')
+                || document.querySelector('table.dataTable');
+            if (table && window.jQuery) window.jQuery(table).DataTable().ajax.reload(null, false);
+        } catch (err) {
+            swalError('No se pudo conectar con el servidor.');
+        }
+    }
+
+    ready(() => {
+        document.querySelectorAll('[data-crud-modal]').forEach(initModal);
+    });
+
+    // ---------------------------------------------------------------------
+    // Listados: DataTable con fuente AJAX + filtros, reutilizable por módulo
+    // ---------------------------------------------------------------------
+
+    /**
+     * AdminCrud.initListing({
+     *   table: '#colors-table',
+     *   ajaxUrl: '{{ route("admin.colors.index") }}',
+     *   columns: [ ...igual que la opción "columns" de DataTables... ],
+     *   order: [[2, 'desc']],
+     *   globalFilter: '#color-filter-global',
+     *   statusFilter: { input: '#color-filter-status', column: N },
+     *   clearButton: '#color-filter-clear',
+     *   language: {...},
+     * })
+     * El endpoint debe responder JSON `{ data: [ {...registro, ...}, ... ] }` cuando la
+     * petición es AJAX (ver ColorController::index como referencia).
+     */
+    function initListing(opts) {
+        if (!window.jQuery) return null;
+        const $ = window.jQuery;
+
+        const table = $(opts.table).DataTable({
+            processing: true,
+            serverSide: false,
+            ajax: { url: opts.ajaxUrl, dataSrc: 'data' },
+            columns: opts.columns,
+            order: opts.order || [[0, 'asc']],
+            pageLength: opts.pageLength || 5,
+            lengthMenu: opts.lengthMenu || [5, 10, 25, 50],
+            autoWidth: false,
+            layout: {
+                topStart: null,
+                topEnd: null,
+                bottomStart: ['pageLength', 'info'],
+                bottomEnd: 'paging',
+            },
+            language: Object.assign(
+                {
+                    emptyTable: 'No hay registros',
+                    info: 'Mostrando _START_ a _END_ de _TOTAL_',
+                    infoEmpty: 'Mostrando 0 a 0 de 0',
+                    infoFiltered: '(filtrado de _MAX_)',
+                    lengthMenu: 'Mostrar _MENU_',
+                    zeroRecords: 'No se encontraron registros',
+                    paginate: { first: 'Primero', last: 'Último', next: 'Siguiente', previous: 'Anterior' },
+                },
+                opts.language || {}
+            ),
+        });
+
+        if (opts.globalFilter) {
+            $(opts.globalFilter).on('input', function () {
+                table.search(this.value).draw();
+            });
+        }
+
+        if (opts.statusFilter) {
+            $(opts.statusFilter.input).on('change', function () {
+                const v = this.value;
+                table.column(opts.statusFilter.column).search(v ? '^' + v + '\\b' : '', true, false).draw();
+            });
+        }
+
+        if (opts.clearButton) {
+            $(opts.clearButton).on('click', function () {
+                if (opts.globalFilter) $(opts.globalFilter).val('');
+                if (opts.statusFilter) $(opts.statusFilter.input).val('');
+                table.search('').columns().search('').draw();
+            });
+        }
+
+        return table;
+    }
+
+    /**
+     * Construye el HTML de la celda de acciones (ver, editar, activar/desactivar) a partir
+     * de un registro y la configuración del módulo, para no repetir el mismo HTML en cada
+     * columns.render de cada listado.
+     *
+     * AdminCrud.actionsCell(record, {
+     *   modal: '#color-modal',
+     *   editRoute: (id) => `/admin/colors/${id}`,
+     *   toggleRoute: (id) => `/admin/colors/${id}/status`,
+     *   activeField: 'status', activeValue: 'active',
+     *   entityLabel: (record) => record.name,
+     * })
+     */
+    function escapeAttr(value) {
+        return String(value ?? '').replace(/"/g, '&quot;');
+    }
+
+    function actionsCell(record, cfg) {
+        const recordJson = escapeAttr(JSON.stringify(record));
+        const isActive = record[cfg.activeField || 'status'] === (cfg.activeValue || 'active');
+        const label = cfg.entityLabel ? cfg.entityLabel(record) : '';
+        const toggleTitle = isActive
+            ? cfg.deactivateTitle || '¿Desactivar este registro?'
+            : cfg.activateTitle || '¿Activar este registro?';
+        const toggleText = isActive
+            ? cfg.deactivateText || 'No aparecerá en nuevos registros, pero se conserva en el historial.'
+            : cfg.activateText || 'Volverá a estar disponible para nuevos registros.';
+
+        return `
+            <div class="crud-actions">
+                <button type="button" class="crud-action crud-action-view" data-bs-toggle="modal"
+                    data-bs-target="${cfg.modal}" data-crud-mode="view" data-record="${recordJson}"
+                    title="Ver detalle" aria-label="Ver detalle de ${escapeAttr(label)}">
+                    <i class="bi bi-eye"></i>
+                </button>
+                <button type="button" class="crud-action crud-action-edit" data-bs-toggle="modal"
+                    data-bs-target="${cfg.modal}" data-crud-mode="edit" data-record="${recordJson}"
+                    data-action="${escapeAttr(cfg.editRoute(record.id))}"
+                    title="Editar" aria-label="Editar ${escapeAttr(label)}">
+                    <i class="bi bi-pencil"></i>
+                </button>
+                <form action="${escapeAttr(cfg.toggleRoute(record.id))}" method="POST" class="d-inline"
+                    data-confirm data-confirm-title="${escapeAttr(toggleTitle)}"
+                    data-confirm-text="${escapeAttr(toggleText)}"
+                    data-confirm-button="${isActive ? 'Sí, desactivar' : 'Sí, activar'}">
+                    <input type="hidden" name="_token" value="${escapeAttr(csrfToken())}">
+                    <input type="hidden" name="_method" value="PATCH">
+                    <button type="submit" class="crud-action ${isActive ? 'crud-action-toggle-on' : 'crud-action-toggle-off'}"
+                        title="${isActive ? 'Desactivar' : 'Activar'}"
+                        aria-label="${isActive ? 'Desactivar' : 'Activar'} ${escapeAttr(label)}">
+                        <i class="bi ${isActive ? 'bi-toggle-on' : 'bi-toggle-off'}"></i>
+                    </button>
+                </form>
+            </div>`;
+    }
+
+    function statusBadge(record, labels, field) {
+        field = field || 'status';
+        const active = record[field] === 'active';
+        const text = (labels && labels[record[field]]) || (active ? 'Activo' : 'Inactivo');
+        return `<span class="crud-status crud-status-${active ? 'active' : 'inactive'}">${text}</span>`;
+    }
+
+    window.AdminCrud = { initListing, actionsCell, statusBadge, refreshTable(selector) {
+        if (window.jQuery) window.jQuery(selector).DataTable().ajax.reload(null, false);
+    } };
 })();

@@ -537,7 +537,7 @@ return [
     'classes_content' => '',
     'classes_content_top_area' => '',
     'classes_content_bottom_area' => '',
-    'classes_sidebar' => 'bg-white border-end',
+    'classes_sidebar' => 'bg-body border-end',
     'classes_sidebar_nav' => '',
     'classes_topnav' => 'bg-body',
     'classes_topnav_nav' => 'navbar-expand',
@@ -795,6 +795,11 @@ return [
             'text' => 'Gestión de vehículos',
             'icon' => 'bi bi-truck',
             'submenu' => [
+                [
+                    'text' => 'Colores',
+                    'route' => 'admin.colors.index',
+                    'icon' => 'bi bi-palette',
+                ],
                 [
                     'text' => 'Marcas',
                     'route' => 'admin.brands.index',

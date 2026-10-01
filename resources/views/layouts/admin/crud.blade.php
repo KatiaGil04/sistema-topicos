@@ -6,6 +6,7 @@
     <link rel="stylesheet" href="{{ asset('css/admin/crud-base.css') }}">
     <link rel="stylesheet" href="{{ asset('css/admin/crud-filters.css') }}">
     <link rel="stylesheet" href="{{ asset('css/admin/crud-table.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/admin/crud-table-colors.css') }}">
     <link rel="stylesheet" href="{{ asset('css/admin/crud-actions.css') }}">
     <link rel="stylesheet" href="{{ asset('css/admin/crud-modal.css') }}">
 @stop
@@ -20,11 +21,7 @@
     @if (session('success'))
         <script>
             window._AdminLTE_Ready(() => {
-                Swal.fire({
-                    title: 'Proceso exitoso',
-                    text: @json(session('success')),
-                    icon: 'success'
-                });
+                Swal.fire({ title: 'Proceso exitoso', text: @json(session('success')), icon: 'success' });
             });
         </script>
     @endif
@@ -32,11 +29,7 @@
     @if (session('error'))
         <script>
             window._AdminLTE_Ready(() => {
-                Swal.fire({
-                    title: 'Ocurrió un error',
-                    text: @json(session('error')),
-                    icon: 'error'
-                });
+                Swal.fire({ title: 'Ocurrió un error', text: @json(session('error')), icon: 'error' });
             });
         </script>
     @endif
@@ -47,7 +40,7 @@
                 Swal.fire({
                     title: 'Revisa los datos',
                     html: @json(implode('<br>', array_map('e', $errors->all()))),
-                    icon: 'warning'
+                    icon: 'warning',
                 });
             });
         </script>
