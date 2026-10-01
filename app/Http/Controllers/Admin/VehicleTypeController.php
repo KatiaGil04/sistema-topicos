@@ -5,39 +5,55 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\VehicleTypeRequest;
 use App\Models\VehicleType;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class VehicleTypeController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View|JsonResponse
     {
-        $vehicleTypes = VehicleType::orderByDesc('created_at')->orderByDesc('id')->get();
+        if ($request->wantsJson() || $request->ajax()) {
+            $vehicleTypes = VehicleType::orderByDesc('created_at')->orderByDesc('id')->get()
+                ->map(fn (VehicleType $type) => [
+                    'id' => $type->id,
+                    'name' => $type->name,
+                    'description' => $type->description,
+                    'status' => $type->status,
+                    'created_at' => $type->created_at?->format('d/m/Y'),
+                    'created_at_sort' => $type->created_at?->format('Y-m-d H:i:s'),
+                    'updated_at' => $type->updated_at?->format('d/m/Y'),
+                    'updated_at_sort' => $type->updated_at?->format('Y-m-d H:i:s'),
+                    'created_at_full' => $type->created_at?->format('d/m/Y H:i'),
+                    'updated_at_full' => $type->updated_at?->format('d/m/Y H:i'),
+                ]);
 
-        return view('admin.vehicle-types.index', compact('vehicleTypes'));
+            return response()->json(['data' => $vehicleTypes]);
+        }
+
+        return view('admin.vehicle-types.index');
     }
 
-    public function store(VehicleTypeRequest $request): RedirectResponse
+    public function store(VehicleTypeRequest $request): JsonResponse|RedirectResponse
     {
-        VehicleType::create($request->validated());
+        $vehicleType = VehicleType::create($request->validated());
 
-        return redirect()->route('admin.vehicle-types.index')
-            ->with('success', 'Tipo de vehículo registrado correctamente.');
+        return $this->respond($request, 'Tipo de vehículo registrado correctamente.', $vehicleType);
     }
 
-    public function update(VehicleTypeRequest $request, VehicleType $vehicleType): RedirectResponse
+    public function update(VehicleTypeRequest $request, VehicleType $vehicleType): JsonResponse|RedirectResponse
     {
         $vehicleType->update($request->validated());
 
-        return redirect()->route('admin.vehicle-types.index')
-            ->with('success', 'Tipo de vehículo actualizado correctamente.');
+        return $this->respond($request, 'Tipo de vehículo actualizado correctamente.', $vehicleType->fresh());
     }
 
     /**
      * Baja lógica: activa o desactiva el tipo sin borrar el registro,
      * para conservar los vehículos históricos que lo usan.
      */
-    public function toggleStatus(VehicleType $vehicleType): RedirectResponse
+    public function toggleStatus(Request $request, VehicleType $vehicleType): JsonResponse|RedirectResponse
     {
         if ($vehicleType->isActive()) {
             // TODO (módulo Vehículos): bloquear si tiene vehículos activos asociados.
@@ -50,14 +66,38 @@ class VehicleTypeController extends Controller
                 ->exists();
 
             if ($duplicated) {
-                return redirect()->route('admin.vehicle-types.index')
-                    ->with('error', 'No se puede activar: ya existe un tipo activo con el mismo nombre.');
+                return $this->respond(
+                    $request,
+                    'No se puede activar: ya existe un tipo activo con el mismo nombre.',
+                    null,
+                    success: false,
+                    status: 422,
+                );
             }
 
             $vehicleType->update(['status' => VehicleType::STATUS_ACTIVE]);
             $message = 'Tipo de vehículo activado.';
         }
 
-        return redirect()->route('admin.vehicle-types.index')->with('success', $message);
+        return $this->respond($request, $message, $vehicleType->fresh());
+    }
+
+    private function respond(
+        Request $request,
+        string $message,
+        ?VehicleType $vehicleType,
+        bool $success = true,
+        int $status = 200,
+    ): JsonResponse|RedirectResponse {
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => $success,
+                'message' => $message,
+                'data' => $vehicleType,
+            ], $status);
+        }
+
+        return redirect()->route('admin.vehicle-types.index')
+            ->with($success ? 'success' : 'error', $message);
     }
 }

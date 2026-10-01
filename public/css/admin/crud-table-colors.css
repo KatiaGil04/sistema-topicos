@@ -26,3 +26,11 @@
     flex: 1 1 auto;
     text-transform: uppercase;
 }
+
+.crud-color-value {
+    color: var(--crud-text);
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}

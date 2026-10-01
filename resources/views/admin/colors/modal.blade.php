@@ -17,13 +17,13 @@
 
     <div class="mb-3">
         <label for="color-picker" class="form-label">Código del color (RGB) <span class="text-danger">*</span></label>
+        {{-- El propio selector ES el campo del formulario (name="rgb_code"): lo que se ve
+             seleccionado es exactamente lo que se envía, sin un segundo campo que sincronizar. --}}
         <div class="crud-color-field">
-            <input type="color" id="color-picker" class="form-control form-control-color" value="#104CAD">
-            <input type="text" id="color-rgb" name="rgb_code" class="form-control" value="#104CAD"
-                pattern="^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$" required
-                placeholder="#104CAD">
+            <input type="color" id="color-picker" name="rgb_code" class="form-control form-control-color" required>
+            <span id="color-picker-value" class="crud-color-value">#104CAD</span>
         </div>
-        <p class="crud-modal-description mt-1 mb-0">Haz clic en el selector de color o ingresa el código hexadecimal.</p>
+        <p class="crud-modal-description mt-1 mb-0">Haz clic en el cuadro para elegir el color desde la paleta.</p>
     </div>
 
     <div class="mb-3">
@@ -52,19 +52,14 @@
     window._AdminLTE_Ready(() => {
         const modal = document.getElementById('color-modal');
         const picker = document.getElementById('color-picker');
-        const text = document.getElementById('color-rgb');
+        const value = document.getElementById('color-picker-value');
 
-        // El picker nativo solo acepta #RRGGBB de 6 dígitos; el campo de texto es la fuente real.
-        picker.addEventListener('input', () => { text.value = picker.value.toUpperCase(); });
-        text.addEventListener('input', () => {
-            if (/^#([0-9A-Fa-f]{6})$/.test(text.value)) picker.value = text.value;
-        });
+        const sync = () => { value.textContent = picker.value.toUpperCase(); };
 
-        // Cuando crud.js rellena el campo oculto al abrir en editar/ver, sincroniza el picker visible.
-        modal.addEventListener('show.bs.modal', () => {
-            setTimeout(() => {
-                if (/^#([0-9A-Fa-f]{6})$/.test(text.value)) picker.value = text.value;
-            }, 0);
-        });
+        picker.addEventListener('input', sync);
+
+        // 'shown.bs.modal' se dispara DESPUÉS de que crud.js terminó de rellenar el campo
+        // (en 'show.bs.modal'), así que aquí el picker ya trae el valor correcto en cualquier modo.
+        modal.addEventListener('shown.bs.modal', sync);
     });
 </script>
