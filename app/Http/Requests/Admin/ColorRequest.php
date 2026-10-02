@@ -34,8 +34,8 @@ class ColorRequest extends FormRequest
     {
         $nameRules = ['required', 'string', 'max:100'];
 
-        if ($this->input('status') === Color::STATUS_ACTIVE) {
-            $nameRules[] = Rule::unique('colors', 'name')
+        if ((int) $this->input('status') === Color::STATUS_ACTIVE) {
+            $nameRules[] = Rule::unique('vehiclecolors', 'name')
                 ->where('status', Color::STATUS_ACTIVE)
                 ->ignore($this->route('color')?->id);
         }

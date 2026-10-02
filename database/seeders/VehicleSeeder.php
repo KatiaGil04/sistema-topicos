@@ -24,17 +24,17 @@ class VehicleSeeder extends Seeder
         }
 
         Vehicle::firstOrCreate(['code' => 'VEH-001'], [
-            'vehicle_type_id' => $type->id,
+            'type_id' => $type->id,
             'brand_id' => $brand->id,
-            'vehicle_model_id' => $model->id,
+            'model_id' => $model->id,
             'color_id' => $color->id,
             'name' => 'Vehículo 01',
             'plate' => 'CLO-008',
             'year' => 2020,
-            'cargo_capacity_tn' => 11.86,
+            'load_capacity' => 11.86,
             'fuel_capacity_l' => 120,
             'compaction_capacity_tn' => 8.5,
-            'passenger_capacity' => 3,
+            'occupant_capacity' => 3,
             'description' => 'Unidad de ejemplo sembrada para pruebas.',
         ]);
     }

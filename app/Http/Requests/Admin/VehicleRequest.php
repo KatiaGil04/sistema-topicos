@@ -32,7 +32,7 @@ class VehicleRequest extends FormRequest
         $codeRules = ['required', 'string', 'max:50'];
         $plateRules = ['required', 'string', 'regex:' . self::PLATE_REGEX];
 
-        if ($this->input('status') === Vehicle::STATUS_ACTIVE) {
+        if ((int) $this->input('status') === Vehicle::STATUS_ACTIVE) {
             $codeRules[] = Rule::unique('vehicles', 'code')
                 ->where('status', Vehicle::STATUS_ACTIVE)
                 ->ignore($this->route('vehicle')?->id);
@@ -44,20 +44,20 @@ class VehicleRequest extends FormRequest
 
         return [
             'code' => $codeRules,
-            'vehicle_type_id' => ['required', 'integer', 'exists:vehicle_types,id'],
+            'type_id' => ['required', 'integer', 'exists:vehicletypes,id'],
             'brand_id' => ['required', 'integer', 'exists:brands,id'],
-            'vehicle_model_id' => [
+            'model_id' => [
                 'required', 'integer',
-                Rule::exists('vehicle_models', 'id')->where('brand_id', $this->input('brand_id')),
+                Rule::exists('brandmodels', 'id')->where('brand_id', $this->input('brand_id')),
             ],
-            'color_id' => ['required', 'integer', 'exists:colors,id'],
+            'color_id' => ['required', 'integer', 'exists:vehiclecolors,id'],
             'name' => ['required', 'string', 'max:100'],
             'plate' => $plateRules,
             'year' => ['required', 'integer', 'min:1990', 'max:' . $maxYear],
-            'cargo_capacity_tn' => ['required', 'numeric', 'min:0', 'max:9999.99'],
+            'load_capacity' => ['required', 'numeric', 'min:0', 'max:9999.99'],
             'fuel_capacity_l' => ['required', 'numeric', 'min:0', 'max:9999.99'],
             'compaction_capacity_tn' => ['required', 'numeric', 'min:0', 'max:9999.99'],
-            'passenger_capacity' => ['required', 'integer', 'min:1', 'max:50'],
+            'occupant_capacity' => ['required', 'integer', 'min:1', 'max:50'],
             'description' => ['nullable', 'string', 'max:500'],
             'status' => ['required', Rule::in([Vehicle::STATUS_ACTIVE, Vehicle::STATUS_INACTIVE])],
         ];
@@ -70,12 +70,12 @@ class VehicleRequest extends FormRequest
         return [
             'code.required' => 'El código es obligatorio.',
             'code.unique' => 'Ya existe un vehículo activo con ese código.',
-            'vehicle_type_id.required' => 'Selecciona el tipo de vehículo.',
-            'vehicle_type_id.exists' => 'El tipo seleccionado no es válido.',
+            'type_id.required' => 'Selecciona el tipo de vehículo.',
+            'type_id.exists' => 'El tipo seleccionado no es válido.',
             'brand_id.required' => 'Selecciona una marca.',
             'brand_id.exists' => 'La marca seleccionada no es válida.',
-            'vehicle_model_id.required' => 'Selecciona un modelo.',
-            'vehicle_model_id.exists' => 'El modelo debe pertenecer a la marca seleccionada.',
+            'model_id.required' => 'Selecciona un modelo.',
+            'model_id.exists' => 'El modelo debe pertenecer a la marca seleccionada.',
             'color_id.required' => 'Selecciona un color.',
             'color_id.exists' => 'El color seleccionado no es válido.',
             'name.required' => 'El nombre es obligatorio.',
@@ -85,11 +85,11 @@ class VehicleRequest extends FormRequest
             'year.required' => 'El año es obligatorio.',
             'year.min' => 'El año no puede ser anterior a 1990.',
             'year.max' => "El año no puede ser mayor a {$maxYear}.",
-            'cargo_capacity_tn.required' => 'La capacidad de carga es obligatoria.',
+            'load_capacity.required' => 'La capacidad de carga es obligatoria.',
             'fuel_capacity_l.required' => 'La capacidad de combustible es obligatoria.',
             'compaction_capacity_tn.required' => 'La capacidad de compactación es obligatoria.',
-            'passenger_capacity.required' => 'La capacidad de personas es obligatoria.',
-            'passenger_capacity.min' => 'Debe permitir al menos 1 persona.',
+            'occupant_capacity.required' => 'La capacidad de personas es obligatoria.',
+            'occupant_capacity.min' => 'Debe permitir al menos 1 persona.',
             'description.max' => 'La descripción no puede superar los :max caracteres.',
             'status.required' => 'Selecciona el estado del registro.',
             'status.in' => 'El estado seleccionado no es válido.',

@@ -26,13 +26,13 @@ class VehicleModelRequest extends FormRequest
         $codeRules = ['required', 'string', 'max:50'];
         $nameRules = ['required', 'string', 'max:100'];
 
-        if ($this->input('status') === VehicleModel::STATUS_ACTIVE) {
+        if ((int) $this->input('status') === VehicleModel::STATUS_ACTIVE) {
             // Código único a nivel global (es el identificador), nombre único solo dentro de la misma marca.
-            $codeRules[] = Rule::unique('vehicle_models', 'code')
+            $codeRules[] = Rule::unique('brandmodels', 'code')
                 ->where('status', VehicleModel::STATUS_ACTIVE)
                 ->ignore($this->route('vehicle_model')?->id);
 
-            $nameRules[] = Rule::unique('vehicle_models', 'name')
+            $nameRules[] = Rule::unique('brandmodels', 'name')
                 ->where(fn ($q) => $q->where('status', VehicleModel::STATUS_ACTIVE)
                     ->where('brand_id', $this->input('brand_id')))
                 ->ignore($this->route('vehicle_model')?->id);

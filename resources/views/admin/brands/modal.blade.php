@@ -41,8 +41,8 @@
     <div class="mb-1">
         <label for="brand-status" class="form-label">Estado del registro <span class="text-danger">*</span></label>
         <select id="brand-status" name="status" required class="form-select">
-            <option value="active" selected>Activa</option>
-            <option value="inactive">Inactiva</option>
+            <option value="1" selected>Activa</option>
+            <option value="0">Inactiva</option>
         </select>
     </div>
 

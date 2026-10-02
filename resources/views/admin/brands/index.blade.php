@@ -26,8 +26,8 @@
                         <span>Estado</span>
                         <select id="brand-filter-status" class="form-select">
                             <option value="">Todos los estados</option>
-                            <option value="active">Activa</option>
-                            <option value="inactive">Inactiva</option>
+                            <option value="1">Activa</option>
+                            <option value="0">Inactiva</option>
                         </select>
                     </label>
                     <button type="button" id="brand-filter-clear" class="btn btn-outline-secondary crud-filter-clear">
@@ -90,7 +90,7 @@
                     {
                         data: 'status', orderable: false,
                         render: (v, type, row) => type === 'display'
-                            ? AdminCrud.statusBadge(row, { active: 'Activa', inactive: 'Inactiva' })
+                            ? AdminCrud.statusBadge(row, { 1: 'Activa', 0: 'Inactiva' })
                             : v,
                     },
                     {

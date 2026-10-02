@@ -90,7 +90,7 @@ class VehicleController extends Controller
 
     private function toArray(Vehicle $vehicle): array
     {
-        $primary = $vehicle->images->firstWhere('is_primary', true) ?? $vehicle->images->first();
+        $primary = $vehicle->images->firstWhere('profile', true) ?? $vehicle->images->first();
 
         return [
             'id' => $vehicle->id,
@@ -98,27 +98,28 @@ class VehicleController extends Controller
             'name' => $vehicle->name,
             'plate' => $vehicle->plate,
             'year' => $vehicle->year,
-            'vehicle_type_id' => $vehicle->vehicle_type_id,
+            'type_id' => $vehicle->type_id,
             'type_name' => $vehicle->type?->name ?? '—',
             'brand_id' => $vehicle->brand_id,
             'brand_name' => $vehicle->brand?->name ?? '—',
-            'vehicle_model_id' => $vehicle->vehicle_model_id,
+            'model_id' => $vehicle->model_id,
             'model_name' => $vehicle->model?->name ?? '—',
             'color_id' => $vehicle->color_id,
             'color_name' => $vehicle->color?->name ?? '—',
             'color_rgb' => $vehicle->color?->rgb_code,
-            'cargo_capacity_tn' => $vehicle->cargo_capacity_tn,
+            'load_capacity' => $vehicle->load_capacity,
             'fuel_capacity_l' => $vehicle->fuel_capacity_l,
             'compaction_capacity_tn' => $vehicle->compaction_capacity_tn,
-            'passenger_capacity' => $vehicle->passenger_capacity,
+            'occupant_capacity' => $vehicle->occupant_capacity,
             'description' => $vehicle->description,
             'status' => $vehicle->status,
             'image_count' => $vehicle->images->count(),
-            'primary_image_url' => $primary ? Storage::disk('public')->url($primary->path) : null,
+            'primary_image_url' => $primary ? Storage::disk('public')->url($primary->image) : null,
             'images' => $vehicle->images->map(fn ($img) => [
                 'id' => $img->id,
-                'url' => Storage::disk('public')->url($img->path),
-                'is_primary' => $img->is_primary,
+                'url' => Storage::disk('public')->url($img->image),
+                // La clave JSON sigue llamándose is_primary para no tocar el JS del modal de imágenes.
+                'is_primary' => $img->profile,
             ])->values(),
             'created_at' => $vehicle->created_at?->format('d/m/Y'),
             'created_at_sort' => $vehicle->created_at?->format('Y-m-d H:i:s'),

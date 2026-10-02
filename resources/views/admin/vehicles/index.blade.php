@@ -35,8 +35,8 @@
                         <span>Estado</span>
                         <select id="veh-filter-status" class="form-select">
                             <option value="">Todos los estados</option>
-                            <option value="active">Activo</option>
-                            <option value="inactive">Inactivo</option>
+                            <option value="1">Activo</option>
+                            <option value="0">Inactivo</option>
                         </select>
                     </label>
                     <button type="button" id="veh-filter-clear" class="btn btn-outline-secondary crud-filter-clear">
@@ -118,7 +118,7 @@
                     {
                         data: 'status', orderable: false,
                         render: (v, type, row) => type === 'display'
-                            ? AdminCrud.statusBadge(row, { active: 'Activo', inactive: 'Inactivo' })
+                            ? AdminCrud.statusBadge(row, { 1: 'Activo', 0: 'Inactivo' })
                             : v,
                     },
                     {

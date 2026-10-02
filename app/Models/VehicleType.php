@@ -7,8 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class VehicleType extends Model
 {
-    public const STATUS_ACTIVE = 'active';
-    public const STATUS_INACTIVE = 'inactive';
+    public const STATUS_ACTIVE = 1;
+    public const STATUS_INACTIVE = 0;
+
+    protected $table = 'vehicletypes';
 
     protected $fillable = [
         'name',
@@ -20,6 +22,13 @@ class VehicleType extends Model
         'status' => self::STATUS_ACTIVE,
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'status' => 'integer',
+        ];
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_ACTIVE);
@@ -27,6 +36,6 @@ class VehicleType extends Model
 
     public function isActive(): bool
     {
-        return $this->status === self::STATUS_ACTIVE;
+        return (int) $this->status === self::STATUS_ACTIVE;
     }
 }

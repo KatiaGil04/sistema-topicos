@@ -17,7 +17,7 @@
         </div>
         <div class="col-6 mb-3">
             <label for="veh-type" class="form-label">Tipo <span class="text-danger">*</span></label>
-            <select id="veh-type" name="vehicle_type_id" required class="form-select">
+            <select id="veh-type" name="type_id" required class="form-select">
                 <option value="" disabled selected>Seleccione un tipo</option>
                 @foreach ($types as $type)
                     <option value="{{ $type->id }}">{{ $type->name }}</option>
@@ -68,7 +68,7 @@
 
     <div class="mb-3">
         <label for="veh-model" class="form-label">Modelo <span class="text-danger">*</span></label>
-        <select id="veh-model" name="vehicle_model_id" required class="form-select" disabled>
+        <select id="veh-model" name="model_id" required class="form-select" disabled>
             <option value="" selected>Primero selecciona una marca</option>
         </select>
     </div>
@@ -76,7 +76,7 @@
     <div class="row g-2">
         <div class="col-6 mb-3">
             <label for="veh-cargo" class="form-label">Capacidad de carga (Tn) <span class="text-danger">*</span></label>
-            <input type="number" id="veh-cargo" name="cargo_capacity_tn" min="0" max="9999.99" step="0.01" required
+            <input type="number" id="veh-cargo" name="load_capacity" min="0" max="9999.99" step="0.01" required
                 class="form-control" placeholder="Ej. 9.50">
         </div>
         <div class="col-6 mb-3">
@@ -94,7 +94,7 @@
         </div>
         <div class="col-6 mb-3">
             <label for="veh-passengers" class="form-label">Capacidad de personas <span class="text-danger">*</span></label>
-            <input type="number" id="veh-passengers" name="passenger_capacity" min="1" max="50" step="1" required
+            <input type="number" id="veh-passengers" name="occupant_capacity" min="1" max="50" step="1" required
                 class="form-control" placeholder="Ej. 3">
         </div>
     </div>
@@ -108,8 +108,8 @@
     <div class="mb-1">
         <label for="veh-status" class="form-label">Estado del registro <span class="text-danger">*</span></label>
         <select id="veh-status" name="status" required class="form-select">
-            <option value="active" selected>Activo</option>
-            <option value="inactive">Inactivo</option>
+            <option value="1" selected>Activo</option>
+            <option value="0">Inactivo</option>
         </select>
     </div>
 
@@ -158,7 +158,7 @@
 
         brandSelect.addEventListener('change', () => fillModels(brandSelect.value, null));
 
-        // 'shown.bs.modal' se dispara DESPUÉS de que crud.js ya rellenó brand_id/vehicle_model_id
+        // 'shown.bs.modal' se dispara DESPUÉS de que crud.js ya rellenó brand_id/model_id
         // (en 'show.bs.modal'), así que acá reconstruimos el select de modelo con el valor correcto.
         modal.addEventListener('shown.bs.modal', (event) => {
             let record = {};
@@ -168,7 +168,7 @@
                 record = {};
             }
 
-            fillModels(brandSelect.value || '', record.vehicle_model_id || null);
+            fillModels(brandSelect.value || '', record.model_id || null);
             if (brandSelect.disabled) modelSelect.disabled = true;
         });
     })();

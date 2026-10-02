@@ -9,22 +9,22 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Vehicle extends Model
 {
-    public const STATUS_ACTIVE = 'active';
-    public const STATUS_INACTIVE = 'inactive';
+    public const STATUS_ACTIVE = 1;
+    public const STATUS_INACTIVE = 0;
 
     protected $fillable = [
         'code',
-        'vehicle_type_id',
+        'type_id',
         'brand_id',
-        'vehicle_model_id',
+        'model_id',
         'color_id',
         'name',
         'plate',
         'year',
-        'cargo_capacity_tn',
+        'load_capacity',
         'fuel_capacity_l',
         'compaction_capacity_tn',
-        'passenger_capacity',
+        'occupant_capacity',
         'description',
         'status',
     ];
@@ -35,7 +35,7 @@ class Vehicle extends Model
 
     public function type(): BelongsTo
     {
-        return $this->belongsTo(VehicleType::class, 'vehicle_type_id');
+        return $this->belongsTo(VehicleType::class, 'type_id');
     }
 
     public function brand(): BelongsTo
@@ -45,7 +45,7 @@ class Vehicle extends Model
 
     public function model(): BelongsTo
     {
-        return $this->belongsTo(VehicleModel::class, 'vehicle_model_id');
+        return $this->belongsTo(VehicleModel::class, 'model_id');
     }
 
     public function color(): BelongsTo
@@ -55,12 +55,19 @@ class Vehicle extends Model
 
     public function images(): HasMany
     {
-        return $this->hasMany(VehicleImage::class)->orderByDesc('is_primary')->orderBy('position');
+        return $this->hasMany(VehicleImage::class)->orderByDesc('profile')->orderBy('position');
     }
 
     public function primaryImage(): HasMany
     {
-        return $this->images()->where('is_primary', true);
+        return $this->images()->where('profile', true);
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'status' => 'integer',
+        ];
     }
 
     public function scopeActive(Builder $query): Builder
@@ -70,6 +77,6 @@ class Vehicle extends Model
 
     public function isActive(): bool
     {
-        return $this->status === self::STATUS_ACTIVE;
+        return (int) $this->status === self::STATUS_ACTIVE;
     }
 }

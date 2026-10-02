@@ -24,7 +24,7 @@ class BrandRequest extends FormRequest
     {
         $nameRules = ['required', 'string', 'max:100'];
 
-        if ($this->input('status') === Brand::STATUS_ACTIVE) {
+        if ((int) $this->input('status') === Brand::STATUS_ACTIVE) {
             $nameRules[] = Rule::unique('brands', 'name')
                 ->where('status', Brand::STATUS_ACTIVE)
                 ->ignore($this->route('brand')?->id);

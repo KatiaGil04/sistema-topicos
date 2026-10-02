@@ -33,8 +33,8 @@
         <label for="vehicle-type-status" class="form-label">Estado del registro <span class="text-danger">*</span></label>
         <select id="vehicle-type-status" name="status" required
             class="form-select @error('status') is-invalid @enderror">
-            <option value="active" selected>Activo</option>
-            <option value="inactive">Inactivo</option>
+            <option value="1" selected>Activo</option>
+            <option value="0">Inactivo</option>
         </select>
         @error('status')
             <div class="invalid-feedback">{{ $message }}</div>

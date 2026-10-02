@@ -8,11 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('vehicle_images', function (Blueprint $table) {
+        Schema::create('vehicleimages', function (Blueprint $table) {
             $table->id();
             $table->foreignId('vehicle_id')->constrained('vehicles')->cascadeOnDelete();
-            $table->string('path');
-            $table->boolean('is_primary')->default(false);
+            $table->string('image');
+            $table->boolean('profile')->default(false); // imagen principal del vehículo
             $table->unsignedInteger('position')->default(0);
             $table->timestamps();
         });
@@ -20,6 +20,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('vehicle_images');
+        Schema::dropIfExists('vehicleimages');
     }
 };

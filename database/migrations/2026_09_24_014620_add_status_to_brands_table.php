@@ -12,7 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('brands', function (Blueprint $table) {
-            $table->string('status', 20)->default('active')->after('logo');
+            // 1 = activo, 0 = inactivo (baja lógica).
+            $table->unsignedTinyInteger('status')->default(1)->after('logo');
         });
     }
 

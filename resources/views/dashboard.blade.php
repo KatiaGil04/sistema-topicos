@@ -1,15 +1,33 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Dashboard') }}
-        </h2>
-    </x-slot>
+@extends('adminlte::page')
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-xl sm:rounded-lg">
-                <x-welcome />
+@section('title', 'Inicio | Proyecto RSU')
+
+@section('content_header')
+    <h1 class="fs-3 mb-0">Bienvenido, {{ auth()->user()->name }}</h1>
+@stop
+
+@section('content')
+    <p class="text-secondary mb-4">
+        Sistema informático para la gestión del recojo de residuos sólidos.
+        Usa el menú lateral o los accesos rápidos para empezar.
+    </p>
+
+    <div class="row g-3">
+        @foreach ([
+            ['Colores', 'admin.colors.index', 'bi-palette'],
+            ['Marcas', 'admin.brands.index', 'bi-tag'],
+            ['Modelos', 'admin.vehicle-models.index', 'bi-wrench'],
+            ['Tipos de vehículo', 'admin.vehicle-types.index', 'bi-truck-front'],
+            ['Vehículos', 'admin.vehicles.index', 'bi-truck-front-fill'],
+        ] as [$label, $route, $icon])
+            <div class="col-6 col-md-4 col-xl">
+                <a href="{{ route($route) }}" class="card h-100 text-center text-decoration-none">
+                    <div class="card-body py-4">
+                        <i class="bi {{ $icon }} fs-1 text-primary" aria-hidden="true"></i>
+                        <div class="mt-2 fw-semibold">{{ $label }}</div>
+                    </div>
+                </a>
             </div>
-        </div>
+        @endforeach
     </div>
-</x-app-layout>
+@stop

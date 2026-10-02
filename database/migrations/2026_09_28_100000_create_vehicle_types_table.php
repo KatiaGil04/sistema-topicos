@@ -8,17 +8,18 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('vehicle_types', function (Blueprint $table) {
+        Schema::create('vehicletypes', function (Blueprint $table) {
             $table->id();
             $table->string('name', 100)->index();
             $table->text('description')->nullable();
-            $table->string('status', 20)->default('active')->index();
+            // 1 = activo, 0 = inactivo (baja lógica).
+            $table->unsignedTinyInteger('status')->default(1)->index();
             $table->timestamps();
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('vehicle_types');
+        Schema::dropIfExists('vehicletypes');
     }
 };

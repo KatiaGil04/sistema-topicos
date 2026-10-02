@@ -41,8 +41,8 @@
     <div class="mb-1">
         <label for="vm-status" class="form-label">Estado del registro <span class="text-danger">*</span></label>
         <select id="vm-status" name="status" required class="form-select">
-            <option value="active" selected>Activo</option>
-            <option value="inactive">Inactivo</option>
+            <option value="1" selected>Activo</option>
+            <option value="0">Inactivo</option>
         </select>
     </div>
 

@@ -338,13 +338,20 @@
         return table;
     }
 
+    // status es tinyint (1 = activo, 0 = inactivo). Se acepta también 'active' / true para que los
+    // módulos que aún usen texto (otras ramas) sigan funcionando con estas mismas funciones.
+    function isActiveValue(value) {
+        return value === 'active' || value === true || Number(value) === 1;
+    }
+
     function escapeAttr(value) {
         return String(value ?? '').replace(/"/g, '&quot;');
     }
 
     function actionsCell(record, cfg) {
         const recordJson = escapeAttr(JSON.stringify(record));
-        const isActive = record[cfg.activeField || 'status'] === (cfg.activeValue || 'active');
+        const statusValue = record[cfg.activeField || 'status'];
+        const isActive = cfg.activeValue !== undefined ? statusValue === cfg.activeValue : isActiveValue(statusValue);
         const label = cfg.entityLabel ? cfg.entityLabel(record) : '';
         const toggleTitle = isActive
             ? cfg.deactivateTitle || '¿Desactivar este registro?'
@@ -384,7 +391,7 @@
 
     function statusBadge(record, labels, field) {
         field = field || 'status';
-        const active = record[field] === 'active';
+        const active = isActiveValue(record[field]);
         const text = (labels && labels[record[field]]) || (active ? 'Activo' : 'Inactivo');
         return `<span class="crud-status crud-status-${active ? 'active' : 'inactive'}">${text}</span>`;
     }

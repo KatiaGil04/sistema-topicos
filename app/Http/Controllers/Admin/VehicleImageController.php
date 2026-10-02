@@ -39,9 +39,9 @@ class VehicleImageController extends Controller
         $path = $request->file('image')->store('vehicle_images', 'public');
 
         $image = $vehicle->images()->create([
-            'path' => $path,
+            'image' => $path,
             // La primera imagen del vehículo queda como principal automáticamente.
-            'is_primary' => $vehicle->images()->count() === 0,
+            'profile' => $vehicle->images()->count() === 0,
             'position' => (int) $vehicle->images()->max('position') + 1,
         ]);
 
@@ -50,8 +50,9 @@ class VehicleImageController extends Controller
             'message' => 'Imagen agregada.',
             'data' => [
                 'id' => $image->id,
-                'url' => Storage::disk('public')->url($image->path),
-                'is_primary' => $image->is_primary,
+                'url' => Storage::disk('public')->url($image->image),
+                // La clave JSON sigue llamándose is_primary para no tocar el JS del modal de imágenes.
+                'is_primary' => $image->profile,
             ],
         ]);
     }
@@ -63,8 +64,8 @@ class VehicleImageController extends Controller
         }
 
         DB::transaction(function () use ($vehicle, $image) {
-            $vehicle->images()->where('id', '!=', $image->id)->update(['is_primary' => false]);
-            $image->update(['is_primary' => true]);
+            $vehicle->images()->where('id', '!=', $image->id)->update(['profile' => false]);
+            $image->update(['profile' => true]);
         });
 
         return response()->json(['success' => true, 'message' => 'Imagen marcada como principal.']);
@@ -76,15 +77,15 @@ class VehicleImageController extends Controller
             return response()->json(['success' => false, 'message' => 'La imagen no pertenece a este vehículo.'], 404);
         }
 
-        $wasPrimary = $image->is_primary;
+        $wasPrimary = $image->profile;
 
-        Storage::disk('public')->delete($image->path);
+        Storage::disk('public')->delete($image->image);
         $image->delete();
 
         // Si se eliminó la principal y quedan otras, se promueve la más reciente automáticamente.
         if ($wasPrimary) {
             $next = $vehicle->images()->orderByDesc('position')->first();
-            $next?->update(['is_primary' => true]);
+            $next?->update(['profile' => true]);
         }
 
         return response()->json(['success' => true, 'message' => 'Imagen eliminada.']);

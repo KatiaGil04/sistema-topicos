@@ -198,7 +198,7 @@ return [
     */
 
     'use_route_url' => false,
-    'dashboard_url' => 'home',
+    'dashboard_url' => 'dashboard',
     'logout_url' => 'logout',
 
     // The HTTP method spoofed on the logout form. Set it to 'GET' when your
@@ -669,7 +669,7 @@ return [
     // 'css_variables' => ['--bs-primary' => '#6f42c1'],
 
     'css_variables' => [
-        '--bs-body-bg' => '#F8FAFC',
+        // '--bs-body-bg' => '#F8FAFC',
         '--bs-tertiary-bg' => '#F8FAFC',
     ],
 
@@ -684,9 +684,9 @@ return [
     // 'css_variables_sidebar' => ['--lte-sidebar-bg' => '#1f2d3d'],
 
     'css_variables_sidebar' => [
-        '--lte-sidebar-color' => '#3C4947',
+        // '--lte-sidebar-color' => '#3C4947',
         '--lte-sidebar-hover-bg' => 'transparent',
-        '--lte-sidebar-hover-color' => '#3C4947',
+        // '--lte-sidebar-hover-color' => '#3C4947',
         '--lte-sidebar-menu-active-bg' => '#012549',
         '--lte-sidebar-menu-active-color' => '#FFFFFF',
     ],
@@ -778,6 +778,11 @@ return [
 
     'menu' => [
         // Navbar items:
+        [
+            'text' => 'Inicio',
+            'route' => 'dashboard',
+            'icon' => 'bi bi-house-door',
+        ],
         [
             'type' => 'navbar-search',
             'text' => 'search',

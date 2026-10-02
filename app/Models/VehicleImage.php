@@ -7,17 +7,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class VehicleImage extends Model
 {
+    protected $table = 'vehicleimages';
+
     protected $fillable = [
         'vehicle_id',
-        'path',
-        'is_primary',
+        'image',     // ruta relativa dentro del disco "public"
+        'profile',   // true = imagen principal (de perfil) del vehículo
         'position',
     ];
 
     protected function casts(): array
     {
         return [
-            'is_primary' => 'boolean',
+            'profile' => 'boolean',
         ];
     }
 
