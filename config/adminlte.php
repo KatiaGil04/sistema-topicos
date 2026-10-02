@@ -806,6 +806,11 @@ return [
                     'icon' => 'bi bi-tag',
                 ],
                 [
+                    'text' => 'Modelos',
+                    'route' => 'admin.vehicle-models.index',
+                    'icon' => 'bi bi-wrench',
+                ],
+                [
                     'text' => 'Tipos de vehículo',
                     'route' => 'admin.vehicle-types.index',
                     'icon' => 'bi bi-truck-front',

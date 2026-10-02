@@ -3,60 +3,133 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\BrandRequest;
 use App\Models\Brand;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
 
 class BrandController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(Request $request): View|JsonResponse
     {
-        $brands = Brand::all();
-        return view('admin.brands.index', compact('brands'));
+        if ($request->wantsJson() || $request->ajax()) {
+            $brands = Brand::orderByDesc('created_at')->orderByDesc('id')->get()
+                ->map(fn (Brand $brand) => [
+                    'id' => $brand->id,
+                    'name' => $brand->name,
+                    'description' => $brand->description,
+                    'logo' => $brand->logo,
+                    'logo_url' => $brand->logo ? Storage::disk('public')->url($brand->logo) : null,
+                    'status' => $brand->status,
+                    'created_at' => $brand->created_at?->format('d/m/Y'),
+                    'created_at_sort' => $brand->created_at?->format('Y-m-d H:i:s'),
+                    'updated_at' => $brand->updated_at?->format('d/m/Y'),
+                    'updated_at_sort' => $brand->updated_at?->format('Y-m-d H:i:s'),
+                    'created_at_full' => $brand->created_at?->format('d/m/Y H:i'),
+                    'updated_at_full' => $brand->updated_at?->format('d/m/Y H:i'),
+                ]);
+
+            return response()->json(['data' => $brands]);
+        }
+
+        return view('admin.brands.index');
+    }
+
+    public function store(BrandRequest $request): JsonResponse|RedirectResponse
+    {
+        $data = $request->validated();
+        $data['logo'] = $this->storeLogo($request);
+
+        $brand = Brand::create($data);
+
+        return $this->respond($request, 'Marca registrada correctamente.', $brand);
+    }
+
+    public function update(BrandRequest $request, Brand $brand): JsonResponse|RedirectResponse
+    {
+        $data = $request->validated();
+
+        if ($request->hasFile('logo')) {
+            $this->deleteLogo($brand);
+            $data['logo'] = $this->storeLogo($request);
+        } else {
+            // Sin archivo nuevo: se conserva el logo que ya tenía (nunca se borra por omisión).
+            unset($data['logo']);
+        }
+
+        $brand->update($data);
+
+        return $this->respond($request, 'Marca actualizada correctamente.', $brand->fresh());
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Baja lógica: activa o desactiva la marca sin borrar el registro ni su logo,
+     * para conservar los vehículos históricos que la usan.
      */
-    public function store(Request $request)
+    public function toggleStatus(Request $request, Brand $brand): JsonResponse|RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100', 'unique:brands,name'],
-            'description' => ['nullable', 'string'],
-            'status' => ['required', 'in:active,inactive'],
-        ]);
+        if ($brand->isActive()) {
+            // TODO (módulo Vehículos): bloquear si tiene modelos o vehículos activos asociados.
+            $brand->update(['status' => Brand::STATUS_INACTIVE]);
+            $message = 'Marca desactivada.';
+        } else {
+            $duplicated = Brand::active()
+                ->where('name', $brand->name)
+                ->whereKeyNot($brand->getKey())
+                ->exists();
 
-        Brand::create($validated);
+            if ($duplicated) {
+                return $this->respond(
+                    $request,
+                    'No se puede activar: ya existe una marca activa con el mismo nombre.',
+                    null,
+                    success: false,
+                    status: 422,
+                );
+            }
 
-        return redirect()->route('admin.brands.index')->with('success', 'Marca registrada');
+            $brand->update(['status' => Brand::STATUS_ACTIVE]);
+            $message = 'Marca activada.';
+        }
+
+        return $this->respond($request, $message, $brand->fresh());
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Brand $brand)
+    private function storeLogo(Request $request): ?string
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100', 'unique:brands,name,' . $brand->id],
-            'description' => ['nullable', 'string'],
-            'status' => ['required', 'in:active,inactive'],
-        ]);
+        if (! $request->hasFile('logo')) {
+            return null;
+        }
 
-        $brand->update($validated);
-
-        return redirect()->route('admin.brands.index')->with('success', 'Marca actualizada');
+        return $request->file('logo')->store('brand_logos', 'public');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Brand $brand)
+    private function deleteLogo(Brand $brand): void
     {
-        $brand->delete();
+        if ($brand->logo) {
+            Storage::disk('public')->delete($brand->logo);
+        }
+    }
 
-        return redirect()->route('admin.brands.index')->with('success', 'Marca eliminada');
+    private function respond(
+        Request $request,
+        string $message,
+        ?Brand $brand,
+        bool $success = true,
+        int $status = 200,
+    ): JsonResponse|RedirectResponse {
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => $success,
+                'message' => $message,
+                'data' => $brand,
+            ], $status);
+        }
+
+        return redirect()->route('admin.brands.index')
+            ->with($success ? 'success' : 'error', $message);
     }
 }

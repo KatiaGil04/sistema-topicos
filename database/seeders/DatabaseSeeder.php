@@ -24,5 +24,6 @@ class DatabaseSeeder extends Seeder
 
         $this->call(VehicleTypeSeeder::class);
         $this->call(ColorSeeder::class);
+        $this->call(BrandSeeder::class);
     }
 }

@@ -7,6 +7,9 @@
  *       data-record='{"campo":"valor"}'  valores que rellenan los campos por su atributo name
  *       data-action="/ruta/update"   solo en modo editar
  *   - Los campos con name que empieza por "_" (_token, _method...) se ignoran.
+ *   - Los campos <input type="file"> NUNCA se rellenan con record[name] (el navegador lo
+ *     impide por seguridad): si el módulo necesita mostrar algo (ej. una vista previa de
+ *     imagen), hazlo en un script propio escuchando "show.bs.modal" en ese modal.
  *   - Elementos con data-detail="campo" se rellenan en modo ver.
  *
  * Envío: el formulario del modal se manda con fetch (FormData), sin recargar la página.
@@ -90,7 +93,7 @@
         if (!keepErrors) clearErrors(form);
 
         dataFields(form).forEach((el) => {
-            if (Object.prototype.hasOwnProperty.call(record, el.name)) {
+            if (el.type !== 'file' && Object.prototype.hasOwnProperty.call(record, el.name)) {
                 el.value = record[el.name] ?? '';
             }
             el.disabled = isView;
@@ -269,20 +272,6 @@
     // Listados: DataTable con fuente AJAX + filtros, reutilizable por módulo
     // ---------------------------------------------------------------------
 
-    /**
-     * AdminCrud.initListing({
-     *   table: '#colors-table',
-     *   ajaxUrl: '{{ route("admin.colors.index") }}',
-     *   columns: [ ...igual que la opción "columns" de DataTables... ],
-     *   order: [[2, 'desc']],
-     *   globalFilter: '#color-filter-global',
-     *   statusFilter: { input: '#color-filter-status', column: N },
-     *   clearButton: '#color-filter-clear',
-     *   language: {...},
-     * })
-     * El endpoint debe responder JSON `{ data: [ {...registro, ...}, ... ] }` cuando la
-     * petición es AJAX (ver ColorController::index como referencia).
-     */
     function initListing(opts) {
         if (!window.jQuery) return null;
         const $ = window.jQuery;
@@ -329,10 +318,19 @@
             });
         }
 
+        if (opts.extraFilters) {
+            opts.extraFilters.forEach((f) => {
+                $(f.input).on('change', function () {
+                    table.column(f.column).search(this.value || '', false, false).draw();
+                });
+            });
+        }
+
         if (opts.clearButton) {
             $(opts.clearButton).on('click', function () {
                 if (opts.globalFilter) $(opts.globalFilter).val('');
                 if (opts.statusFilter) $(opts.statusFilter.input).val('');
+                if (opts.extraFilters) opts.extraFilters.forEach((f) => $(f.input).val(''));
                 table.search('').columns().search('').draw();
             });
         }
@@ -340,19 +338,6 @@
         return table;
     }
 
-    /**
-     * Construye el HTML de la celda de acciones (ver, editar, activar/desactivar) a partir
-     * de un registro y la configuración del módulo, para no repetir el mismo HTML en cada
-     * columns.render de cada listado.
-     *
-     * AdminCrud.actionsCell(record, {
-     *   modal: '#color-modal',
-     *   editRoute: (id) => `/admin/colors/${id}`,
-     *   toggleRoute: (id) => `/admin/colors/${id}/status`,
-     *   activeField: 'status', activeValue: 'active',
-     *   entityLabel: (record) => record.name,
-     * })
-     */
     function escapeAttr(value) {
         return String(value ?? '').replace(/"/g, '&quot;');
     }
