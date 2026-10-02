@@ -25,5 +25,8 @@ class DatabaseSeeder extends Seeder
         $this->call(VehicleTypeSeeder::class);
         $this->call(ColorSeeder::class);
         $this->call(BrandSeeder::class);
+        // VehicleModelSeeder no existe todavía: siembra algunos modelos manualmente
+        // desde /admin/vehicle-models antes de correr VehicleSeeder, o coméntalo si falla.
+        $this->call(VehicleSeeder::class);
     }
 }

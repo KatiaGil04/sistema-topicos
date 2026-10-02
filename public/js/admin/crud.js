@@ -355,6 +355,7 @@
 
         return `
             <div class="crud-actions">
+                ${cfg.extraActions || ''}
                 <button type="button" class="crud-action crud-action-view" data-bs-toggle="modal"
                     data-bs-target="${cfg.modal}" data-crud-mode="view" data-record="${recordJson}"
                     title="Ver detalle" aria-label="Ver detalle de ${escapeAttr(label)}">

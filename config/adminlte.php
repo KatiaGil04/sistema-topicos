@@ -816,12 +816,9 @@ return [
                     'icon' => 'bi bi-truck-front',
                 ],
                 [
-                    'text' => 'Listado de vehículos',
-                    'url' => '#',
-                ],
-                [
-                    'text' => 'Registrar vehículo',
-                    'url' => '#',
+                    'text' => 'Vehículos',
+                    'route' => 'admin.vehicles.index',
+                    'icon' => 'bi bi-truck-front-fill',
                 ],
             ],
         ],

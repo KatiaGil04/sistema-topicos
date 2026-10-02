@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="{{ asset('css/admin/crud-table.css') }}">
     <link rel="stylesheet" href="{{ asset('css/admin/crud-table-colors.css') }}">
     <link rel="stylesheet" href="{{ asset('css/admin/crud-brands.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/admin/crud-vehicles.css') }}">
     <link rel="stylesheet" href="{{ asset('css/admin/crud-actions.css') }}">
     <link rel="stylesheet" href="{{ asset('css/admin/crud-modal.css') }}">
 @stop

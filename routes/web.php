@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\ColorController;
+use App\Http\Controllers\Admin\VehicleController;
+use App\Http\Controllers\Admin\VehicleImageController;
 use App\Http\Controllers\Admin\VehicleModelController;
 use App\Http\Controllers\Admin\VehicleTypeController;
 use Illuminate\Support\Facades\Route;
@@ -40,5 +42,17 @@ Route::middleware([
             ->only(['index', 'store', 'update']);
         Route::patch('vehicle-types/{vehicle_type}/status', [VehicleTypeController::class, 'toggleStatus'])
             ->name('vehicle-types.toggle-status');
+
+        Route::resource('vehicles', VehicleController::class)
+            ->only(['index', 'store', 'update']);
+        Route::patch('vehicles/{vehicle}/status', [VehicleController::class, 'toggleStatus'])
+            ->name('vehicles.toggle-status');
+
+        Route::post('vehicles/{vehicle}/images', [VehicleImageController::class, 'store'])
+            ->name('vehicles.images.store');
+        Route::patch('vehicles/{vehicle}/images/{image}/primary', [VehicleImageController::class, 'markPrimary'])
+            ->name('vehicles.images.primary');
+        Route::delete('vehicles/{vehicle}/images/{image}', [VehicleImageController::class, 'destroy'])
+            ->name('vehicles.images.destroy');
     });
 });
