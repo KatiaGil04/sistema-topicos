@@ -2,11 +2,11 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Models\Color;
+use App\Models\VehicleColor;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class ColorRequest extends FormRequest
+class VehicleColorRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -34,10 +34,10 @@ class ColorRequest extends FormRequest
     {
         $nameRules = ['required', 'string', 'max:100'];
 
-        if ((int) $this->input('status') === Color::STATUS_ACTIVE) {
+        if ((int) $this->input('status') === VehicleColor::STATUS_ACTIVE) {
             $nameRules[] = Rule::unique('vehiclecolors', 'name')
-                ->where('status', Color::STATUS_ACTIVE)
-                ->ignore($this->route('color')?->id);
+                ->where('status', VehicleColor::STATUS_ACTIVE)
+                ->ignore($this->route('vehicle_color')?->id);
         }
 
         return [
@@ -45,7 +45,7 @@ class ColorRequest extends FormRequest
             // #RGB o #RRGGBB, como entrega el <input type="color"> del formulario.
             'rgb_code' => ['required', 'regex:/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/'],
             'description' => ['nullable', 'string', 'max:500'],
-            'status' => ['required', Rule::in([Color::STATUS_ACTIVE, Color::STATUS_INACTIVE])],
+            'status' => ['required', Rule::in([VehicleColor::STATUS_ACTIVE, VehicleColor::STATUS_INACTIVE])],
         ];
     }
 

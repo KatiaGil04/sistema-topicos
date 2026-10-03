@@ -3,9 +3,9 @@
 namespace Database\Seeders;
 
 use App\Models\Brand;
-use App\Models\Color;
+use App\Models\VehicleColor;
 use App\Models\Vehicle;
-use App\Models\VehicleModel;
+use App\Models\BrandModel;
 use App\Models\VehicleType;
 use Illuminate\Database\Seeder;
 
@@ -15,8 +15,8 @@ class VehicleSeeder extends Seeder
     {
         $type = VehicleType::where('name', 'Volquete')->first();
         $brand = Brand::where('name', 'Toyota')->first();
-        $model = VehicleModel::where('code', 'AXOR-TOY')->first() ?? VehicleModel::where('brand_id', $brand?->id)->first();
-        $color = Color::where('name', 'Blanco')->first();
+        $model = BrandModel::where('code', 'AXOR-TOY')->first() ?? BrandModel::where('brand_id', $brand?->id)->first();
+        $color = VehicleColor::where('name', 'Blanco')->first();
 
         if (! $type || ! $brand || ! $model || ! $color) {
             // Si los catálogos base no están sembrados todavía, se omite este seeder sin error.

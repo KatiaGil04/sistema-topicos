@@ -99,6 +99,8 @@
                             modal: '#brand-modal',
                             editRoute: (id) => `{{ url('admin/brands') }}/${id}`,
                             toggleRoute: (id) => `{{ url('admin/brands') }}/${id}/status`,
+                            deleteRoute: (id) => `{{ url('admin/brands') }}/${id}`,
+                            deleteTitle: '¿Eliminar esta marca?',
                             entityLabel: (r) => r.name,
                             deactivateTitle: '¿Desactivar esta marca?',
                             activateTitle: '¿Activar esta marca?',

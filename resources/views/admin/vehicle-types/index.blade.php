@@ -92,6 +92,8 @@
                             modal: '#vehicle-type-modal',
                             editRoute: (id) => `{{ url('admin/vehicle-types') }}/${id}`,
                             toggleRoute: (id) => `{{ url('admin/vehicle-types') }}/${id}/status`,
+                            deleteRoute: (id) => `{{ url('admin/vehicle-types') }}/${id}`,
+                            deleteTitle: '¿Eliminar este tipo de vehículo?',
                             entityLabel: (r) => r.name,
                             deactivateTitle: '¿Desactivar este tipo?',
                             activateTitle: '¿Activar este tipo?',

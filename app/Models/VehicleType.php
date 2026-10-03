@@ -22,6 +22,11 @@ class VehicleType extends Model
         'status' => self::STATUS_ACTIVE,
     ];
 
+    public function vehicles()
+    {
+        return $this->hasMany(Vehicle::class, 'type_id');
+    }
+
     protected function casts(): array
     {
         return [

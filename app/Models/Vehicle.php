@@ -45,12 +45,12 @@ class Vehicle extends Model
 
     public function model(): BelongsTo
     {
-        return $this->belongsTo(VehicleModel::class, 'model_id');
+        return $this->belongsTo(BrandModel::class, 'model_id');
     }
 
     public function color(): BelongsTo
     {
-        return $this->belongsTo(Color::class);
+        return $this->belongsTo(VehicleColor::class, 'color_id');
     }
 
     public function images(): HasMany

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class VehicleModel extends Model
+class BrandModel extends Model
 {
     public const STATUS_ACTIVE = 1;
     public const STATUS_INACTIVE = 0;
@@ -28,6 +28,11 @@ class VehicleModel extends Model
     public function brand(): BelongsTo
     {
         return $this->belongsTo(Brand::class);
+    }
+
+    public function vehicles()
+    {
+        return $this->hasMany(Vehicle::class, 'model_id');
     }
 
     protected function casts(): array

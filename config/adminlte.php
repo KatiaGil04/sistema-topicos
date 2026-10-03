@@ -802,7 +802,7 @@ return [
             'submenu' => [
                 [
                     'text' => 'Colores',
-                    'route' => 'admin.colors.index',
+                    'route' => 'admin.vehicle-colors.index',
                     'icon' => 'bi bi-palette',
                 ],
                 [
@@ -812,7 +812,7 @@ return [
                 ],
                 [
                     'text' => 'Modelos',
-                    'route' => 'admin.vehicle-models.index',
+                    'route' => 'admin.brand-models.index',
                     'icon' => 'bi bi-wrench',
                 ],
                 [

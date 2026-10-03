@@ -2,11 +2,11 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Models\VehicleModel;
+use App\Models\BrandModel;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class VehicleModelRequest extends FormRequest
+class BrandModelRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -26,16 +26,16 @@ class VehicleModelRequest extends FormRequest
         $codeRules = ['required', 'string', 'max:50'];
         $nameRules = ['required', 'string', 'max:100'];
 
-        if ((int) $this->input('status') === VehicleModel::STATUS_ACTIVE) {
+        if ((int) $this->input('status') === BrandModel::STATUS_ACTIVE) {
             // Código único a nivel global (es el identificador), nombre único solo dentro de la misma marca.
             $codeRules[] = Rule::unique('brandmodels', 'code')
-                ->where('status', VehicleModel::STATUS_ACTIVE)
-                ->ignore($this->route('vehicle_model')?->id);
+                ->where('status', BrandModel::STATUS_ACTIVE)
+                ->ignore($this->route('brand_model')?->id);
 
             $nameRules[] = Rule::unique('brandmodels', 'name')
-                ->where(fn ($q) => $q->where('status', VehicleModel::STATUS_ACTIVE)
+                ->where(fn ($q) => $q->where('status', BrandModel::STATUS_ACTIVE)
                     ->where('brand_id', $this->input('brand_id')))
-                ->ignore($this->route('vehicle_model')?->id);
+                ->ignore($this->route('brand_model')?->id);
         }
 
         return [
@@ -43,7 +43,7 @@ class VehicleModelRequest extends FormRequest
             'name' => $nameRules,
             'code' => $codeRules,
             'description' => ['nullable', 'string', 'max:500'],
-            'status' => ['required', Rule::in([VehicleModel::STATUS_ACTIVE, VehicleModel::STATUS_INACTIVE])],
+            'status' => ['required', Rule::in([BrandModel::STATUS_ACTIVE, BrandModel::STATUS_INACTIVE])],
         ];
     }
 

@@ -47,7 +47,7 @@
             </div>
 
             <div class="crud-data-panel">
-                <table id="vehicle-models-table" class="table crud-table" style="width:100%">
+                <table id="brand-models-table" class="table crud-table" style="width:100%">
                     <thead>
                         <tr>
                             <th>Nombre</th>
@@ -66,15 +66,15 @@
         </div>
     </div>
 
-    @include('admin.vehicle-models.modal')
+    @include('admin.brand-models.modal')
 @stop
 
 @section('js')
     <script>
         window._AdminLTE_Ready(() => {
             AdminCrud.initListing({
-                table: '#vehicle-models-table',
-                ajaxUrl: @json(route('admin.vehicle-models.index')),
+                table: '#brand-models-table',
+                ajaxUrl: @json(route('admin.brand-models.index')),
                 order: [[4, 'desc']],
                 globalFilter: '#vm-filter-global',
                 statusFilter: { input: '#vm-filter-status', column: 6 },
@@ -104,8 +104,10 @@
                         data: null, orderable: false, searchable: false,
                         render: (row) => AdminCrud.actionsCell(row, {
                             modal: '#vehicle-model-modal',
-                            editRoute: (id) => `{{ url('admin/vehicle-models') }}/${id}`,
-                            toggleRoute: (id) => `{{ url('admin/vehicle-models') }}/${id}/status`,
+                            editRoute: (id) => `{{ url('admin/brand-models') }}/${id}`,
+                            toggleRoute: (id) => `{{ url('admin/brand-models') }}/${id}/status`,
+                            deleteRoute: (id) => `{{ url('admin/brand-models') }}/${id}`,
+                            deleteTitle: '¿Eliminar este modelo?',
                             entityLabel: (r) => r.name,
                             deactivateTitle: '¿Desactivar este modelo?',
                             activateTitle: '¿Activar este modelo?',

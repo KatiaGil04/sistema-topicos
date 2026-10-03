@@ -2,10 +2,10 @@
 
 namespace Database\Seeders;
 
-use App\Models\Color;
+use App\Models\VehicleColor;
 use Illuminate\Database\Seeder;
 
-class ColorSeeder extends Seeder
+class VehicleColorSeeder extends Seeder
 {
     public function run(): void
     {
@@ -15,7 +15,7 @@ class ColorSeeder extends Seeder
         ];
 
         foreach ($colors as $color) {
-            Color::firstOrCreate(['name' => $color['name']], $color);
+            VehicleColor::firstOrCreate(['name' => $color['name']], $color);
         }
     }
 }

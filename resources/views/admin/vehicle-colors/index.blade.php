@@ -57,7 +57,7 @@
         </div>
     </div>
 
-    @include('admin.colors.modal')
+    @include('admin.vehicle-colors.modal')
 @stop
 
 @section('js')
@@ -65,7 +65,7 @@
         window._AdminLTE_Ready(() => {
             AdminCrud.initListing({
                 table: '#colors-table',
-                ajaxUrl: @json(route('admin.colors.index')),
+                ajaxUrl: @json(route('admin.vehicle-colors.index')),
                 order: [[4, 'desc']],
                 globalFilter: '#color-filter-global',
                 statusFilter: { input: '#color-filter-status', column: 6 },
@@ -97,8 +97,10 @@
                         data: null, orderable: false, searchable: false,
                         render: (row) => AdminCrud.actionsCell(row, {
                             modal: '#color-modal',
-                            editRoute: (id) => `{{ url('admin/colors') }}/${id}`,
-                            toggleRoute: (id) => `{{ url('admin/colors') }}/${id}/status`,
+                            editRoute: (id) => `{{ url('admin/vehicle-colors') }}/${id}`,
+                            toggleRoute: (id) => `{{ url('admin/vehicle-colors') }}/${id}/status`,
+                            deleteRoute: (id) => `{{ url('admin/vehicle-colors') }}/${id}`,
+                            deleteTitle: '¿Eliminar este color?',
                             entityLabel: (r) => r.name,
                             deactivateTitle: '¿Desactivar este color?',
                             activateTitle: '¿Activar este color?',

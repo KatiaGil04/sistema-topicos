@@ -23,7 +23,12 @@ class Brand extends Model
 
     public function models()
     {
-        return $this->hasMany(VehicleModel::class);
+        return $this->hasMany(BrandModel::class);
+    }
+
+    public function vehicles()
+    {
+        return $this->hasMany(Vehicle::class);
     }
 
     protected function casts(): array

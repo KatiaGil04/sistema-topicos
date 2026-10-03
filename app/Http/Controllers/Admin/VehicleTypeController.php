@@ -82,6 +82,26 @@ class VehicleTypeController extends Controller
         return $this->respond($request, $message, $vehicleType->fresh());
     }
 
+    /**
+     * Eliminación física: borra el registro de la base de datos. Solo se permite si nada depende de él;
+     * en caso contrario conviene usar la baja lógica (desactivar), que conserva el historial.
+     */
+    public function destroy(Request $request, VehicleType $vehicleType): JsonResponse|RedirectResponse
+    {
+        if ($vehicleType->vehicles()->exists()) {
+            return $this->respond(
+                $request,
+                'No se puede eliminar: hay vehículos de este tipo. Puedes desactivarlo en su lugar.',
+                null,
+                success: false,
+                status: 422,
+            );
+        }
+
+        $vehicleType->delete();
+        return $this->respond($request, 'Tipo de vehículo eliminado correctamente.', null);
+    }
+
     private function respond(
         Request $request,
         string $message,

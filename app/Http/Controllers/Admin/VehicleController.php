@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\VehicleRequest;
 use App\Models\Brand;
-use App\Models\Color;
+use App\Models\VehicleColor;
 use App\Models\Vehicle;
-use App\Models\VehicleModel;
+use App\Models\BrandModel;
 use App\Models\VehicleType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -30,10 +30,10 @@ class VehicleController extends Controller
         return view('admin.vehicles.index', [
             'types' => VehicleType::active()->orderBy('name')->get(['id', 'name']),
             'brands' => Brand::active()->orderBy('name')->get(['id', 'name']),
-            'colors' => Color::active()->orderBy('name')->get(['id', 'name', 'rgb_code']),
+            'colors' => VehicleColor::active()->orderBy('name')->get(['id', 'name', 'rgb_code']),
             // Se manda agrupado por marca para filtrar el select de Modelo en el navegador,
             // sin otra petición al servidor (la cantidad de modelos no lo justifica).
-            'modelsByBrand' => VehicleModel::active()->orderBy('name')->get(['id', 'brand_id', 'name'])
+            'modelsByBrand' => BrandModel::active()->orderBy('name')->get(['id', 'brand_id', 'name'])
                 ->groupBy('brand_id')
                 ->map(fn ($models) => $models->map(fn ($m) => ['id' => $m->id, 'name' => $m->name])->values()),
         ]);
@@ -86,6 +86,23 @@ class VehicleController extends Controller
         }
 
         return $this->respond($request, $message, $vehicle->fresh());
+    }
+
+    /**
+     * Eliminación física: borra el vehículo y sus imágenes (las filas se eliminan en cascada por la FK;
+     * los archivos del disco se borran aquí). Para conservar el historial, usa la baja lógica.
+     */
+    public function destroy(Request $request, Vehicle $vehicle): JsonResponse|RedirectResponse
+    {
+        $paths = $vehicle->images()->pluck('image')->all();
+
+        $vehicle->delete();
+
+        foreach ($paths as $path) {
+            Storage::disk('public')->delete($path);
+        }
+
+        return $this->respond($request, 'Vehículo eliminado correctamente.', null);
     }
 
     private function toArray(Vehicle $vehicle): array

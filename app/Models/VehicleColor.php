@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
-class Color extends Model
+class VehicleColor extends Model
 {
     public const STATUS_ACTIVE = 1;
     public const STATUS_INACTIVE = 0;
@@ -22,6 +22,11 @@ class Color extends Model
     protected $attributes = [
         'status' => self::STATUS_ACTIVE,
     ];
+
+    public function vehicles()
+    {
+        return $this->hasMany(Vehicle::class, 'color_id');
+    }
 
     protected function casts(): array
     {

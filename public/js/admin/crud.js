@@ -386,6 +386,18 @@
                         <i class="bi ${isActive ? 'bi-toggle-on' : 'bi-toggle-off'}"></i>
                     </button>
                 </form>
+                ${cfg.deleteRoute ? `
+                <form action="${escapeAttr(cfg.deleteRoute(record.id))}" method="POST" class="d-inline"
+                    data-confirm data-confirm-title="${escapeAttr(cfg.deleteTitle || '¿Eliminar este registro?')}"
+                    data-confirm-text="${escapeAttr(cfg.deleteText || 'Se eliminará de forma permanente y no se podrá recuperar. Si solo quieres ocultarlo, usa desactivar.')}"
+                    data-confirm-button="Sí, eliminar">
+                    <input type="hidden" name="_token" value="${escapeAttr(csrfToken())}">
+                    <input type="hidden" name="_method" value="DELETE">
+                    <button type="submit" class="crud-action crud-action-delete" title="Eliminar"
+                        aria-label="Eliminar ${escapeAttr(label)}">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </form>` : ''}
             </div>`;
     }
 

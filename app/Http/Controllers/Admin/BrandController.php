@@ -114,6 +114,38 @@ class BrandController extends Controller
         }
     }
 
+    /**
+     * Eliminación física: borra el registro de la base de datos. Solo se permite si nada depende de él;
+     * en caso contrario conviene usar la baja lógica (desactivar), que conserva el historial.
+     */
+    public function destroy(Request $request, Brand $brand): JsonResponse|RedirectResponse
+    {
+        if ($brand->models()->exists()) {
+            return $this->respond(
+                $request,
+                'No se puede eliminar: la marca tiene modelos registrados. Elimina o reasigna los modelos primero, o desactívala.',
+                null,
+                success: false,
+                status: 422,
+            );
+        }
+
+        if ($brand->vehicles()->exists()) {
+            return $this->respond(
+                $request,
+                'No se puede eliminar: hay vehículos de esta marca. Puedes desactivarla en su lugar.',
+                null,
+                success: false,
+                status: 422,
+            );
+        }
+
+        $brand->delete();
+        $this->deleteLogo($brand);
+
+        return $this->respond($request, 'Marca eliminada correctamente.', null);
+    }
+
     private function respond(
         Request $request,
         string $message,

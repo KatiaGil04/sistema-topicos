@@ -14,9 +14,9 @@
 
     <div class="row g-3">
         @foreach ([
-            ['Colores', 'admin.colors.index', 'bi-palette'],
+            ['Colores', 'admin.vehicle-colors.index', 'bi-palette'],
             ['Marcas', 'admin.brands.index', 'bi-tag'],
-            ['Modelos', 'admin.vehicle-models.index', 'bi-wrench'],
+            ['Modelos', 'admin.brand-models.index', 'bi-wrench'],
             ['Tipos de vehículo', 'admin.vehicle-types.index', 'bi-truck-front'],
             ['Vehículos', 'admin.vehicles.index', 'bi-truck-front-fill'],
         ] as [$label, $route, $icon])

@@ -7,7 +7,7 @@
     detail-title="Detalle del color"
     submit-text="Guardar color"
     edit-submit-text="Guardar cambios"
-    :form-action="route('admin.colors.store')"
+    :form-action="route('admin.vehicle-colors.store')"
 >
     <div class="mb-3">
         <label for="color-name" class="form-label">Nombre <span class="text-danger">*</span></label>

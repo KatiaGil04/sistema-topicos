@@ -23,10 +23,10 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $this->call(VehicleTypeSeeder::class);
-        $this->call(ColorSeeder::class);
+        $this->call(VehicleColorSeeder::class);
         $this->call(BrandSeeder::class);
-        // VehicleModelSeeder no existe todavía: siembra algunos modelos manualmente
-        // desde /admin/vehicle-models antes de correr VehicleSeeder, o coméntalo si falla.
+        // BrandModelSeeder no existe todavía: siembra algunos modelos manualmente
+        // desde /admin/brand-models antes de correr VehicleSeeder, o coméntalo si falla.
         $this->call(VehicleSeeder::class);
     }
 }

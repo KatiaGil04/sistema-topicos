@@ -7,7 +7,7 @@
     detail-title="Detalle del modelo"
     submit-text="Guardar modelo"
     edit-submit-text="Guardar cambios"
-    :form-action="route('admin.vehicle-models.store')"
+    :form-action="route('admin.brand-models.store')"
 >
     <div class="mb-3">
         <label for="vm-name" class="form-label">Nombre del modelo <span class="text-danger">*</span></label>

@@ -3,21 +3,21 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\VehicleModelRequest;
+use App\Http\Requests\Admin\BrandModelRequest;
 use App\Models\Brand;
-use App\Models\VehicleModel;
+use App\Models\BrandModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-class VehicleModelController extends Controller
+class BrandModelController extends Controller
 {
     public function index(Request $request): View|JsonResponse
     {
         if ($request->wantsJson() || $request->ajax()) {
-            $models = VehicleModel::with('brand:id,name')->orderByDesc('created_at')->orderByDesc('id')->get()
-                ->map(fn (VehicleModel $model) => [
+            $models = BrandModel::with('brand:id,name')->orderByDesc('created_at')->orderByDesc('id')->get()
+                ->map(fn (BrandModel $model) => [
                     'id' => $model->id,
                     'brand_id' => $model->brand_id,
                     'brand_name' => $model->brand?->name ?? '—',
@@ -38,43 +38,43 @@ class VehicleModelController extends Controller
 
         $brands = Brand::active()->orderBy('name')->get(['id', 'name']);
 
-        return view('admin.vehicle-models.index', compact('brands'));
+        return view('admin.brand-models.index', compact('brands'));
     }
 
-    public function store(VehicleModelRequest $request): JsonResponse|RedirectResponse
+    public function store(BrandModelRequest $request): JsonResponse|RedirectResponse
     {
-        $model = VehicleModel::create($request->validated());
+        $model = BrandModel::create($request->validated());
 
         return $this->respond($request, 'Modelo registrado correctamente.', $model);
     }
 
-    public function update(VehicleModelRequest $request, VehicleModel $vehicleModel): JsonResponse|RedirectResponse
+    public function update(BrandModelRequest $request, BrandModel $brandModel): JsonResponse|RedirectResponse
     {
-        $vehicleModel->update($request->validated());
+        $brandModel->update($request->validated());
 
-        return $this->respond($request, 'Modelo actualizado correctamente.', $vehicleModel->fresh());
+        return $this->respond($request, 'Modelo actualizado correctamente.', $brandModel->fresh());
     }
 
     /**
      * Baja lógica: activa o desactiva el modelo sin borrar el registro,
      * para conservar los vehículos históricos que lo usan.
      */
-    public function toggleStatus(Request $request, VehicleModel $vehicleModel): JsonResponse|RedirectResponse
+    public function toggleStatus(Request $request, BrandModel $brandModel): JsonResponse|RedirectResponse
     {
-        if ($vehicleModel->isActive()) {
+        if ($brandModel->isActive()) {
             // TODO (módulo Vehículos): bloquear si tiene vehículos activos asociados.
-            $vehicleModel->update(['status' => VehicleModel::STATUS_INACTIVE]);
+            $brandModel->update(['status' => BrandModel::STATUS_INACTIVE]);
             $message = 'Modelo desactivado.';
         } else {
-            $duplicatedCode = VehicleModel::active()
-                ->where('code', $vehicleModel->code)
-                ->whereKeyNot($vehicleModel->getKey())
+            $duplicatedCode = BrandModel::active()
+                ->where('code', $brandModel->code)
+                ->whereKeyNot($brandModel->getKey())
                 ->exists();
 
-            $duplicatedName = VehicleModel::active()
-                ->where('brand_id', $vehicleModel->brand_id)
-                ->where('name', $vehicleModel->name)
-                ->whereKeyNot($vehicleModel->getKey())
+            $duplicatedName = BrandModel::active()
+                ->where('brand_id', $brandModel->brand_id)
+                ->where('name', $brandModel->name)
+                ->whereKeyNot($brandModel->getKey())
                 ->exists();
 
             if ($duplicatedCode || $duplicatedName) {
@@ -89,17 +89,37 @@ class VehicleModelController extends Controller
                 );
             }
 
-            $vehicleModel->update(['status' => VehicleModel::STATUS_ACTIVE]);
+            $brandModel->update(['status' => BrandModel::STATUS_ACTIVE]);
             $message = 'Modelo activado.';
         }
 
-        return $this->respond($request, $message, $vehicleModel->fresh());
+        return $this->respond($request, $message, $brandModel->fresh());
+    }
+
+    /**
+     * Eliminación física: borra el registro de la base de datos. Solo se permite si nada depende de él;
+     * en caso contrario conviene usar la baja lógica (desactivar), que conserva el historial.
+     */
+    public function destroy(Request $request, BrandModel $brandModel): JsonResponse|RedirectResponse
+    {
+        if ($brandModel->vehicles()->exists()) {
+            return $this->respond(
+                $request,
+                'No se puede eliminar: hay vehículos que usan este modelo. Puedes desactivarlo en su lugar.',
+                null,
+                success: false,
+                status: 422,
+            );
+        }
+
+        $brandModel->delete();
+        return $this->respond($request, 'Modelo eliminado correctamente.', null);
     }
 
     private function respond(
         Request $request,
         string $message,
-        ?VehicleModel $vehicleModel,
+        ?BrandModel $brandModel,
         bool $success = true,
         int $status = 200,
     ): JsonResponse|RedirectResponse {
@@ -107,11 +127,11 @@ class VehicleModelController extends Controller
             return response()->json([
                 'success' => $success,
                 'message' => $message,
-                'data' => $vehicleModel,
+                'data' => $brandModel,
             ], $status);
         }
 
-        return redirect()->route('admin.vehicle-models.index')
+        return redirect()->route('admin.brand-models.index')
             ->with($success ? 'success' : 'error', $message);
     }
 }

@@ -127,6 +127,8 @@
                             modal: '#vehicle-modal',
                             editRoute: (id) => `{{ url('admin/vehicles') }}/${id}`,
                             toggleRoute: (id) => `{{ url('admin/vehicles') }}/${id}/status`,
+                            deleteRoute: (id) => `{{ url('admin/vehicles') }}/${id}`,
+                            deleteTitle: '¿Eliminar este vehículo?',
                             entityLabel: (r) => r.name,
                             deactivateTitle: '¿Desactivar este vehículo?',
                             activateTitle: '¿Activar este vehículo?',
