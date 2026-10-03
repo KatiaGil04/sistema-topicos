@@ -1,0 +1,70 @@
+/* Miniatura del logo en el listado de Marcas. */
+.crud-logo-thumb {
+    border: 1px solid var(--crud-border);
+    border-radius: 0.3rem;
+    height: 2.25rem;
+    object-fit: cover;
+    width: 2.25rem;
+}
+
+.crud-logo-placeholder {
+    align-items: center;
+    background: var(--crud-surface-muted);
+    border: 1px dashed var(--crud-border);
+    border-radius: 0.3rem;
+    color: var(--crud-text-muted);
+    display: inline-flex;
+    font-size: 1rem;
+    height: 2.25rem;
+    justify-content: center;
+    width: 2.25rem;
+}
+
+/* Selector de imagen dentro del modal de Marcas. */
+.crud-logo-field {
+    align-items: center;
+    display: flex;
+    gap: 0.9rem;
+}
+
+.crud-logo-preview {
+    align-items: center;
+    background: var(--crud-surface-muted);
+    border: 1px dashed var(--crud-border);
+    border-radius: 0.5rem;
+    color: var(--crud-text-muted);
+    cursor: pointer;
+    display: flex;
+    flex: 0 0 4.5rem;
+    font-size: 1.4rem;
+    height: 4.5rem;
+    justify-content: center;
+    overflow: hidden;
+    padding: 0;
+    width: 4.5rem;
+}
+
+.crud-logo-preview:hover {
+    border-color: var(--crud-focus);
+    color: var(--crud-text);
+}
+
+.crud-logo-preview img {
+    height: 100%;
+    object-fit: cover;
+    width: 100%;
+}
+
+:disabled ~ .crud-logo-preview,
+.crud-logo-field:has(input:disabled) .crud-logo-preview {
+    cursor: default;
+}
+
+.crud-file-hidden {
+    clip: rect(0, 0, 0, 0);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+}

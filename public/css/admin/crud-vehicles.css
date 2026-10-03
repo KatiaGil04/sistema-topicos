@@ -1,0 +1,118 @@
+/* Marca/modelo en dos líneas dentro de una celda del listado de vehículos. */
+.crud-subtext {
+    color: var(--crud-text-muted);
+    display: block;
+    font-size: 0.72rem;
+}
+
+/* ---- Modal "Gestión de imágenes" ---- */
+
+.crud-images-dialog {
+    --bs-modal-width: 36rem;
+}
+
+.crud-dropzone {
+    align-items: center;
+    background: var(--crud-surface-muted);
+    border: 2px dashed var(--crud-border);
+    border-radius: 0.6rem;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 1.5rem 1rem;
+    text-align: center;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.crud-dropzone i {
+    color: var(--crud-text-muted);
+    font-size: 1.8rem;
+}
+
+.crud-dropzone:hover,
+.crud-dropzone.is-dragover {
+    background: var(--crud-row-hover);
+    border-color: var(--crud-focus);
+}
+
+.crud-dropzone.is-disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.crud-images-grid {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+}
+
+.crud-image-card {
+    aspect-ratio: 1;
+    border: 2px solid transparent;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    position: relative;
+}
+
+.crud-image-card.is-primary {
+    border-color: var(--crud-action-on);
+}
+
+.crud-image-card img {
+    height: 100%;
+    object-fit: cover;
+    width: 100%;
+}
+
+.crud-image-badge {
+    background: var(--crud-action-on);
+    border-radius: 999px;
+    color: #fff;
+    font-size: 0.6rem;
+    font-weight: 700;
+    left: 0.3rem;
+    padding: 0.1rem 0.45rem;
+    position: absolute;
+    top: 0.3rem;
+}
+
+.crud-image-actions {
+    align-items: center;
+    background: linear-gradient(0deg, rgb(0 0 0 / 65%), transparent 70%);
+    bottom: 0;
+    display: flex;
+    gap: 0.3rem;
+    justify-content: flex-end;
+    left: 0;
+    padding: 0.3rem;
+    position: absolute;
+    right: 0;
+}
+
+.crud-image-btn {
+    align-items: center;
+    background: rgb(255 255 255 / 92%);
+    border: 0;
+    border-radius: 50%;
+    display: inline-flex;
+    height: 1.6rem;
+    justify-content: center;
+    width: 1.6rem;
+}
+
+.crud-image-btn-primary {
+    color: #c99a00;
+}
+
+.crud-image-btn-primary:disabled {
+    opacity: 0.55;
+}
+
+.crud-image-btn-delete {
+    color: var(--crud-action-delete);
+}
+
+#vehicle-modal .crud-modal-dialog {
+    --bs-modal-width: 36rem;
+}

@@ -1,96 +1,133 @@
 <x-admin.crud-modal
-    id="brand-crud-modal"
-    title="Registrar marca"
+    id="brand-modal"
+    crud
     icon="bi bi-tag"
+    title="Registrar marca"
+    edit-title="Editar marca"
+    detail-title="Detalle de marca"
+    submit-text="Guardar marca"
+    edit-submit-text="Guardar cambios"
     :form-action="route('admin.brands.store')"
-    form-id="brand-crud-form"
-    title-id="brand-crud-modal-title"
-    method-id="brand-crud-method"
-    submit-id="brand-modal-submit"
-    details-id="brand-modal-details"
 >
     <div class="mb-3">
-        <label for="brand-modal-name" class="form-label">Nombre de la marca <span class="text-danger">*</span></label>
-        <input type="text" id="brand-modal-name" name="name" class="form-control" required>
+        <label for="brand-logo-input" class="form-label">Logo</label>
+        <div class="crud-logo-field">
+            <button type="button" id="brand-logo-trigger" class="crud-logo-preview" aria-label="Elegir imagen">
+                <img id="brand-logo-preview-img" src="" alt="" hidden>
+                <i id="brand-logo-placeholder-icon" class="bi bi-image"></i>
+            </button>
+            <div>
+                <input type="file" id="brand-logo-input" name="logo" accept="image/png,image/jpeg,image/webp" class="crud-file-hidden">
+                <p class="crud-modal-description mb-1">Opcional. JPG, PNG o WEBP, máx. 2 MB.</p>
+                <button type="button" id="brand-logo-clear" class="btn btn-sm btn-outline-secondary" hidden>
+                    Quitar imagen seleccionada
+                </button>
+            </div>
+        </div>
     </div>
+
     <div class="mb-3">
-        <label for="brand-modal-description" class="form-label">Descripción</label>
-        <textarea id="brand-modal-description" name="description" class="form-control" rows="4"></textarea>
+        <label for="brand-name" class="form-label">Nombre de la marca <span class="text-danger">*</span></label>
+        <input type="text" id="brand-name" name="name" maxlength="100" required class="form-control"
+            placeholder="Nombre de la marca">
     </div>
+
     <div class="mb-3">
-        <label for="brand-modal-status" class="form-label">Estado del registro <span class="text-danger">*</span></label>
-        <select id="brand-modal-status" name="status" class="form-select" required>
-            <option value="active">Activa</option>
-            <option value="inactive">Inactiva</option>
+        <label for="brand-description" class="form-label">Descripción</label>
+        <textarea id="brand-description" name="description" rows="3" maxlength="500" class="form-control"
+            placeholder="Agregue una descripción"></textarea>
+    </div>
+
+    <div class="mb-1">
+        <label for="brand-status" class="form-label">Estado del registro <span class="text-danger">*</span></label>
+        <select id="brand-status" name="status" required class="form-select">
+            <option value="1" selected>Activa</option>
+            <option value="0">Inactiva</option>
         </select>
     </div>
+
     <x-slot:details>
         <dt class="col-sm-4">Creación</dt>
-        <dd class="col-sm-8" data-detail="created-at"></dd>
+        <dd class="col-sm-8" data-detail="created_at_full"></dd>
         <dt class="col-sm-4">Actualización</dt>
-        <dd class="col-sm-8" data-detail="updated-at"></dd>
+        <dd class="col-sm-8" data-detail="updated_at_full"></dd>
     </x-slot:details>
 </x-admin.crud-modal>
 
-@push('js')
-    <script>
-        window._AdminLTE_Ready(() => {
-            const form = document.getElementById('brand-crud-form');
-            const modal = document.getElementById('brand-crud-modal');
-            const method = document.getElementById('brand-crud-method');
-            const title = document.getElementById('brand-crud-modal-title');
-            const submit = document.getElementById('brand-modal-submit');
-            const name = document.getElementById('brand-modal-name');
-            const description = document.getElementById('brand-modal-description');
-            const status = document.getElementById('brand-modal-status');
-            const details = document.getElementById('brand-modal-details');
+<script>
+    (() => {
+        const modal = document.getElementById('brand-modal');
+        const input = document.getElementById('brand-logo-input');
+        const trigger = document.getElementById('brand-logo-trigger');
+        const img = document.getElementById('brand-logo-preview-img');
+        const icon = document.getElementById('brand-logo-placeholder-icon');
+        const clearBtn = document.getElementById('brand-logo-clear');
 
-            function setModalMode(data, mode) {
-                const isDetail = mode === 'detail';
-
-                title.textContent = mode === 'create'
-                    ? 'Registrar marca'
-                    : isDetail ? 'Detalle de marca' : 'Editar marca';
-                form.action = mode === 'create' ? @json(route('admin.brands.store')) : data.action;
-                method.value = mode === 'edit' ? 'PUT' : '';
-                name.value = mode === 'create' ? '' : data.name;
-                description.value = mode === 'create' ? '' : data.description;
-                status.value = mode === 'create' ? 'active' : data.status;
-                name.disabled = isDetail;
-                description.disabled = isDetail;
-                status.disabled = isDetail;
-                details.hidden = !isDetail;
-                submit.hidden = isDetail;
-                submit.innerHTML = mode === 'edit'
-                    ? '<i class="bi bi-check-lg"></i> Guardar cambios'
-                    : '<i class="bi bi-check-lg"></i> Guardar marca';
-                details.querySelector('[data-detail="created-at"]').textContent = data.createdAt || '-';
-                details.querySelector('[data-detail="updated-at"]').textContent = data.updatedAt || '-';
+        const showImage = (src) => {
+            if (src) {
+                img.src = src;
+                img.hidden = false;
+                icon.hidden = true;
+            } else {
+                img.hidden = true;
+                img.src = '';
+                icon.hidden = false;
             }
+        };
 
-            modal.addEventListener('show.bs.modal', (event) => {
-                const button = event.relatedTarget;
+        trigger.addEventListener('click', () => { if (!input.disabled) input.click(); });
 
-                if (button.classList.contains('crud-header__button')) {
-                    setModalMode({
-                        action: '',
-                        name: '',
-                        description: '',
-                        status: 'active',
-                    }, 'create');
-
-                    return;
-                }
-
-                setModalMode({
-                    action: button.dataset.action || '',
-                    name: button.dataset.name || '',
-                    description: button.dataset.description || '',
-                    status: button.dataset.status || 'active',
-                    createdAt: button.dataset.createdAt || '',
-                    updatedAt: button.dataset.updatedAt || '',
-                }, button.classList.contains('js-brand-view') ? 'detail' : 'edit');
-            });
+        input.addEventListener('change', () => {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => showImage(e.target.result);
+            reader.readAsDataURL(file);
+            clearBtn.hidden = false;
         });
-    </script>
-@endpush
+
+        clearBtn.addEventListener('click', () => {
+            input.value = '';
+            clearBtn.hidden = true;
+            showImage(modal.dataset.currentLogo || '');
+        });
+
+        modal.addEventListener('show.bs.modal', (event) => {
+            let record = {};
+            try {
+                record = JSON.parse((event.relatedTarget && event.relatedTarget.dataset.record) || '{}');
+            } catch (e) {
+                record = {};
+            }
+            modal.dataset.currentLogo = record.logo_url || '';
+            clearBtn.hidden = true;
+            showImage(record.logo_url || '');
+        });
+
+
+        modal.addEventListener('paste', (event) => {
+            // No interceptar si el usuario está pegando texto en Nombre o Descripción.
+            const active = document.activeElement;
+            const isTextField = active && (active.tagName === 'TEXTAREA'
+                || (active.tagName === 'INPUT' && active.type === 'text'));
+            if (isTextField || input.disabled) return;
+
+            const item = Array.from(event.clipboardData?.items || [])
+                .find((i) => i.kind === 'file' && i.type.startsWith('image/'));
+            if (!item) return;
+
+            event.preventDefault();
+
+            const file = item.getAsFile();
+            if (!file) return;
+
+            // Los input[type=file] no se llenan con "input.value = archivo" por seguridad;
+            // DataTransfer es el único camino para asignarle un archivo "a mano" desde JS.
+            const transfer = new DataTransfer();
+            transfer.items.add(new File([file], `logo-pegado.${file.type.split('/')[1] || 'png'}`, { type: file.type }));
+            input.files = transfer.files;
+            input.dispatchEvent(new Event('change'));
+        });
+
+    })();
+</script>

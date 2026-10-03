@@ -21,5 +21,12 @@ class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
+
+        $this->call(VehicleTypeSeeder::class);
+        $this->call(VehicleColorSeeder::class);
+        $this->call(BrandSeeder::class);
+        // BrandModelSeeder no existe todavía: siembra algunos modelos manualmente
+        // desde /admin/brand-models antes de correr VehicleSeeder, o coméntalo si falla.
+        $this->call(VehicleSeeder::class);
     }
 }

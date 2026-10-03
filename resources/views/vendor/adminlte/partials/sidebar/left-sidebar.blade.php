@@ -12,7 +12,12 @@
     });
 @endphp
 
-<aside class="{{ $layoutHelper->makeSidebarWrapperClasses() }}" {!! $layoutHelper->makeSidebarData() !!}>
+<link rel="stylesheet" href="{{ asset('css/admin/crud-base.css') }}">
+<link rel="stylesheet" href="{{ asset('css/admin/sidebar.css') }}">
+
+<aside class="{{ $layoutHelper->makeSidebarWrapperClasses() }}" 
+    {{-- {!! $layoutHelper->makeSidebarData() !!} --}}
+    >
     @include('adminlte::partials.common.brand-logo-xs')
 
     @foreach($sidebarSearchItems as $item)
@@ -32,9 +37,9 @@
         </nav>
     </div>
 
-    <div class="text-center mt-auto pb-3 px-3">
+    <div id="sidebar-mascot" class="text-center px-3">
         <img src="{{ asset('imagenes/persona_basura.png') }}"
              alt="Personal de Chiclayo Limpia"
-             style="width: 190px; max-width: 100%; height: auto; opacity: 0.2;">
+             style="width: 190px; max-width: 100%; height: auto;">
     </div>
 </aside>
