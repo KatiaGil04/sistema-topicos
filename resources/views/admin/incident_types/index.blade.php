@@ -111,7 +111,7 @@
                 <x-adminlte-datatable id="incident-types-table" class="crud-table" :heads="$heads" :config="$config">
                     @foreach ($incidentTypes as $type)
                         <tr>
-                            <td class="fw-semibold text-dark">{{ $type->name }}</td>
+                            <td class="fw-semibold" style="color: var(--crud-text-strong);">{{ $type->name }}</td>
                             <td>{{ $type->description ?? 'Sin descripción' }}</td>
                             <td>
                                 @if ($type->suggested_urgency === 'baja')

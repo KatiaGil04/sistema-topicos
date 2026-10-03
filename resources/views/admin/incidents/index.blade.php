@@ -17,19 +17,21 @@
         }
 
         .stat-card {
-            background: #fff;
-            border: 1px solid #e1e5e9;
+            background: var(--crud-surface);
+            border: 1px solid var(--crud-border);
             border-radius: 0.5rem;
             padding: 1.1rem 1.25rem;
             display: flex;
             align-items: center;
             justify-content: space-between;
             transition: transform 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
         }
 
         .stat-card:hover {
             transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border-color: var(--crud-focus);
+            box-shadow: var(--crud-shadow);
         }
 
         .stat-card-title {
@@ -37,14 +39,14 @@
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.03em;
-            color: #687482;
+            color: var(--crud-text-muted);
             margin-bottom: 0.25rem;
         }
 
         .stat-card-value {
             font-size: 1.75rem;
             font-weight: 700;
-            color: #012549;
+            color: var(--crud-text-strong);
             line-height: 1;
         }
 
@@ -58,29 +60,31 @@
             font-size: 1.3rem;
         }
 
-        .stat-icon-total { background: #e8f1f8; color: #012549; }
-        .stat-icon-abierta { background: #fff3cd; color: #856404; }
-        .stat-icon-atencion { background: #cce5ff; color: #004085; }
-        .stat-icon-resuelta { background: #d4edda; color: #155724; }
-        .stat-icon-critica { background: #f8d7da; color: #721c24; }
+        .stat-icon-total { background: var(--crud-thead-bg); color: var(--crud-text-strong); }
+        .stat-icon-abierta { background: rgba(255, 193, 7, 0.15); color: #ffc107; }
+        .stat-icon-atencion { background: rgba(13, 110, 253, 0.15); color: #6ea8fe; }
+        .stat-icon-resuelta { background: var(--crud-status-active-bg); color: var(--crud-status-active-text); }
+        .stat-icon-critica { background: var(--crud-status-inactive-bg); color: var(--crud-status-inactive-text); }
 
         .chart-panel-card {
-            background: #fff;
-            border: 1px solid #e1e5e9;
+            background: var(--crud-surface);
+            border: 1px solid var(--crud-border);
             border-radius: 0.5rem;
             padding: 1.25rem;
             margin: 0 2.5rem 1.25rem;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+            color: var(--crud-text);
         }
 
         .badge-urgency-critica { background-color: #dc3545; color: #fff; }
         .badge-urgency-alta { background-color: #fd7e14; color: #fff; }
-        .badge-urgency-media { background-color: #ffc107; color: #212529; }
-        .badge-urgency-baja { background-color: #6c757d; color: #fff; }
+        .badge-urgency-media { background-color: rgba(255, 193, 7, 0.2); color: #ffc107; border: 1px solid rgba(255, 193, 7, 0.3); }
+        .badge-urgency-baja { background-color: var(--crud-surface-muted); color: var(--crud-text-muted); border: 1px solid var(--crud-border); }
 
-        .badge-status-abierta { background-color: #ffeeba; color: #856404; border: 1px solid #ffeeba; }
-        .badge-status-en_atencion { background-color: #b8daff; color: #004085; border: 1px solid #b8daff; }
-        .badge-status-resuelta { background-color: #c3e6cb; color: #155724; border: 1px solid #c3e6cb; }
-        .badge-status-cerrada { background-color: #e2e3e5; color: #383d41; border: 1px solid #d6d8db; }
+        .badge-status-abierta { background-color: rgba(255, 193, 7, 0.15); color: #ffc107; border: 1px solid rgba(255, 193, 7, 0.3); }
+        .badge-status-en_atencion { background-color: rgba(13, 110, 253, 0.15); color: #6ea8fe; border: 1px solid rgba(13, 110, 253, 0.3); }
+        .badge-status-resuelta { background-color: var(--crud-status-active-bg); color: var(--crud-status-active-text); border: 1px solid rgba(40, 167, 69, 0.2); }
+        .badge-status-cerrada { background-color: var(--crud-surface-muted); color: var(--crud-text-muted); border: 1px solid var(--crud-border); }
 
         @media (max-width: 767.98px) {
             .stats-card-container, .chart-panel-card {
@@ -293,8 +297,8 @@
                 <x-adminlte-datatable id="incidents-table" class="crud-table" :heads="$heads" :config="$config">
                     @foreach ($incidents as $incident)
                         <tr>
-                            <td class="fw-bold text-primary">
-                                <span class="badge bg-light text-dark border">{{ $incident->code }}</span>
+                            <td>
+                                <span class="badge" style="background: var(--crud-surface-muted); color: var(--crud-focus); border: 1px solid var(--crud-border);">{{ $incident->code }}</span>
                             </td>
                             <td>{{ $incident->reported_at?->format('d/m/Y H:i') ?? '-' }}</td>
                             <td class="fw-semibold">{{ $incident->incidentType?->name ?? 'Sin tipo' }}</td>

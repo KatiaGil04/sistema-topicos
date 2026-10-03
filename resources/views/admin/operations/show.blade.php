@@ -2,13 +2,44 @@
 
 @section('title', 'Detalle de Operación - ' . $operation->code)
 
+@section('css')
+    @parent
+    <style>
+        .op-detail-card {
+            background: var(--crud-surface) !important;
+            border: 1px solid var(--crud-border) !important;
+            border-radius: 0.5rem;
+            color: var(--crud-text);
+        }
+        .op-detail-card .card-header {
+            background: var(--crud-thead-bg) !important;
+            border-bottom: 1px solid var(--crud-border) !important;
+            color: var(--crud-thead-text) !important;
+        }
+        .op-detail-card .table {
+            --bs-table-bg: var(--crud-surface);
+            --bs-table-color: var(--crud-text);
+            --bs-table-border-color: var(--crud-border);
+        }
+        .op-detail-card thead th {
+            background-color: var(--crud-thead-bg) !important;
+            color: var(--crud-thead-text) !important;
+            border-color: var(--crud-border) !important;
+        }
+        .op-detail-card tbody td {
+            color: var(--crud-text);
+            border-color: var(--crud-border);
+        }
+    </style>
+@stop
+
 @section('crud-content')
     <div class="container-fluid px-4 py-3">
         {{-- Encabezado con estado y navegación --}}
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
             <div>
                 <div class="d-flex align-items-center gap-2">
-                    <h3 class="fw-bold mb-0" style="color: #012549;">Operación {{ $operation->code }}</h3>
+                    <h3 class="fw-bold mb-0" style="color: var(--crud-text-strong);">Operación {{ $operation->code }}</h3>
                     <span class="badge bg-primary-subtle text-primary fs-6 px-3 py-1 rounded-pill">
                         {{ str_replace('_', ' ', $operation->status) }}
                     </span>
@@ -30,9 +61,9 @@
         {{-- Comparativa Planificado vs Ejecutado (Lado a Lado según SCRUM) --}}
         <div class="row g-3 mb-4">
             <div class="col-md-6">
-                <div class="card h-100 border-0 shadow-sm rounded-3">
-                    <div class="card-header bg-light py-2 border-bottom">
-                        <h6 class="mb-0 fw-bold text-secondary">
+                <div class="card h-100 op-detail-card shadow-sm">
+                    <div class="card-header py-2">
+                        <h6 class="mb-0 fw-bold">
                             <i class="bi bi-calendar-event me-1"></i> 1. Lo Planificado (Programación Original)
                         </h6>
                     </div>
@@ -61,9 +92,9 @@
             </div>
 
             <div class="col-md-6">
-                <div class="card h-100 border-0 shadow-sm rounded-3">
-                    <div class="card-header bg-light py-2 border-bottom">
-                        <h6 class="mb-0 fw-bold text-primary">
+                <div class="card h-100 op-detail-card shadow-sm">
+                    <div class="card-header py-2">
+                        <h6 class="mb-0 fw-bold" style="color: var(--crud-focus);">
                             <i class="bi bi-check2-all me-1"></i> 2. Lo Ejecutado Realmente (En Campo)
                         </h6>
                     </div>
@@ -103,14 +134,14 @@
         {{-- Tripulación y Bitácora de Sustituciones --}}
         <div class="row g-3 mb-4">
             <div class="col-md-6">
-                <div class="card h-100 border-0 shadow-sm rounded-3">
-                    <div class="card-header bg-light py-2 border-bottom">
-                        <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-people me-1"></i> Tripulación Asignada</h6>
+                <div class="card h-100 op-detail-card shadow-sm">
+                    <div class="card-header py-2">
+                        <h6 class="mb-0 fw-bold" style="color: var(--crud-text-strong);"><i class="bi bi-people me-1"></i> Tripulación Asignada</h6>
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
                             <table class="table table-hover mb-0 small">
-                                <thead class="table-light">
+                                <thead>
                                     <tr>
                                         <th>Rol</th>
                                         <th>Nombre</th>
@@ -146,9 +177,9 @@
             </div>
 
             <div class="col-md-6">
-                <div class="card h-100 border-0 shadow-sm rounded-3">
-                    <div class="card-header bg-light py-2 border-bottom">
-                        <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-arrow-left-right me-1"></i> Historial de Sustituciones</h6>
+                <div class="card h-100 op-detail-card shadow-sm">
+                    <div class="card-header py-2">
+                        <h6 class="mb-0 fw-bold" style="color: var(--crud-text-strong);"><i class="bi bi-arrow-left-right me-1"></i> Historial de Sustituciones</h6>
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
