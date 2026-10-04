@@ -43,6 +43,12 @@ Route::middleware([
         Route::patch('vehicle-types/{vehicle_type}/status', [VehicleTypeController::class, 'toggleStatus'])
             ->name('vehicle-types.toggle-status');
 
+        // Opciones del modal de vehículos, pedidas bajo demanda (antes que el resource por claridad).
+        Route::get('vehicles/options/brands', [VehicleController::class, 'brandOptions'])
+            ->name('vehicles.options.brands');
+        Route::get('vehicles/options/brands/{brand}/models', [VehicleController::class, 'modelOptions'])
+            ->name('vehicles.options.models');
+
         Route::resource('vehicles', VehicleController::class)
             ->only(['index', 'store', 'update', 'destroy']);
         Route::patch('vehicles/{vehicle}/status', [VehicleController::class, 'toggleStatus'])

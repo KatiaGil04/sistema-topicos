@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\VehicleRequest;
 use App\Models\Brand;
+use App\Models\BrandModel;
 use App\Models\VehicleColor;
 use App\Models\Vehicle;
-use App\Models\BrandModel;
 use App\Models\VehicleType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -27,16 +27,61 @@ class VehicleController extends Controller
             return response()->json(['data' => $vehicles]);
         }
 
+        // Marcas y modelos NO se envían aquí: el modal los pide por AJAX solo cuando se abre
+        // (brandOptions) y cuando se elige una marca (modelOptions). Tipos y colores son catálogos pequeños.
         return view('admin.vehicles.index', [
             'types' => VehicleType::active()->orderBy('name')->get(['id', 'name']),
-            'brands' => Brand::active()->orderBy('name')->get(['id', 'name']),
             'colors' => VehicleColor::active()->orderBy('name')->get(['id', 'name', 'rgb_code']),
-            // Se manda agrupado por marca para filtrar el select de Modelo en el navegador,
-            // sin otra petición al servidor (la cantidad de modelos no lo justifica).
-            'modelsByBrand' => BrandModel::active()->orderBy('name')->get(['id', 'brand_id', 'name'])
-                ->groupBy('brand_id')
-                ->map(fn ($models) => $models->map(fn ($m) => ['id' => $m->id, 'name' => $m->name])->values()),
         ]);
+    }
+
+    /**
+     * Marcas para el select del modal: solo activas y que tengan al menos un modelo activo.
+     * ?include=ID agrega esa marca aunque no cumpla (al editar un vehículo cuya marca ya no califica,
+     * para no perder el valor guardado).
+     */
+    public function brandOptions(Request $request): JsonResponse
+    {
+        $include = $request->integer('include');
+
+        $brands = Brand::query()
+            ->where(function ($query) use ($include) {
+                $query->where(function ($q) {
+                    $q->where('status', Brand::STATUS_ACTIVE)
+                        ->whereHas('models', fn ($m) => $m->where('status', BrandModel::STATUS_ACTIVE));
+                });
+
+                if ($include) {
+                    $query->orWhere('id', $include);
+                }
+            })
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return response()->json(['data' => $brands]);
+    }
+
+    /**
+     * Modelos de una marca para el select del modal: solo los activos.
+     * ?include=ID agrega ese modelo (de la misma marca) aunque esté inactivo, por la misma razón de arriba.
+     */
+    public function modelOptions(Request $request, Brand $brand): JsonResponse
+    {
+        $include = $request->integer('include');
+
+        $models = BrandModel::query()
+            ->where('brand_id', $brand->id)
+            ->where(function ($query) use ($include) {
+                $query->where('status', BrandModel::STATUS_ACTIVE);
+
+                if ($include) {
+                    $query->orWhere('id', $include);
+                }
+            })
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return response()->json(['data' => $models]);
     }
 
     public function store(VehicleRequest $request): JsonResponse|RedirectResponse

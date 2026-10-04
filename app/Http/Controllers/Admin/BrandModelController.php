@@ -36,9 +36,12 @@ class BrandModelController extends Controller
             return response()->json(['data' => $models]);
         }
 
+        // $brands: para el formulario (cualquier marca activa, aunque aún no tenga modelos).
+        // $filterBrands: para el filtro del listado (solo marcas que ya tienen modelos).
         $brands = Brand::active()->orderBy('name')->get(['id', 'name']);
+        $filterBrands = Brand::whereHas('models')->orderBy('name')->get(['id', 'name']);
 
-        return view('admin.brand-models.index', compact('brands'));
+        return view('admin.brand-models.index', compact('brands', 'filterBrands'));
     }
 
     public function store(BrandModelRequest $request): JsonResponse|RedirectResponse
