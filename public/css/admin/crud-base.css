@@ -1,5 +1,87 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
+/*
+ * Tokens de color y tamaño de los CRUD.
+ * El modo oscuro de AdminLTE 4 pone data-bs-theme="dark" en <html>,
+ * así que basta con redefinir las variables ahí: ningún otro CSS lleva colores fijos.
+ */
+
+html {
+    font-size: 87.5%; /* 14px en vez de 16px: reduce todo lo que usa rem, como el zoom al 80% pero permanente */
+}
+
+:root {
+    --crud-fs-base: 0.875rem;
+    --crud-fs-small: 0.8125rem;
+
+    --crud-surface: #ffffff;
+    --crud-surface-muted: #f5f8fc;
+    --crud-row-hover: #f7fafc;
+    --crud-input-bg: #ffffff;
+    --crud-border: #e1e5e9;
+    --crud-text: #37424f;
+    --crud-text-strong: #14233f;
+    --crud-text-muted: #687482;
+
+    --crud-thead-bg: #e8f1f8;
+    --crud-thead-text: #14233f;
+
+    --crud-primary: #002448;
+    --crud-primary-hover: #0a416b;
+    --crud-on-primary: #ffffff;
+    --crud-accent: #f4c20d;
+    --crud-focus: #6fa6d1;
+    --crud-focus-ring: rgb(111 166 209 / 22%);
+
+    --crud-status-active-bg: #dff1e5;
+    --crud-status-active-text: #14532d;
+    --crud-status-inactive-bg: #f8dede;
+    --crud-status-inactive-text: #7f1d1d;
+
+    --crud-action-view: #4f8fc0;
+    --crud-action-edit: #9b6bb5;
+    --crud-action-delete: #d06565;
+    --crud-action-on: #2f9e5f;
+    --crud-action-off: #8a95a1;
+
+    --crud-shadow: 0 1rem 2.5rem rgb(16 35 63 / 22%);
+
+    --swal2-background: var(--bs-body-bg);
+
+}
+
+[data-bs-theme='dark'] {
+    --crud-surface: #1e252d;
+    --crud-surface-muted: #252e38;
+    --crud-row-hover: #252e38;
+    --crud-input-bg: #171d24;
+    --crud-border: #36414d;
+    --crud-text: #d5dde6;
+    --crud-text-strong: #f1f5f9;
+    --crud-text-muted: #9aa7b4;
+
+    --crud-thead-bg: #28323d;
+    --crud-thead-text: #e6edf4;
+
+    --crud-primary: #1b5f9e;
+    --crud-primary-hover: #2472b8;
+    --crud-focus: #6fa6d1;
+    --crud-focus-ring: rgb(111 166 209 / 30%);
+
+    --crud-status-active-bg: #1d3a2b;
+    --crud-status-active-text: #86d7a4;
+    --crud-status-inactive-bg: #412328;
+    --crud-status-inactive-text: #f0a3a3;
+
+    --crud-action-view: #7db4de;
+    --crud-action-edit: #c39ad8;
+    --crud-action-delete: #e58a8a;
+    --crud-action-on: #52c283;
+    --crud-action-off: #7f8b97;
+
+    --crud-shadow: 0 1rem 2.5rem rgb(0 0 0 / 55%);
+}
+
 body {
     font-family: 'Inter', sans-serif;
 }
@@ -15,7 +97,8 @@ textarea {
     background: transparent !important;
     border: 0 !important;
     box-shadow: none !important;
-    margin: 0 2.5rem 2rem;
+    font-size: var(--crud-fs-base);
+    margin: 0 clamp(0.75rem, 3vw, 2rem) 1.5rem;
 }
 
 .crud-table-card > .card-body {
@@ -26,23 +109,18 @@ textarea {
 
 .crud-filters-panel,
 .crud-data-panel {
-    background: #fff !important;
-    border: 1px solid #e1e5e9;
+    background: var(--crud-surface);
+    border: 1px solid var(--crud-border);
     border-radius: 0.5rem;
     box-shadow: none;
-    padding: 1rem;
+    color: var(--crud-text);
+    padding: 0.875rem 1rem;
 }
 
 .crud-filters-panel {
-    margin-bottom: 1rem;
+    margin-bottom: 0.875rem;
 }
 
 .crud-data-panel {
     overflow-x: auto;
-}
-
-@media (max-width: 767.98px) {
-    .crud-table-card {
-        margin: 0 1rem 1.5rem;
-    }
 }

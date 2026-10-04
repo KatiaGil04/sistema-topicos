@@ -1,0 +1,43 @@
+/* Diferenciar visualmente padres e hijos del menú */
+.nav-treeview {
+    border-left: 2px solid var(--crud-border);
+    margin-left: 1.1rem;
+}
+
+.nav-treeview .nav-link {
+    color: var(--crud-text-muted);
+    font-size: 0.85rem;
+    padding-left: 0.9rem;
+}
+
+.nav-treeview .nav-link.active,
+.nav-treeview .nav-link:hover {
+    color: var(--crud-text-strong);
+}
+
+/* Mascota como fondo del sidebar, sin taparse con el menú ni capturar clics */
+aside:has(#sidebar-mascot) {
+    position: relative;
+}
+
+#sidebar-mascot {
+    bottom: 0;
+    left: 0;
+    opacity: 0.08;
+    pointer-events: none;
+    position: absolute;
+    right: 0;
+    z-index: 0;
+}
+
+/* Componentes nativos de Bootstrap que AdminLTE no tematiza solo: el desplegable
+   Light/Dark/Auto y cualquier otro dropdown del panel */
+[data-bs-theme='dark'] .dropdown-menu {
+    --bs-dropdown-bg: var(--crud-surface);
+    --bs-dropdown-border-color: var(--crud-border);
+    --bs-dropdown-link-color: var(--crud-text);
+    --bs-dropdown-link-hover-bg: var(--crud-row-hover);
+    --bs-dropdown-link-hover-color: var(--crud-text-strong);
+    --bs-dropdown-link-active-bg: var(--crud-primary);
+    --bs-dropdown-link-active-color: var(--crud-on-primary);
+}

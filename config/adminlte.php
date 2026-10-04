@@ -140,17 +140,30 @@ return [
     |
     */
 
+    // 'preloader' => [
+    //     'enabled' => true,
+    //     'mode' => 'fullscreen',
+    //     'img' => [
+    //         'path' => 'vendor/adminlte/dist/assets/img/AdminLTELogo.png',
+    //         'alt' => 'AdminLTE Preloader Image',
+    //         'effect' => 'animation__shake',
+    //         'width' => 60,
+    //         'height' => 60,
+    //     ],
+    // ],
+    
     'preloader' => [
         'enabled' => true,
         'mode' => 'fullscreen',
         'img' => [
-            'path' => 'vendor/adminlte/dist/assets/img/AdminLTELogo.png',
-            'alt' => 'AdminLTE Preloader Image',
+            'path' => 'imagenes/logo2.png',
+            'alt' => 'Chiclayo Limpia',
             'effect' => 'animation__shake',
-            'width' => 60,
-            'height' => 60,
+            'width' =>  80,
+            'height' => 80,
         ],
     ],
+
 
     /*
     |--------------------------------------------------------------------------
@@ -198,7 +211,7 @@ return [
     */
 
     'use_route_url' => false,
-    'dashboard_url' => 'home',
+    'dashboard_url' => 'dashboard',
     'logout_url' => 'logout',
 
     // The HTTP method spoofed on the logout form. Set it to 'GET' when your
@@ -537,7 +550,7 @@ return [
     'classes_content' => '',
     'classes_content_top_area' => '',
     'classes_content_bottom_area' => '',
-    'classes_sidebar' => 'bg-white border-end',
+    'classes_sidebar' => 'bg-body border-end',
     'classes_sidebar_nav' => '',
     'classes_topnav' => 'bg-body',
     'classes_topnav_nav' => 'navbar-expand',
@@ -669,7 +682,7 @@ return [
     // 'css_variables' => ['--bs-primary' => '#6f42c1'],
 
     'css_variables' => [
-        '--bs-body-bg' => '#F8FAFC',
+        // '--bs-body-bg' => '#F8FAFC',
         '--bs-tertiary-bg' => '#F8FAFC',
     ],
 
@@ -684,9 +697,9 @@ return [
     // 'css_variables_sidebar' => ['--lte-sidebar-bg' => '#1f2d3d'],
 
     'css_variables_sidebar' => [
-        '--lte-sidebar-color' => '#3C4947',
+        // '--lte-sidebar-color' => '#3C4947',
         '--lte-sidebar-hover-bg' => 'transparent',
-        '--lte-sidebar-hover-color' => '#3C4947',
+        // '--lte-sidebar-hover-color' => '#3C4947',
         '--lte-sidebar-menu-active-bg' => '#012549',
         '--lte-sidebar-menu-active-color' => '#FFFFFF',
     ],
@@ -779,6 +792,11 @@ return [
     'menu' => [
         // Navbar items:
         [
+            'text' => 'Inicio',
+            'route' => 'dashboard',
+            'icon' => 'bi bi-house-door',
+        ],
+        [
             'type' => 'navbar-search',
             'text' => 'search',
             'topnav_right' => true,
@@ -791,19 +809,34 @@ return [
             'type' => 'fullscreen-widget',
             'topnav_right' => true,
         ],
-
-        // Sidebar items:
         [
             'text' => 'Gestión de vehículos',
             'icon' => 'bi bi-truck',
             'submenu' => [
                 [
-                    'text' => 'Listado de vehículos',
-                    'url' => '#',
+                    'text' => 'Colores',
+                    'route' => 'admin.vehicle-colors.index',
+                    'icon' => 'bi bi-palette',
                 ],
                 [
-                    'text' => 'Registrar vehículo',
-                    'url' => '#',
+                    'text' => 'Marcas',
+                    'route' => 'admin.brands.index',
+                    'icon' => 'bi bi-tag',
+                ],
+                [
+                    'text' => 'Modelos',
+                    'route' => 'admin.brand-models.index',
+                    'icon' => 'bi bi-wrench',
+                ],
+                [
+                    'text' => 'Tipos de vehículo',
+                    'route' => 'admin.vehicle-types.index',
+                    'icon' => 'bi bi-truck-front',
+                ],
+                [
+                    'text' => 'Vehículos',
+                    'route' => 'admin.vehicles.index',
+                    'icon' => 'bi bi-truck-front-fill',
                 ],
             ],
         ],

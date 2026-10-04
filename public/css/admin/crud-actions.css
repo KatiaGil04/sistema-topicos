@@ -1,25 +1,25 @@
 .crud-status {
-    background: #dff1e5;
+    background: var(--crud-status-active-bg);
     border-radius: 9999px;
-    color: #000;
+    color: var(--crud-status-active-text);
     display: inline-block;
-    font-weight: 400;
-    padding: 0.3rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 0.25rem 0.7rem;
+    white-space: nowrap;
 }
 
 .crud-status-inactive {
-    background: #f8dede;
-}
-
-.crud-status-active {
-    color: #000;
+    background: var(--crud-status-inactive-bg);
+    color: var(--crud-status-inactive-text);
 }
 
 .crud-actions {
     align-items: center;
     display: flex;
     flex-wrap: nowrap;
-    gap: 0.35rem;
+    gap: 0.15rem;
     white-space: nowrap;
 }
 
@@ -28,30 +28,49 @@
 }
 
 .crud-action {
+    align-items: center;
     background: transparent;
     border: 0;
+    border-radius: 0.375rem;
     display: inline-flex;
-    font-size: 1.1rem;
+    font-size: 1.05rem;
+    height: 2rem;
     justify-content: center;
     margin: 0;
-    padding: 0.15rem;
+    padding: 0;
     text-decoration: none;
-    transition: transform 0.2s ease;
+    transition: transform 0.2s ease, background-color 0.2s ease;
+    width: 2rem;
 }
 
 .crud-action-view {
-    color: #6fa6d1;
+    color: var(--crud-action-view);
 }
 
 .crud-action-edit {
-    color: #b58acb;
+    color: var(--crud-action-edit);
 }
 
 .crud-action-delete {
-    color: #d87979;
+    color: var(--crud-action-delete);
+}
+
+.crud-action-toggle-on {
+    color: var(--crud-action-on);
+    font-size: 1.3rem;
+}
+
+.crud-action-toggle-off {
+    color: var(--crud-action-off);
+    font-size: 1.3rem;
 }
 
 .crud-action:hover {
-    background: transparent;
+    background: var(--crud-row-hover);
     transform: translateY(-1px);
+}
+
+.crud-action:focus-visible {
+    outline: 2px solid var(--crud-focus);
+    outline-offset: 1px;
 }
