@@ -45,6 +45,9 @@ html {
     --crud-action-off: #8a95a1;
 
     --crud-shadow: 0 1rem 2.5rem rgb(16 35 63 / 22%);
+
+    --swal2-background: var(--bs-body-bg);
+
 }
 
 [data-bs-theme='dark'] {

@@ -140,17 +140,30 @@ return [
     |
     */
 
+    // 'preloader' => [
+    //     'enabled' => true,
+    //     'mode' => 'fullscreen',
+    //     'img' => [
+    //         'path' => 'vendor/adminlte/dist/assets/img/AdminLTELogo.png',
+    //         'alt' => 'AdminLTE Preloader Image',
+    //         'effect' => 'animation__shake',
+    //         'width' => 60,
+    //         'height' => 60,
+    //     ],
+    // ],
+    
     'preloader' => [
         'enabled' => true,
         'mode' => 'fullscreen',
         'img' => [
-            'path' => 'vendor/adminlte/dist/assets/img/AdminLTELogo.png',
-            'alt' => 'AdminLTE Preloader Image',
+            'path' => 'imagenes/logo2.png',
+            'alt' => 'Chiclayo Limpia',
             'effect' => 'animation__shake',
-            'width' => 60,
-            'height' => 60,
+            'width' =>  80,
+            'height' => 80,
         ],
     ],
+
 
     /*
     |--------------------------------------------------------------------------
