@@ -8,6 +8,7 @@ use App\Models\PersonnelType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
@@ -46,6 +47,7 @@ class PersonnelController extends Controller
         }
 
         $personnelTypes = PersonnelType::active()->get();
+
         return view('admin.personnel.index', compact('personnelTypes'));
     }
 
@@ -59,12 +61,16 @@ class PersonnelController extends Controller
             'birth_date' => 'nullable|date',
             'phone' => 'nullable|string|max:20',
             'email' => 'required|email|max:255|unique:personnels,email',
-            'password' => 'required|string|min:6',
+            'password' => 'required|string|min:6|confirmed',
             'address' => 'nullable|string|max:255',
             'photo' => 'nullable|image|mimes:jpeg,png,webp|max:2048',
             'status' => 'required|in:0,1',
         ]);
 
+        // ❌ ELIMINADO: Ya no necesitas Hash::make() ni bcrypt().
+        // El modelo Personnel se encarga automáticamente por el cast 'hashed'.
+
+        // Gestionamos la foto
         $validated['photo'] = $this->storePhoto($request);
 
         $personnel = Personnel::create($validated);
@@ -76,22 +82,25 @@ class PersonnelController extends Controller
     public function update(Request $request, Personnel $personnel): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
-            'dni' => 'required|string|size:8|unique:personnels,dni,' . $personnel->id,
+            'dni' => 'required|string|size:8|unique:personnels,dni,'.$personnel->id,
             'personnel_type_id' => 'required|exists:personnel_types,id',
             'first_name' => 'required|string|max:100',
             'last_name' => 'required|string|max:100',
             'birth_date' => 'nullable|date',
             'phone' => 'nullable|string|max:20',
-            'email' => 'required|email|max:255|unique:personnels,email,' . $personnel->id,
-            'password' => 'nullable|string|min:6',
+            'email' => 'required|email|max:255|unique:personnels,email,'.$personnel->id,
+            'password' => 'nullable|string|min:6|confirmed',
             'address' => 'nullable|string|max:255',
             'photo' => 'nullable|image|mimes:jpeg,png,webp|max:2048',
             'status' => 'required|in:0,1',
         ]);
 
+        // Si el password viene vacío, lo removemos para que no sobreescriba el actual con null
         if (empty($validated['password'])) {
             unset($validated['password']);
         }
+        // ❌ ELIMINADO: Tampoco lo hasheamos aquí. Si viene con texto,
+        // el modelo detectará el cambio y aplicará el cast 'hashed' automáticamente al actualizar.
 
         if ($request->hasFile('photo')) {
             $this->deletePhoto($personnel);
@@ -117,6 +126,7 @@ class PersonnelController extends Controller
         }
 
         $personnel->load('personnelType');
+
         return $this->respond($request, $message, $personnel->fresh());
     }
 

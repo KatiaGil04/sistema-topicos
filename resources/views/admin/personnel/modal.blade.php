@@ -80,18 +80,31 @@
 
     <div class="row">
         <!-- Email -->
-        <div class="col-md-6 mb-3">
+        <div class="col-md-12 mb-3">
             <label for="personnel-email" class="form-label">Correo electrónico <span class="text-danger">*</span></label>
             <input type="email" id="personnel-email" name="email" maxlength="255" required class="form-control"
                 placeholder="correo@ejemplo.com">
         </div>
+    </div>
 
+    <div class="row">
         <!-- Contraseña -->
         <div class="col-md-6 mb-3">
-            <label for="personnel-password" class="form-label">Contraseña <span class="text-danger">*</span></label>
+            <label for="personnel-password" class="form-label">
+                Contraseña <span id="password-required-star" class="text-danger">*</span>
+            </label>
             <input type="password" id="personnel-password" name="password" minlength="6" class="form-control"
                 placeholder="Mínimo 6 caracteres">
-            <small class="text-muted" id="password-help" hidden>Dejar en blanco para mantener la actual (al editar)</small>
+            <small class="text-muted d-block mt-1" id="password-help" hidden>Dejar en blanco para mantener la actual</small>
+        </div>
+
+        <!-- Confirmar Contraseña -->
+        <div class="col-md-6 mb-3" id="password-confirmation-container">
+            <label for="personnel-password-confirmation" class="form-label">
+                Confirmar contraseña <span id="password-confirmation-star" class="text-danger">*</span>
+            </label>
+            <input type="password" id="personnel-password-confirmation" name="password_confirmation" minlength="6" class="form-control"
+                placeholder="Repite la contraseña">
         </div>
     </div>
 
@@ -164,6 +177,35 @@
             } catch (e) {
                 record = {};
             }
+
+            const isEdit = Boolean(record && record.id);
+            const passInput = document.getElementById('personnel-password');
+            const passConfirmInput = document.getElementById('personnel-password-confirmation');
+            const passStar = document.getElementById('password-required-star');
+            const passConfirmStar = document.getElementById('password-confirmation-star');
+            const passHelp = document.getElementById('password-help');
+
+            if (isEdit) {
+                // Modo Edición: Ambos dejan de ser obligatorios
+                passInput.removeAttribute('required');
+                passConfirmInput.removeAttribute('required');
+                passStar.hidden = true;
+                passConfirmStar.hidden = true;
+                passHelp.hidden = false;
+                passInput.placeholder = 'Nueva contraseña (opcional)';
+                passConfirmInput.placeholder = 'Repite la nueva contraseña';
+                passConfirmInput.value = ''; // Limpiar confirmación previa
+            } else {
+                // Modo Creación: Ambos son obligatorios
+                passInput.setAttribute('required', 'required');
+                passConfirmInput.setAttribute('required', 'required');
+                passStar.hidden = false;
+                passConfirmStar.hidden = false;
+                passHelp.hidden = true;
+                passInput.placeholder = 'Mínimo 6 caracteres';
+                passConfirmInput.placeholder = 'Repite la contraseña';
+            }
+
             modal.dataset.currentPhoto = record.photo_url || '';
             clearBtn.hidden = true;
             showImage(record.photo_url || '');
