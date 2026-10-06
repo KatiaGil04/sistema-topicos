@@ -37,4 +37,9 @@ class ContractType extends Model
     {
         return $this->status === self::STATUS_ACTIVE;
     }
+
+    public function contracts()
+    {
+        return $this->hasMany(Contract::class);
+    }
 }

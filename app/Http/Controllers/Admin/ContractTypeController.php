@@ -70,8 +70,7 @@ class ContractTypeController extends Controller
     public function toggleStatus(Request $request, ContractType $contractType): JsonResponse|RedirectResponse
     {
         if ($contractType->isActive()) {
-            // TODO: validación de contratos cuando existan
-            /*
+            // Validación de contratos
             if ($contractType->contracts()->where('status', 1)->exists()) {
                 return $this->respond(
                     $request,
@@ -81,7 +80,6 @@ class ContractTypeController extends Controller
                     status: 422,
                 );
             }
-            */
 
             $contractType->update(['status' => ContractType::STATUS_INACTIVE]);
             $message = 'Tipo de contrato desactivado.';
@@ -110,8 +108,7 @@ class ContractTypeController extends Controller
 
     public function destroy(Request $request, ContractType $contractType): JsonResponse|RedirectResponse
     {
-        // TODO: Validación de contratos cuando existan
-        /*
+        // Validación de contratos
         if ($contractType->contracts()->exists()) {
             return $this->respond(
                 $request,
@@ -121,7 +118,6 @@ class ContractTypeController extends Controller
                 status: 422,
             );
         }
-        */
 
         $contractType->delete();
 
