@@ -151,7 +151,7 @@ return [
     //         'height' => 60,
     //     ],
     // ],
-    
+
     'preloader' => [
         'enabled' => true,
         'mode' => 'fullscreen',
@@ -159,11 +159,10 @@ return [
             'path' => 'imagenes/logo2.png',
             'alt' => 'Chiclayo Limpia',
             'effect' => 'animation__shake',
-            'width' =>  80,
+            'width' => 80,
             'height' => 80,
         ],
     ],
-
 
     /*
     |--------------------------------------------------------------------------
@@ -842,8 +841,29 @@ return [
         ],
         [
             'text' => 'Gestión de personal',
-            'url' => '#',
             'icon' => 'bi bi-person',
+            'submenu' => [
+                [
+                    'text' => 'Tipos de personal',
+                    'route' => 'admin.personnel-types.index',
+                    'icon' => 'bi bi-people',
+                ],
+                [
+                    'text' => 'Personal',
+                    'route' => 'admin.personnel.index',
+                    'icon' => 'bi bi-person-badge',
+                ],
+                [
+                    'text' => 'Tipos de contrato',
+                    'route' => 'admin.contract-types.index',
+                    'icon' => 'bi bi-file-earmark-text',
+                ],
+                [
+                    'text' => 'Contratos',
+                    'route' => 'admin.contracts.index',
+                    'icon' => 'bi bi-file-text',
+                ],
+            ],
         ],
         [
             'text' => 'Gestión de zonas',
