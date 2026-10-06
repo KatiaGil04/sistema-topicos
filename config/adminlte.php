@@ -848,7 +848,11 @@ return [
                     'route' => 'admin.personnel-types.index',
                     'icon' => 'bi bi-people',
                 ],
-                // Aquí agregaremos 'Personal' en el siguiente paso
+                [
+                    'text' => 'Personal',
+                    'route' => 'admin.personnel.index',
+                    'icon' => 'bi bi-person-badge',
+                ],
             ],
         ],
         [
