@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\PersonnelType;
+use App\Models\Personnel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -62,7 +63,17 @@ class PersonnelTypeController extends Controller
     public function toggleStatus(Request $request, PersonnelType $personnelType): JsonResponse|RedirectResponse
     {
         if ($personnelType->isActive()) {
-            // TODO (módulo Personnel): bloquear si tiene personal activo asociado.
+            // Validar si hay personal activo usando este tipo antes de desactivarlo
+            if ($personnelType->personnel()->where('status', Personnel::STATUS_ACTIVE)->exists()) {
+                return $this->respond(
+                    $request,
+                    'No se puede desactivar: hay personal activo registrado con este tipo.',
+                    null,
+                    success: false,
+                    status: 422,
+                );
+            }
+
             $personnelType->update(['status' => PersonnelType::STATUS_INACTIVE]);
             $message = 'Tipo de personal desactivado.';
         } else {
@@ -90,16 +101,16 @@ class PersonnelTypeController extends Controller
 
     public function destroy(Request $request, PersonnelType $personnelType): JsonResponse|RedirectResponse
     {
-        // TODO: Validación de integridad cuando esté listo el módulo Personnel
-        // if ($personnelType->personnel()->exists()) {
-        //     return $this->respond(
-        //         $request,
-        //         'No se puede eliminar: existen registros de personal asociados a este tipo. Desactívalo en su lugar.',
-        //         null,
-        //         success: false,
-        //         status: 422,
-        //     );
-        // }
+        // Validación de integridad cuando esté listo el módulo Personnel
+        if ($personnelType->personnel()->exists()) {
+            return $this->respond(
+                $request,
+                'No se puede eliminar: existen registros de personal asociados a este tipo. Desactívalo en su lugar.',
+                null,
+                success: false,
+                status: 422,
+            );
+        }
 
         $personnelType->delete();
 

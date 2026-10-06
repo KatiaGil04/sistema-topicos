@@ -40,8 +40,8 @@ class PersonnelType extends Model
         return (int) $this->status === self::STATUS_ACTIVE;
     }
 
-    // public function personnel()
-    // {
-    //     return $this->hasMany(Personnel::class);
-    // }
+    public function personnel()
+    {
+        return $this->hasMany(Personnel::class);
+    }
 }
