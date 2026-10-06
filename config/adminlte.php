@@ -853,6 +853,11 @@ return [
                     'route' => 'admin.personnel.index',
                     'icon' => 'bi bi-person-badge',
                 ],
+                [
+                    'text' => 'Tipos de contrato',
+                    'route' => 'admin.contract-types.index',
+                    'icon' => 'bi bi-file-earmark-text',
+                ],
             ],
         ],
         [

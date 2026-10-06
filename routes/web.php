@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\BrandModelController;
 use App\Http\Controllers\Admin\PersonnelTypeController;
 use App\Http\Controllers\Admin\PersonnelController;
+use App\Http\Controllers\Admin\ContractTypeController;
 use App\Http\Controllers\Admin\VehicleColorController;
 use App\Http\Controllers\Admin\VehicleController;
 use App\Http\Controllers\Admin\VehicleImageController;
@@ -78,5 +79,12 @@ Route::middleware([
         // Ruta para el botón de activar/desactivar de crud.js
         Route::patch('personnel/{personnel}/status', [PersonnelController::class, 'toggleStatus'])
             ->name('admin.personnel.toggle-status');
+        
+            // Tipo de contrato
+        Route::resource('contract-types', ContractTypeController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+        
+        Route::patch('contract-types/{contract_type}/status', [ContractTypeController::class, 'toggleStatus'])
+            ->name('contract-types.toggle-status');
     });
 });
