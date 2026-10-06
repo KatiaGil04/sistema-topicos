@@ -863,6 +863,11 @@ return [
                     'route' => 'admin.contracts.index',
                     'icon' => 'bi bi-file-text',
                 ],
+                [
+                    'text' => 'Asistencias',
+                    'route' => 'admin.attendances.index',
+                    'icon' => 'bi bi-clock-history',
+                ],
             ],
         ],
         [
