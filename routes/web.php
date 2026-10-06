@@ -1,10 +1,11 @@
 <?php
 
 use App\Http\Controllers\Admin\BrandController;
+use App\Http\Controllers\Admin\BrandModelController;
+use App\Http\Controllers\Admin\PersonnelTypeController;
 use App\Http\Controllers\Admin\VehicleColorController;
 use App\Http\Controllers\Admin\VehicleController;
 use App\Http\Controllers\Admin\VehicleImageController;
-use App\Http\Controllers\Admin\BrandModelController;
 use App\Http\Controllers\Admin\VehicleTypeController;
 use Illuminate\Support\Facades\Route;
 
@@ -60,5 +61,13 @@ Route::middleware([
             ->name('vehicles.images.primary');
         Route::delete('vehicles/{vehicle}/images/{image}', [VehicleImageController::class, 'destroy'])
             ->name('vehicles.images.destroy');
+
+        // Tipo personal
+        Route::resource('personnel-types', PersonnelTypeController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+
+        // Ruta para el botón de activar/desactivar de crud.js
+        Route::patch('personnel-types/{personnel_type}/status', [PersonnelTypeController::class, 'toggleStatus'])
+            ->name('admin.personnel-types.toggle-status');
     });
 });

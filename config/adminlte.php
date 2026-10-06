@@ -151,7 +151,7 @@ return [
     //         'height' => 60,
     //     ],
     // ],
-    
+
     'preloader' => [
         'enabled' => true,
         'mode' => 'fullscreen',
@@ -159,11 +159,10 @@ return [
             'path' => 'imagenes/logo2.png',
             'alt' => 'Chiclayo Limpia',
             'effect' => 'animation__shake',
-            'width' =>  80,
+            'width' => 80,
             'height' => 80,
         ],
     ],
-
 
     /*
     |--------------------------------------------------------------------------
@@ -842,8 +841,15 @@ return [
         ],
         [
             'text' => 'Gestión de personal',
-            'url' => '#',
             'icon' => 'bi bi-person',
+            'submenu' => [
+                [
+                    'text' => 'Tipos de personal',
+                    'route' => 'admin.personnel-types.index',
+                    'icon' => 'bi bi-people',
+                ],
+                // Aquí agregaremos 'Personal' en el siguiente paso
+            ],
         ],
         [
             'text' => 'Gestión de zonas',
