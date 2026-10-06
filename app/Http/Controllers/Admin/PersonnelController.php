@@ -67,9 +67,6 @@ class PersonnelController extends Controller
             'status' => 'required|in:0,1',
         ]);
 
-        // ❌ ELIMINADO: Ya no necesitas Hash::make() ni bcrypt().
-        // El modelo Personnel se encarga automáticamente por el cast 'hashed'.
-
         // Gestionamos la foto
         $validated['photo'] = $this->storePhoto($request);
 
@@ -99,8 +96,6 @@ class PersonnelController extends Controller
         if (empty($validated['password'])) {
             unset($validated['password']);
         }
-        // ❌ ELIMINADO: Tampoco lo hasheamos aquí. Si viene con texto,
-        // el modelo detectará el cambio y aplicará el cast 'hashed' automáticamente al actualizar.
 
         if ($request->hasFile('photo')) {
             $this->deletePhoto($personnel);

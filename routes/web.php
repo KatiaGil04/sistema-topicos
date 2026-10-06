@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\BrandModelController;
 use App\Http\Controllers\Admin\PersonnelTypeController;
 use App\Http\Controllers\Admin\PersonnelController;
 use App\Http\Controllers\Admin\ContractTypeController;
+use App\Http\Controllers\Admin\ContractController;
 use App\Http\Controllers\Admin\VehicleColorController;
 use App\Http\Controllers\Admin\VehicleController;
 use App\Http\Controllers\Admin\VehicleImageController;
@@ -86,5 +87,12 @@ Route::middleware([
         
         Route::patch('contract-types/{contract_type}/status', [ContractTypeController::class, 'toggleStatus'])
             ->name('contract-types.toggle-status');
+        
+        // Contratos del personal
+        Route::resource('contracts', ContractController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+        
+        Route::patch('contracts/{contract}/status', [ContractController::class, 'toggleStatus'])
+            ->name('contracts.toggle-status');
     });
 });

@@ -858,6 +858,11 @@ return [
                     'route' => 'admin.contract-types.index',
                     'icon' => 'bi bi-file-earmark-text',
                 ],
+                [
+                    'text' => 'Contratos',
+                    'route' => 'admin.contracts.index',
+                    'icon' => 'bi bi-file-text',
+                ],
             ],
         ],
         [
