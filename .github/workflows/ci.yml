@@ -1,0 +1,44 @@
+name: Laravel CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  laravel-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Instalar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, bcmath, xml, curl, zip, sqlite3
+          ini-values: post_max_size=256M, upload_max_filesize=256M, memory_limit=512M
+          coverage: none
+
+      - name: Instalar dependencias de composer
+        uses: ramsey/composer-install@v3
+
+      - name: Copiar el .env
+        run: cp .env.example .env
+
+      - name: Generar la clave de la aplicación
+        run: php artisan key:generate
+
+      - name: Crear Base de Datos SQLite para pruebas
+        run: |
+          mkdir -p database
+          touch database/database.sqlite
+
+      - name: Correr migraciones y pruebas
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/database.sqlite
+        run: |
+          php artisan migrate --force
+          php artisan test --stop-on-failure

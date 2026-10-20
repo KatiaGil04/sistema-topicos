@@ -103,6 +103,15 @@
             el.disabled = isView;
         });
 
+        // Bloques que no aplican al crear (ej. estado): se ocultan y sus campos no se envían.
+        form.querySelectorAll('[data-crud-hide-on-create]').forEach((block) => {
+            const isCreate = !isView && !isEdit;
+            block.hidden = isCreate;
+            block.querySelectorAll('input, select, textarea').forEach((el) => {
+                el.disabled = isCreate || isView;
+            });
+        });
+
         form.action = action || d.storeAction;
         form.dataset.crudId = record.id || '';
 
@@ -361,6 +370,10 @@
         const statusValue = record[cfg.activeField || 'status'];
         const isActive = cfg.activeValue !== undefined ? statusValue === cfg.activeValue : isActiveValue(statusValue);
         const label = cfg.entityLabel ? cfg.entityLabel(record) : '';
+        // Hooks opcionales por registro (ej. tipos protegidos): devolver false oculta el botón.
+        const canEdit = cfg.canEdit ? cfg.canEdit(record) : true;
+        const canToggle = cfg.canToggle ? cfg.canToggle(record) : true;
+        const canDelete = cfg.deleteRoute && (cfg.canDelete ? cfg.canDelete(record) : true);
         const toggleTitle = isActive
             ? cfg.deactivateTitle || '¿Desactivar este registro?'
             : cfg.activateTitle || '¿Activar este registro?';
@@ -376,13 +389,13 @@
                     title="Ver detalle" aria-label="Ver detalle de ${escapeAttr(label)}">
                     <i class="bi bi-eye"></i>
                 </button>
-                <button type="button" class="crud-action crud-action-edit" data-bs-toggle="modal"
+                ${canEdit ? `<button type="button" class="crud-action crud-action-edit" data-bs-toggle="modal"
                     data-bs-target="${cfg.modal}" data-crud-mode="edit" data-record="${recordJson}"
                     data-action="${escapeAttr(cfg.editRoute(record.id))}"
                     title="Editar" aria-label="Editar ${escapeAttr(label)}">
                     <i class="bi bi-pencil"></i>
-                </button>
-                <form action="${escapeAttr(cfg.toggleRoute(record.id))}" method="POST" class="d-inline"
+                </button>` : ''}
+                ${canToggle ? `<form action="${escapeAttr(cfg.toggleRoute(record.id))}" method="POST" class="d-inline"
                     data-confirm data-confirm-title="${escapeAttr(toggleTitle)}"
                     data-confirm-text="${escapeAttr(toggleText)}"
                     data-confirm-button="${isActive ? 'Sí, desactivar' : 'Sí, activar'}">
@@ -393,8 +406,8 @@
                         aria-label="${isActive ? 'Desactivar' : 'Activar'} ${escapeAttr(label)}">
                         <i class="bi ${isActive ? 'bi-toggle-on' : 'bi-toggle-off'}"></i>
                     </button>
-                </form>
-                ${cfg.deleteRoute ? `
+                </form>` : ''}
+                ${canDelete ? `
                 <form action="${escapeAttr(cfg.deleteRoute(record.id))}" method="POST" class="d-inline"
                     data-confirm data-confirm-title="${escapeAttr(cfg.deleteTitle || '¿Eliminar este registro?')}"
                     data-confirm-text="${escapeAttr(cfg.deleteText || 'Se eliminará de forma permanente y no se podrá recuperar. Si solo quieres ocultarlo, usa desactivar.')}"
