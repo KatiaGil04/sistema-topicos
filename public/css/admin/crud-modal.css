@@ -3,6 +3,11 @@
     --bs-modal-width: 28rem;
 }
 
+/* El modal de personal tiene muchos campos (incluye datos de conductor): se ensancha. */
+#personnel-modal .crud-modal-dialog {
+    --bs-modal-width: 46rem;
+}
+
 .modal-backdrop.show {
     backdrop-filter: blur(4px);
     background-color: #1c2738;

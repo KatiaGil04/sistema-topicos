@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\DriverProfile;
 use App\Models\Personnel;
 use App\Models\PersonnelType;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class PersonnelSeeder extends Seeder
@@ -44,7 +44,16 @@ class PersonnelSeeder extends Seeder
 
         foreach ($personnelList as $data) {
             // Usamos updateOrCreate buscando por email para evitar duplicados si corres el seeder varias veces
-            Personnel::updateOrCreate(['email' => $data['email']], $data);
+            $personnel = Personnel::updateOrCreate(['email' => $data['email']], $data);
+
+            if ($data['personnel_type_id'] === $conductorTypeId && $conductorTypeId !== $adminTypeId) {
+                DriverProfile::updateOrCreate(['personnel_id' => $personnel->id], [
+                    'license_number' => 'Q87654321',
+                    'license_category' => 'A-IIb',
+                    'license_issue_date' => '2022-03-15',
+                    'license_expiration_date' => '2027-03-15',
+                ]);
+            }
         }
     }
 }

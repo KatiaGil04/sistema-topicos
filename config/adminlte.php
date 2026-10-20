@@ -868,11 +868,18 @@ return [
                     'route' => 'admin.attendances.index',
                     'icon' => 'bi bi-clock-history',
                 ],
+                [
+                    'text' => 'Vacaciones',
+                    'route' => 'admin.vacations.index',
+                    'icon' => 'bi bi-sun',
+                ],
             ],
         ],
         [
             'text' => 'Gestión de zonas',
-            'url' => '#',
+            'route' => 'admin.zones.index',
+            // Resalta el menú también en /admin/zones/create, /{id} y /{id}/edit.
+            'active' => ['admin/zones*'],
             'icon' => 'bi bi-map',
         ],
         [
