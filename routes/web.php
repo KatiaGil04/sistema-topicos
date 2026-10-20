@@ -12,6 +12,8 @@ use App\Http\Controllers\Admin\VehicleColorController;
 use App\Http\Controllers\Admin\VehicleController;
 use App\Http\Controllers\Admin\VehicleImageController;
 use App\Http\Controllers\Admin\VehicleTypeController;
+use App\Http\Controllers\Admin\AttendanceController;
+use App\Http\Controllers\Admin\ShiftController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -109,5 +111,11 @@ Route::middleware([
             ->name('vacations.approve');
         Route::patch('vacations/{vacation}/reject', [VacationController::class, 'reject'])
             ->name('vacations.reject');
+        // Turnos
+        Route::resource('shifts', ShiftController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+
+        Route::patch('shifts/{shift}/status', [ShiftController::class, 'toggleStatus'])
+            ->name('shifts.toggle-status');
     });
 });
