@@ -877,7 +877,9 @@ return [
         ],
         [
             'text' => 'Gestión de zonas',
-            'url' => '#',
+            'route' => 'admin.zones.index',
+            // Resalta el menú también en /admin/zones/create, /{id} y /{id}/edit.
+            'active' => ['admin/zones*'],
             'icon' => 'bi bi-map',
         ],
         [

@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\VehicleColorController;
 use App\Http\Controllers\Admin\VehicleController;
 use App\Http\Controllers\Admin\VehicleImageController;
 use App\Http\Controllers\Admin\VehicleTypeController;
+use App\Http\Controllers\Admin\ZoneController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -119,6 +120,11 @@ Route::middleware([
 
         Route::patch('shifts/{shift}/status', [ShiftController::class, 'toggleStatus'])
             ->name('shifts.toggle-status');
+
+        // Zonas: crear, editar y ver son páginas (no modal) porque necesitan el mapa a pantalla completa.
+        Route::resource('zones', ZoneController::class);
+        Route::patch('zones/{zone}/status', [ZoneController::class, 'toggleStatus'])
+            ->name('zones.toggle-status');
     });
 });
 
