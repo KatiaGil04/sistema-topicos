@@ -103,6 +103,15 @@
             el.disabled = isView;
         });
 
+        // Bloques que no aplican al crear (ej. estado): se ocultan y sus campos no se envían.
+        form.querySelectorAll('[data-crud-hide-on-create]').forEach((block) => {
+            const isCreate = !isView && !isEdit;
+            block.hidden = isCreate;
+            block.querySelectorAll('input, select, textarea').forEach((el) => {
+                el.disabled = isCreate || isView;
+            });
+        });
+
         form.action = action || d.storeAction;
         form.dataset.crudId = record.id || '';
 

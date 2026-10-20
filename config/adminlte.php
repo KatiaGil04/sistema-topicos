@@ -895,8 +895,14 @@ return [
         ],
         [
             'text' => 'Gestión de turnos',
-            'url' => '#',
             'icon' => 'bi bi-calendar4',
+            'submenu' => [
+                [
+                    'text' => 'Turnos',
+                    'route' => 'admin.shifts.index',
+                    'icon' => 'bi bi-clock',
+                ],
+            ],
         ],
         [
             'text' => 'Programación',
