@@ -28,5 +28,9 @@ class DatabaseSeeder extends Seeder
         // BrandModelSeeder no existe todavía: siembra algunos modelos manualmente
         // desde /admin/brand-models antes de correr VehicleSeeder, o coméntalo si falla.
         $this->call(VehicleSeeder::class);
+        $this->call(PersonnelTypeSeeder::class);
+        $this->call(PersonnelSeeder::class);
+        $this->call(ContractTypeSeeder::class);
+        $this->call(ShiftSeeder::class);
     }
 }
