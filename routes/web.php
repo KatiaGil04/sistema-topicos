@@ -72,7 +72,7 @@ Route::middleware([
 
         // Ruta para el botón de activar/desactivar de crud.js
         Route::patch('personnel-types/{personnel_type}/status', [PersonnelTypeController::class, 'toggleStatus'])
-            ->name('admin.personnel-types.toggle-status');
+            ->name('personnel-types.toggle-status');
 
         // Personal
         Route::resource('personnel', PersonnelController::class)
@@ -80,7 +80,7 @@ Route::middleware([
 
         // Ruta para el botón de activar/desactivar de crud.js
         Route::patch('personnel/{personnel}/status', [PersonnelController::class, 'toggleStatus'])
-            ->name('admin.personnel.toggle-status');
+            ->name('personnel.toggle-status');
         
             // Tipo de contrato
         Route::resource('contract-types', ContractTypeController::class)

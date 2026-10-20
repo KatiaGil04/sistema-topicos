@@ -2,10 +2,11 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Personnel extends Model
 {
@@ -14,6 +15,7 @@ class Personnel extends Model
     protected $table = 'personnels';
 
     const STATUS_ACTIVE = 1;
+
     const STATUS_INACTIVE = 0;
 
     protected $fillable = [
@@ -59,12 +61,19 @@ class Personnel extends Model
         return $this->belongsTo(PersonnelType::class);
     }
 
+    // Datos de conductor (licencia). Solo existe para el tipo de personal Conductor
+    public function driverProfile(): HasOne
+    {
+        return $this->hasOne(DriverProfile::class);
+    }
+
     // Atributo dinámico para la foto
     public function getPhotoUrlAttribute(): ?string
     {
-        if (!$this->photo) {
+        if (! $this->photo) {
             return null;
         }
-        return asset('storage/' . $this->photo);
+
+        return asset('storage/'.$this->photo);
     }
 }

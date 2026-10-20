@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\PersonnelType;
 use App\Models\Personnel;
+use App\Models\PersonnelType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +21,7 @@ class PersonnelTypeController extends Controller
                     'name' => $type->name,
                     'description' => $type->description,
                     'status' => $type->status,
+                    'is_protected' => $type->is_protected,
                     'created_at' => $type->created_at?->format('d/m/Y'),
                     'created_at_sort' => $type->created_at?->format('Y-m-d H:i:s'),
                     'updated_at' => $type->updated_at?->format('d/m/Y'),
@@ -49,6 +50,10 @@ class PersonnelTypeController extends Controller
 
     public function update(Request $request, PersonnelType $personnelType): JsonResponse|RedirectResponse
     {
+        if ($personnelType->is_protected) {
+            return $this->protectedResponse($request);
+        }
+
         $data = $request->validate([
             'name' => 'required|string|max:30|unique:personnel_types,name,'.$personnelType->id,
             'description' => 'nullable|max:50|string',
@@ -62,6 +67,10 @@ class PersonnelTypeController extends Controller
 
     public function toggleStatus(Request $request, PersonnelType $personnelType): JsonResponse|RedirectResponse
     {
+        if ($personnelType->is_protected) {
+            return $this->protectedResponse($request);
+        }
+
         if ($personnelType->isActive()) {
             // Validar si hay personal activo usando este tipo antes de desactivarlo
             if ($personnelType->personnel()->where('status', Personnel::STATUS_ACTIVE)->exists()) {
@@ -101,6 +110,10 @@ class PersonnelTypeController extends Controller
 
     public function destroy(Request $request, PersonnelType $personnelType): JsonResponse|RedirectResponse
     {
+        if ($personnelType->is_protected) {
+            return $this->protectedResponse($request);
+        }
+
         // Validación de integridad cuando esté listo el módulo Personnel
         if ($personnelType->personnel()->exists()) {
             return $this->respond(
@@ -115,6 +128,21 @@ class PersonnelTypeController extends Controller
         $personnelType->delete();
 
         return $this->respond($request, 'Tipo de personal eliminado correctamente.', null);
+    }
+
+    /**
+     * REGLA DE NEGOCIO: los tipos con is_protected = true (Conductor, Ayudante) no se pueden
+     * modificar, desactivar ni eliminar desde la aplicación; solo desde base de datos.
+     */
+    private function protectedResponse(Request $request): JsonResponse|RedirectResponse
+    {
+        return $this->respond(
+            $request,
+            'Este tipo de personal está protegido y solo puede modificarse desde la base de datos.',
+            null,
+            success: false,
+            status: 422,
+        );
     }
 
     private function respond(

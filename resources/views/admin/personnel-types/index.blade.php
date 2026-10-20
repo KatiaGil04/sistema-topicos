@@ -76,7 +76,15 @@
                     zeroRecords: 'No se encontraron tipos de personal',
                 },
                 columns: [
-                    { data: 'name', render: window.jQuery.fn.dataTable.render.text() },
+                    {
+                        data: 'name',
+                        render: (v, type, row) => {
+                            const text = window.jQuery.fn.dataTable.render.text().display(v);
+                            return type === 'display' && row.is_protected
+                                ? `${text} <i class="bi bi-lock-fill" title="Protegido: solo se modifica desde base de datos"></i>`
+                                : text;
+                        },
+                    },
                     { data: 'description', render: (v) => v ? window.jQuery.fn.dataTable.render.text().display(v) : '—' },
                     { data: 'created_at_sort', render: (v, type, row) => type === 'display' ? row.created_at_full : v },
                     { data: 'updated_at_sort', render: (v, type, row) => type === 'display' ? row.updated_at_full : v },
@@ -90,6 +98,9 @@
                         data: null, orderable: false, searchable: false,
                         render: (row) => AdminCrud.actionsCell(row, {
                             modal: '#personnel-type-modal',
+                            canEdit: (r) => !r.is_protected,
+                            canToggle: (r) => !r.is_protected,
+                            canDelete: (r) => !r.is_protected,
                             editRoute: (id) => `{{ url('admin/personnel-types') }}/${id}`,
                             toggleRoute: (id) => `{{ url('admin/personnel-types') }}/${id}/status`,
                             deleteRoute: (id) => `{{ url('admin/personnel-types') }}/${id}`,
