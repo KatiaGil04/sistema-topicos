@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Contract;
-use App\Models\Personnel;
 use App\Models\ContractType;
+use App\Models\Personnel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ContractController extends Controller
@@ -24,13 +26,13 @@ class ContractController extends Controller
                     'id' => $item->id,
                     'personnel_id' => $item->personnel_id,
                     'personnel' => $item->personnel ? [
-                        'full_name' => $item->personnel->first_name . ' ' . $item->personnel->last_name,
-                        'dni' => $item->personnel->dni
+                        'full_name' => $item->personnel->first_name.' '.$item->personnel->last_name,
+                        'dni' => $item->personnel->dni,
                     ] : null,
                     'contract_type_id' => $item->contract_type_id,
                     'contract_type' => $item->contractType ? [
                         'name' => $item->contractType->name,
-                        'has_end_date' => $item->contractType->has_end_date
+                        'has_end_date' => $item->contractType->has_end_date,
                     ] : null,
                     'start_date' => $item->start_date?->format('Y-m-d'),
                     'end_date' => $item->end_date?->format('Y-m-d'),
@@ -80,6 +82,12 @@ class ContractController extends Controller
             $contract->update(['status' => Contract::STATUS_INACTIVE]);
             $message = 'Contrato finalizado/desactivado.';
         } else {
+            $this->ensureCanBeActive(
+                $contract->personnel_id,
+                $contract->end_date?->format('Y-m-d'),
+                $contract,
+            );
+
             $contract->update(['status' => Contract::STATUS_ACTIVE]);
             $message = 'Contrato activado.';
         }
@@ -114,7 +122,7 @@ class ContractController extends Controller
             if (empty($validated['end_date'])) {
                 abort(response()->json([
                     'message' => 'El campo de fecha de finalización es obligatorio para este tipo de contrato.',
-                    'errors' => ['end_date' => ['La fecha de finalización es requerida para contratos temporales.']]
+                    'errors' => ['end_date' => ['La fecha de finalización es requerida para contratos temporales.']],
                 ], 422));
             }
         } else {
@@ -122,7 +130,84 @@ class ContractController extends Controller
             $validated['end_date'] = null;
         }
 
+        $this->ensureRehireWaitingPeriodIsRespected(
+            (int) $validated['personnel_id'],
+            $validated['start_date'],
+            $contract,
+        );
+
+        if ((int) $validated['status'] === Contract::STATUS_ACTIVE) {
+            $this->ensureCanBeActive(
+                (int) $validated['personnel_id'],
+                $validated['end_date'] ?? null,
+                $contract,
+            );
+        }
+
         return $validated;
+    }
+
+    /**
+     * Regla de negocio: un contrato vencido no puede estar activo y el personal
+     * solo puede tener un contrato activo a la vez.
+     *
+     * @throws ValidationException
+     */
+    private function ensureCanBeActive(int $personnelId, ?string $endDate, ?Contract $contract = null): void
+    {
+        if ($endDate !== null && Carbon::parse($endDate)->lt(today())) {
+            throw ValidationException::withMessages([
+                'end_date' => 'No se puede activar un contrato cuya fecha de finalización ya pasó.',
+            ]);
+        }
+
+        $hasAnotherActiveContract = Contract::active()
+            ->where('personnel_id', $personnelId)
+            ->when($contract, fn ($query) => $query->whereKeyNot($contract->getKey()))
+            ->exists();
+
+        if ($hasAnotherActiveContract) {
+            throw ValidationException::withMessages([
+                'personnel_id' => 'El personal ya tiene un contrato activo. Finalícelo antes de registrar o activar otro.',
+            ]);
+        }
+    }
+
+    /**
+     * REGLA DE NEGOCIO: tras finalizar un contrato temporal (tipo de contrato con
+     * fecha fin), la persona no puede ser contratada de nuevo hasta que pasen
+     * Contract::REHIRE_WAITING_MONTHS meses (ver constante en el modelo Contract).
+     *
+     * @throws ValidationException
+     */
+    private function ensureRehireWaitingPeriodIsRespected(int $personnelId, string $startDate, ?Contract $contract = null): void
+    {
+        $newStartDate = Carbon::parse($startDate)->startOfDay();
+
+        $lastTemporaryContract = Contract::where('personnel_id', $personnelId)
+            ->whereNotNull('end_date')
+            ->whereHas('contractType', fn ($query) => $query->where('has_end_date', true))
+            ->when($contract, fn ($query) => $query->whereKeyNot($contract->getKey()))
+            ->whereDate('end_date', '<=', $newStartDate)
+            ->orderByDesc('end_date')
+            ->first();
+
+        if ($lastTemporaryContract === null) {
+            return;
+        }
+
+        $canBeHiredFrom = $lastTemporaryContract->end_date
+            ->copy()
+            ->addMonthsNoOverflow(Contract::REHIRE_WAITING_MONTHS);
+
+        if ($newStartDate->lt($canBeHiredFrom)) {
+            throw ValidationException::withMessages([
+                'start_date' => 'El personal terminó un contrato temporal el '
+                    .$lastTemporaryContract->end_date->format('d/m/Y')
+                    .' y no puede ser contratado nuevamente hasta el '
+                    .$canBeHiredFrom->format('d/m/Y').'.',
+            ]);
+        }
     }
 
     private function respond(

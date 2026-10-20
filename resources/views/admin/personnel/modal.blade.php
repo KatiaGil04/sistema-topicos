@@ -115,6 +115,40 @@
             placeholder="Dirección domiciliaria">
     </div>
 
+    <!-- Datos de conductor: solo visibles cuando el tipo de personal es Conductor -->
+    @php
+        $driverTypeId = $personnelTypes->firstWhere('name', \App\Models\PersonnelType::DRIVER_NAME)?->id;
+    @endphp
+    <fieldset id="personnel-driver-section" class="mb-3" data-driver-type-id="{{ $driverTypeId }}" hidden>
+        <legend class="form-label"><i class="bi bi-person-vcard" aria-hidden="true"></i> Datos de conductor</legend>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label for="personnel-license-number" class="form-label">Número de licencia <span class="text-danger">*</span></label>
+                <input type="text" id="personnel-license-number" name="license_number" maxlength="20" class="form-control"
+                    placeholder="Ej. Q12345678">
+            </div>
+            <div class="col-md-6 mb-3">
+                <label for="personnel-license-category" class="form-label">Categoría <span class="text-danger">*</span></label>
+                <select id="personnel-license-category" name="license_category" class="form-select">
+                    <option value="">Seleccione una categoría</option>
+                    @foreach(\App\Models\DriverProfile::LICENSE_CATEGORIES as $category)
+                        <option value="{{ $category }}">{{ $category }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label for="personnel-license-issue-date" class="form-label">Fecha de expedición</label>
+                <input type="date" id="personnel-license-issue-date" name="license_issue_date" class="form-control">
+            </div>
+            <div class="col-md-6 mb-3">
+                <label for="personnel-license-expiration-date" class="form-label">Fecha de vencimiento <span class="text-danger">*</span></label>
+                <input type="date" id="personnel-license-expiration-date" name="license_expiration_date" class="form-control">
+            </div>
+        </div>
+    </fieldset>
+
     <!-- Estado -->
     <div class="mb-1">
         <label for="personnel-status" class="form-label">Estado del registro <span class="text-danger">*</span></label>
@@ -170,7 +204,17 @@
             showImage(modal.dataset.currentPhoto || '');
         });
 
+        const typeSelect = document.getElementById('personnel-type-id');
+        const driverSection = document.getElementById('personnel-driver-section');
+        const syncDriverSection = () => {
+            const driverTypeId = driverSection.dataset.driverTypeId;
+            driverSection.hidden = !driverTypeId || typeSelect.value !== driverTypeId;
+        };
+        typeSelect.addEventListener('change', syncDriverSection);
+
         modal.addEventListener('show.bs.modal', (event) => {
+            // crud.js rellena los campos después de este listener: esperamos al siguiente ciclo.
+            setTimeout(syncDriverSection, 0);
             let record = {};
             try {
                 record = JSON.parse((event.relatedTarget && event.relatedTarget.dataset.record) || '{}');

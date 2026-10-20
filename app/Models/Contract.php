@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Builder;
 
 class Contract extends Model
 {
@@ -14,7 +14,14 @@ class Contract extends Model
     protected $table = 'contracts';
 
     const STATUS_ACTIVE = 1;
+
     const STATUS_INACTIVE = 0; // O finalizado
+
+    /**
+     * REGLA DE NEGOCIO: meses que debe esperar una persona para ser contratada
+     * nuevamente luego de terminar un contrato temporal. Modifique aquí este valor.
+     */
+    const REHIRE_WAITING_MONTHS = 1;
 
     protected $fillable = [
         'personnel_id',
@@ -37,6 +44,16 @@ class Contract extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_ACTIVE);
+    }
+
+    /**
+     * Contratos activos cuya fecha de finalización es anterior a hoy.
+     */
+    public function scopeExpired(Builder $query): Builder
+    {
+        return $query->active()
+            ->whereNotNull('end_date')
+            ->whereDate('end_date', '<', today());
     }
 
     public function isActive(): bool
