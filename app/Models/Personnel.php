@@ -6,7 +6,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 class Personnel extends Model
 {
@@ -65,6 +67,41 @@ class Personnel extends Model
     public function driverProfile(): HasOne
     {
         return $this->hasOne(DriverProfile::class);
+    }
+
+    public function contracts(): HasMany
+    {
+        return $this->hasMany(Contract::class);
+    }
+
+    public function vacations(): HasMany
+    {
+        return $this->hasMany(Vacation::class);
+    }
+
+    /**
+     * REGLA DE NEGOCIO: solo el personal activo con un contrato activo sin fecha de fin
+     * (tipos Permanente y Nombrado) puede solicitar vacaciones.
+     */
+    public function scopeEligibleForVacation(Builder $query): Builder
+    {
+        return $query->active()->whereHas('contracts', function (Builder $contracts) {
+            $contracts->active()->whereHas('contractType', fn (Builder $type) => $type->where('has_end_date', false));
+        });
+    }
+
+    /**
+     * Personal sin vacaciones aprobadas en la fecha indicada. Usar al asignar personal
+     * (conductor o ayudante) en programaciones de rutas.
+     */
+    public function scopeNotOnVacationOn(Builder $query, Carbon|string $date): Builder
+    {
+        return $query->whereDoesntHave('vacations', fn (Builder $vacations) => $vacations->approvedOn($date));
+    }
+
+    public function isOnVacationOn(Carbon|string $date): bool
+    {
+        return $this->vacations()->approvedOn($date)->exists();
     }
 
     // Atributo dinámico para la foto

@@ -1,16 +1,17 @@
 <?php
 
+use App\Http\Controllers\Admin\AttendanceController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\BrandModelController;
-use App\Http\Controllers\Admin\PersonnelTypeController;
-use App\Http\Controllers\Admin\PersonnelController;
-use App\Http\Controllers\Admin\ContractTypeController;
 use App\Http\Controllers\Admin\ContractController;
+use App\Http\Controllers\Admin\ContractTypeController;
+use App\Http\Controllers\Admin\PersonnelController;
+use App\Http\Controllers\Admin\PersonnelTypeController;
+use App\Http\Controllers\Admin\VacationController;
 use App\Http\Controllers\Admin\VehicleColorController;
 use App\Http\Controllers\Admin\VehicleController;
 use App\Http\Controllers\Admin\VehicleImageController;
 use App\Http\Controllers\Admin\VehicleTypeController;
-use App\Http\Controllers\Admin\AttendanceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -81,23 +82,32 @@ Route::middleware([
         // Ruta para el botón de activar/desactivar de crud.js
         Route::patch('personnel/{personnel}/status', [PersonnelController::class, 'toggleStatus'])
             ->name('personnel.toggle-status');
-        
-            // Tipo de contrato
+
+        // Tipo de contrato
         Route::resource('contract-types', ContractTypeController::class)
             ->only(['index', 'store', 'update', 'destroy']);
-        
+
         Route::patch('contract-types/{contract_type}/status', [ContractTypeController::class, 'toggleStatus'])
             ->name('contract-types.toggle-status');
-        
+
         // Contratos del personal
         Route::resource('contracts', ContractController::class)
             ->only(['index', 'store', 'update', 'destroy']);
-        
+
         Route::patch('contracts/{contract}/status', [ContractController::class, 'toggleStatus'])
             ->name('contracts.toggle-status');
 
         // Asistencias del personal
         Route::resource('attendances', AttendanceController::class)
             ->only(['index', 'store', 'destroy']);
+
+        // Vacaciones del personal
+        Route::resource('vacations', VacationController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+
+        Route::patch('vacations/{vacation}/approve', [VacationController::class, 'approve'])
+            ->name('vacations.approve');
+        Route::patch('vacations/{vacation}/reject', [VacationController::class, 'reject'])
+            ->name('vacations.reject');
     });
 });

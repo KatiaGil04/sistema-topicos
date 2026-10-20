@@ -868,6 +868,11 @@ return [
                     'route' => 'admin.attendances.index',
                     'icon' => 'bi bi-clock-history',
                 ],
+                [
+                    'text' => 'Vacaciones',
+                    'route' => 'admin.vacations.index',
+                    'icon' => 'bi bi-sun',
+                ],
             ],
         ],
         [
