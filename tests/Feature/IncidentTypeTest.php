@@ -3,12 +3,23 @@
 namespace Tests\Feature;
 
 use App\Models\IncidentType;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class IncidentTypeTest extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * Las rutas del panel exigen sesión iniciada.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create());
+    }
 
     public function test_can_display_incident_types_list(): void
     {
