@@ -877,7 +877,9 @@ return [
         ],
         [
             'text' => 'Gestión de zonas',
-            'url' => '#',
+            'route' => 'admin.zones.index',
+            // Resalta el menú también en /admin/zones/create, /{id} y /{id}/edit.
+            'active' => ['admin/zones*'],
             'icon' => 'bi bi-map',
         ],
         [
@@ -975,7 +977,9 @@ return [
 
     'plugins' => [
         'Jquery' => [
-            'active' => false,
+            // Activo en todo el panel: DataTables (abajo) también lo está y depende de jQuery.
+            // Con false, las páginas que no declaran plugins.Jquery mostraban "jQuery is not defined".
+            'active' => true,
             'files' => [
                 [
                     'type' => 'js',

@@ -34,5 +34,8 @@ class DatabaseSeeder extends Seeder
         $this->call(PersonnelSeeder::class);
         $this->call(ContractTypeSeeder::class);
         $this->call(ShiftSeeder::class);
+        $this->call(DistrictSeeder::class);
+        $this->call(SectorSeeder::class);
+        $this->call(ZoneSeeder::class);
     }
 }

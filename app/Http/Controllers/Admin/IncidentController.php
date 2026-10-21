@@ -166,7 +166,8 @@ class IncidentController extends Controller
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'incident' => $incident,
-                'photo_url' => $incident->photo_path ? Storage::url($incident->photo_path) : null,
+                // La foto se guarda en el disco "public" (ver store), no en el disco por defecto.
+                'photo_url' => $incident->photo_path ? Storage::disk('public')->url($incident->photo_path) : null,
             ]);
         }
 
