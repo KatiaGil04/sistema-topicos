@@ -74,9 +74,6 @@
 
 @section('js')
     <script>
-        // Modelos agrupados por marca, para filtrar el select del modal sin pedírselo al servidor.
-        window.VEHICLE_MODELS_BY_BRAND = @json($modelsByBrand);
-
         window._AdminLTE_Ready(() => {
             AdminCrud.initListing({
                 table: '#vehicles-table',
@@ -97,7 +94,10 @@
                     {
                         data: 'primary_image_url', orderable: false, searchable: false,
                         render: (v, type, row) => v
-                            ? `<img src="${v}" alt="${row.name}" class="crud-logo-thumb">`
+                            ? `<img src="${AdminCrud.escapeAttr(v)}" alt="${AdminCrud.escapeAttr(row.name)}" class="crud-logo-thumb"
+                                data-zoom-title="${AdminCrud.escapeAttr(row.code + ' — ' + row.name)}"
+                                data-zoom-gallery="${AdminCrud.escapeAttr(JSON.stringify(row.images.map((i) => i.url)))}"
+                                title="Clic para ampliar">`
                             : `<span class="crud-logo-placeholder"><i class="bi bi-truck-front"></i></span>`,
                     },
                     { data: 'code', render: window.jQuery.fn.dataTable.render.text() },

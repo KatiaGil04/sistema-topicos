@@ -23,6 +23,10 @@
  *
  * Listados: AdminCrud.initListing({...}) arma un DataTable con fuente AJAX (ver documentación
  * en la función) para que crear/editar/activar sólo repinten esa tabla, nunca la página entera.
+ *
+ * Imágenes del listado: cualquier <img class="crud-logo-thumb"> se amplía al hacer clic (SweetAlert2).
+ *   Atributos opcionales: data-zoom-title (título) y data-zoom-gallery (JSON con las URL de todas
+ *   las imágenes del registro; si hay más de una se muestran miniaturas para cambiar de imagen).
  */
 (function () {
     'use strict';
@@ -97,6 +101,15 @@
                 el.value = record[el.name] ?? '';
             }
             el.disabled = isView;
+        });
+
+        // Bloques que no aplican al crear (ej. estado): se ocultan y sus campos no se envían.
+        form.querySelectorAll('[data-crud-hide-on-create]').forEach((block) => {
+            const isCreate = !isView && !isEdit;
+            block.hidden = isCreate;
+            block.querySelectorAll('input, select, textarea').forEach((el) => {
+                el.disabled = isCreate || isView;
+            });
         });
 
         form.action = action || d.storeAction;
@@ -345,7 +358,11 @@
     }
 
     function escapeAttr(value) {
-        return String(value ?? '').replace(/"/g, '&quot;');
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
     }
 
     function actionsCell(record, cfg) {
@@ -353,6 +370,10 @@
         const statusValue = record[cfg.activeField || 'status'];
         const isActive = cfg.activeValue !== undefined ? statusValue === cfg.activeValue : isActiveValue(statusValue);
         const label = cfg.entityLabel ? cfg.entityLabel(record) : '';
+        // Hooks opcionales por registro (ej. tipos protegidos): devolver false oculta el botón.
+        const canEdit = cfg.canEdit ? cfg.canEdit(record) : true;
+        const canToggle = cfg.canToggle ? cfg.canToggle(record) : true;
+        const canDelete = cfg.deleteRoute && (cfg.canDelete ? cfg.canDelete(record) : true);
         const toggleTitle = isActive
             ? cfg.deactivateTitle || '¿Desactivar este registro?'
             : cfg.activateTitle || '¿Activar este registro?';
@@ -368,13 +389,13 @@
                     title="Ver detalle" aria-label="Ver detalle de ${escapeAttr(label)}">
                     <i class="bi bi-eye"></i>
                 </button>
-                <button type="button" class="crud-action crud-action-edit" data-bs-toggle="modal"
+                ${canEdit ? `<button type="button" class="crud-action crud-action-edit" data-bs-toggle="modal"
                     data-bs-target="${cfg.modal}" data-crud-mode="edit" data-record="${recordJson}"
                     data-action="${escapeAttr(cfg.editRoute(record.id))}"
                     title="Editar" aria-label="Editar ${escapeAttr(label)}">
                     <i class="bi bi-pencil"></i>
-                </button>
-                <form action="${escapeAttr(cfg.toggleRoute(record.id))}" method="POST" class="d-inline"
+                </button>` : ''}
+                ${canToggle ? `<form action="${escapeAttr(cfg.toggleRoute(record.id))}" method="POST" class="d-inline"
                     data-confirm data-confirm-title="${escapeAttr(toggleTitle)}"
                     data-confirm-text="${escapeAttr(toggleText)}"
                     data-confirm-button="${isActive ? 'Sí, desactivar' : 'Sí, activar'}">
@@ -385,8 +406,8 @@
                         aria-label="${isActive ? 'Desactivar' : 'Activar'} ${escapeAttr(label)}">
                         <i class="bi ${isActive ? 'bi-toggle-on' : 'bi-toggle-off'}"></i>
                     </button>
-                </form>
-                ${cfg.deleteRoute ? `
+                </form>` : ''}
+                ${canDelete ? `
                 <form action="${escapeAttr(cfg.deleteRoute(record.id))}" method="POST" class="d-inline"
                     data-confirm data-confirm-title="${escapeAttr(cfg.deleteTitle || '¿Eliminar este registro?')}"
                     data-confirm-text="${escapeAttr(cfg.deleteText || 'Se eliminará de forma permanente y no se podrá recuperar. Si solo quieres ocultarlo, usa desactivar.')}"
@@ -408,7 +429,81 @@
         return `<span class="crud-status crud-status-${active ? 'active' : 'inactive'}">${text}</span>`;
     }
 
-    window.AdminCrud = { initListing, actionsCell, statusBadge, refreshTable(selector) {
+    // ---------------------------------------------------------------------
+    // Ampliar las imágenes (miniaturas) de los listados
+    // ---------------------------------------------------------------------
+
+    function zoomImage(src, title, gallery) {
+        if (!src) return;
+        if (!window.Swal) {
+            window.open(src, '_blank', 'noopener');
+            return;
+        }
+
+        const urls = Array.isArray(gallery) && gallery.length > 1 ? gallery : [];
+        const wrap = document.createElement('div');
+
+        const main = document.createElement('img');
+        main.src = src;
+        main.alt = title || '';
+        main.style.cssText = 'display:block;margin:0 auto;max-width:100%;max-height:68vh;object-fit:contain;border-radius:8px;';
+        wrap.appendChild(main);
+
+        if (urls.length) {
+            let current = src;
+            const strip = document.createElement('div');
+            strip.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px;';
+
+            const mark = () => strip.querySelectorAll('img').forEach((thumb) => {
+                thumb.style.outline = thumb.dataset.url === current ? '3px solid #012549' : '3px solid transparent';
+            });
+
+            urls.forEach((url) => {
+                const thumb = document.createElement('img');
+                thumb.src = url;
+                thumb.alt = '';
+                thumb.dataset.url = url;
+                thumb.style.cssText = 'width:64px;height:64px;object-fit:cover;border-radius:6px;cursor:pointer;outline-offset:1px;';
+                thumb.addEventListener('click', () => {
+                    current = url;
+                    main.src = url;
+                    mark();
+                });
+                strip.appendChild(thumb);
+            });
+
+            wrap.appendChild(strip);
+            mark();
+        }
+
+        window.Swal.fire({
+            titleText: title || '', // titleText (no title) para que un nombre con "<" no se interprete como HTML
+            html: wrap,
+            showConfirmButton: false,
+            showCloseButton: true,
+            width: '760px',
+        });
+    }
+
+    document.addEventListener('click', (event) => {
+        const img = event.target.closest('img.crud-logo-thumb');
+        if (!img) return;
+
+        let gallery = [];
+        try {
+            gallery = JSON.parse(img.dataset.zoomGallery || '[]');
+        } catch (e) {
+            gallery = [];
+        }
+
+        zoomImage(img.currentSrc || img.src, img.dataset.zoomTitle || img.alt, gallery);
+    });
+
+    const zoomStyle = document.createElement('style');
+    zoomStyle.textContent = 'img.crud-logo-thumb{cursor:zoom-in}';
+    document.head.appendChild(zoomStyle);
+
+    window.AdminCrud = { initListing, actionsCell, statusBadge, zoomImage, escapeAttr, refreshTable(selector) {
         if (window.jQuery) window.jQuery(selector).DataTable().ajax.reload(null, false);
     } };
 })();

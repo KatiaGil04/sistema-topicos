@@ -58,10 +58,7 @@
         <div class="col-6 mb-3">
             <label for="veh-brand" class="form-label">Marca <span class="text-danger">*</span></label>
             <select id="veh-brand" name="brand_id" required class="form-select">
-                <option value="" disabled selected>Seleccione una marca</option>
-                @foreach ($brands as $brand)
-                    <option value="{{ $brand->id }}">{{ $brand->name }}</option>
-                @endforeach
+                <option value="" disabled selected>Cargando marcas...</option>
             </select>
         </div>
     </div>
@@ -133,43 +130,105 @@
         const brandSelect = document.getElementById('veh-brand');
         const modelSelect = document.getElementById('veh-model');
 
-        function fillModels(brandId, selectedModelId) {
-            const models = (window.VEHICLE_MODELS_BY_BRAND && window.VEHICLE_MODELS_BY_BRAND[brandId]) || [];
+        const BRANDS_URL = @json(route('admin.vehicles.options.brands'));
+        const MODELS_URL = @json(url('admin/vehicles/options/brands')); // + /{brand}/models
 
-            modelSelect.innerHTML = '';
-            modelSelect.disabled = !brandId || models.length === 0;
+        let brandTicket = 0;
+        let modelTicket = 0;
 
-            if (!brandId) {
-                modelSelect.append(new Option('Primero selecciona una marca', ''));
-                return;
-            }
-            if (models.length === 0) {
-                modelSelect.append(new Option('Esta marca no tiene modelos activos', ''));
-                return;
-            }
-
-            modelSelect.append(new Option('Seleccione un modelo', '', !selectedModelId, !selectedModelId));
-            modelSelect.firstChild.disabled = true;
-            models.forEach((m) => {
-                const selected = String(m.id) === String(selectedModelId);
-                modelSelect.append(new Option(m.name, m.id, selected, selected));
+        async function fetchOptions(url, include) {
+            const full = include ? `${url}?include=${encodeURIComponent(include)}` : url;
+            const response = await fetch(full, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                credentials: 'same-origin',
             });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const json = await response.json();
+            return json.data || [];
         }
 
-        brandSelect.addEventListener('change', () => fillModels(brandSelect.value, null));
+        function resetModels(message) {
+            modelSelect.innerHTML = '';
+            modelSelect.append(new Option(message, ''));
+            modelSelect.disabled = true;
+        }
 
-        // 'shown.bs.modal' se dispara DESPUÉS de que crud.js ya rellenó brand_id/model_id
-        // (en 'show.bs.modal'), así que acá reconstruimos el select de modelo con el valor correcto.
-        modal.addEventListener('shown.bs.modal', (event) => {
+        async function loadModels(brandId, selectedModelId, locked) {
+            const ticket = ++modelTicket;
+            if (!brandId) {
+                resetModels('Primero selecciona una marca');
+                return;
+            }
+            resetModels('Cargando modelos...');
+            try {
+                const models = await fetchOptions(`${MODELS_URL}/${brandId}/models`, selectedModelId);
+                if (ticket !== modelTicket) return; // llegó una respuesta más nueva
+                if (models.length === 0) {
+                    resetModels('Esta marca no tiene modelos activos');
+                    return;
+                }
+                modelSelect.innerHTML = '';
+                const placeholder = new Option('Seleccione un modelo', '', !selectedModelId, !selectedModelId);
+                placeholder.disabled = true;
+                modelSelect.append(placeholder);
+                models.forEach((m) => {
+                    const selected = String(m.id) === String(selectedModelId);
+                    modelSelect.append(new Option(m.name, m.id, selected, selected));
+                });
+                modelSelect.disabled = !!locked;
+            } catch (e) {
+                if (ticket === modelTicket) resetModels('No se pudieron cargar los modelos');
+            }
+        }
+
+        async function loadBrands(selectedBrandId, selectedModelId, locked) {
+            const ticket = ++brandTicket;
+            brandSelect.innerHTML = '';
+            brandSelect.append(new Option('Cargando marcas...', '', true, true));
+            brandSelect.firstChild.disabled = true;
+            resetModels('Primero selecciona una marca');
+            try {
+                const brands = await fetchOptions(BRANDS_URL, selectedBrandId);
+                if (ticket !== brandTicket) return;
+                brandSelect.innerHTML = '';
+                const placeholder = new Option(
+                    brands.length ? 'Seleccione una marca' : 'No hay marcas con modelos',
+                    '', !selectedBrandId, !selectedBrandId
+                );
+                placeholder.disabled = true;
+                brandSelect.append(placeholder);
+                brands.forEach((b) => {
+                    const selected = String(b.id) === String(selectedBrandId);
+                    brandSelect.append(new Option(b.name, b.id, selected, selected));
+                });
+                if (selectedBrandId) await loadModels(selectedBrandId, selectedModelId, locked);
+            } catch (e) {
+                if (ticket === brandTicket) {
+                    brandSelect.innerHTML = '';
+                    brandSelect.append(new Option('No se pudieron cargar las marcas', ''));
+                }
+            }
+        }
+
+        brandSelect.addEventListener('change', () => loadModels(brandSelect.value, null, false));
+
+        // Las marcas se piden al servidor cada vez que se abre el modal (no vienen en el index).
+        modal.addEventListener('show.bs.modal', (event) => {
+            const trigger = event.relatedTarget;
             let record = {};
             try {
-                record = JSON.parse((event.relatedTarget && event.relatedTarget.dataset.record) || '{}');
+                record = JSON.parse((trigger && trigger.dataset.record) || '{}');
             } catch (e) {
                 record = {};
             }
+            const locked = !!trigger && trigger.dataset.crudMode === 'view';
 
-            fillModels(brandSelect.value || '', record.model_id || null);
-            if (brandSelect.disabled) modelSelect.disabled = true;
+            // setTimeout 0: deja que crud.js termine de resetear/rellenar el formulario primero.
+            setTimeout(() => {
+                loadBrands(record.brand_id || null, record.model_id || null, locked).then(() => {
+                    brandSelect.disabled = locked;
+                });
+            }, 0);
         });
     })();
 </script>

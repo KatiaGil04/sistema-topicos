@@ -26,7 +26,7 @@
                         <span>Marca</span>
                         <select id="vm-filter-brand" class="form-select">
                             <option value="">Todas las marcas</option>
-                            @foreach ($brands as $brand)
+                            @foreach ($filterBrands as $brand)
                                 <option value="{{ $brand->name }}">{{ $brand->name }}</option>
                             @endforeach
                         </select>
@@ -92,8 +92,8 @@
                     { data: 'code', render: window.jQuery.fn.dataTable.render.text() },
                     { data: 'brand_name', render: window.jQuery.fn.dataTable.render.text() },
                     { data: 'description', render: (v) => v ? window.jQuery.fn.dataTable.render.text().display(v) : '—' },
-                    { data: 'created_at_sort', render: (v, type, row) => type === 'display' ? row.created_at : v },
-                    { data: 'updated_at_sort', render: (v, type, row) => type === 'display' ? row.updated_at : v },
+                    { data: 'created_at_sort', render: (v, type, row) => type === 'display' ? row.created_at_full : v },
+                    { data: 'updated_at_sort', render: (v, type, row) => type === 'display' ? row.updated_at_full : v },
                     {
                         data: 'status', orderable: false,
                         render: (v, type, row) => type === 'display'

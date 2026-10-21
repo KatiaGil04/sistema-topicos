@@ -80,13 +80,14 @@
                     {
                         data: 'logo_url', orderable: false, searchable: false,
                         render: (v, type, row) => v
-                            ? `<img src="${v}" alt="${row.name}" class="crud-logo-thumb">`
+                            ? `<img src="${AdminCrud.escapeAttr(v)}" alt="${AdminCrud.escapeAttr(row.name)}" class="crud-logo-thumb"
+                                data-zoom-title="${AdminCrud.escapeAttr(row.name)}" title="Clic para ampliar">`
                             : `<span class="crud-logo-placeholder"><i class="bi bi-image"></i></span>`,
                     },
                     { data: 'name', render: window.jQuery.fn.dataTable.render.text() },
                     { data: 'description', render: (v) => v ? window.jQuery.fn.dataTable.render.text().display(v) : '—' },
-                    { data: 'created_at_sort', render: (v, type, row) => type === 'display' ? row.created_at : v },
-                    { data: 'updated_at_sort', render: (v, type, row) => type === 'display' ? row.updated_at : v },
+                    { data: 'created_at_sort', render: (v, type, row) => type === 'display' ? row.created_at_full : v },
+                    { data: 'updated_at_sort', render: (v, type, row) => type === 'display' ? row.updated_at_full : v },
                     {
                         data: 'status', orderable: false,
                         render: (v, type, row) => type === 'display'

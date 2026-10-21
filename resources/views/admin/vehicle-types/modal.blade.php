@@ -43,8 +43,8 @@
 
     <x-slot:details>
         <dt class="col-sm-4">Creación</dt>
-        <dd class="col-sm-8" data-detail="created_at"></dd>
+        <dd class="col-sm-8" data-detail="created_at_full"></dd>
         <dt class="col-sm-4">Actualización</dt>
-        <dd class="col-sm-8" data-detail="updated_at"></dd>
+        <dd class="col-sm-8" data-detail="updated_at_full"></dd>
     </x-slot:details>
 </x-admin.crud-modal>

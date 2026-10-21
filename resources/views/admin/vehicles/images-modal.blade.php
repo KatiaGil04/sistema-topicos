@@ -23,7 +23,7 @@
                         multiple class="crud-file-hidden">
                     <i class="bi bi-cloud-arrow-up"></i>
                     <p class="mb-1"><strong>Arrastra y suelta imágenes aquí</strong></p>
-                    <p class="crud-modal-description mb-0">o haz clic para seleccionar archivos. JPG, PNG, GIF o WEBP, máx. 2 MB cada una.</p>
+                    <p class="crud-modal-description mb-0">o haz clic para seleccionar archivos, o pega una imagen con Ctrl + V. JPG, PNG, GIF o WEBP, máx. 2 MB cada una.</p>
                 </div>
 
                 <p id="vehicle-images-limit-msg" class="crud-modal-description mt-2 mb-0" hidden></p>
@@ -119,6 +119,20 @@
             uploadFiles(e.dataTransfer?.files);
         });
         input.addEventListener('change', () => { uploadFiles(input.files); input.value = ''; });
+
+        // Pegar imágenes desde el portapapeles (Ctrl + V) mientras el modal está abierto.
+        document.addEventListener('paste', (event) => {
+            if (!modal.classList.contains('show')) return;
+
+            const files = Array.from(event.clipboardData?.items || [])
+                .filter((i) => i.kind === 'file' && i.type.startsWith('image/'))
+                .map((i) => i.getAsFile())
+                .filter(Boolean);
+            if (!files.length) return;
+
+            event.preventDefault();
+            uploadFiles(files);
+        });
 
         async function uploadFiles(fileList) {
             const files = Array.from(fileList || []);
