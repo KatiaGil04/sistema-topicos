@@ -16,11 +16,14 @@ class ZoneFactory extends Factory
      */
     public function definition(): array
     {
+        // Cuadrado de ~110 m de lado en José Leonardo Ortiz, desplazado en cada zona
+        // para que las zonas de prueba no se superpongan entre sí.
+        $lng = -79.8420 + fake()->unique()->numberBetween(0, 999) * 0.002;
+
         return [
             'sector_id' => Sector::factory(),
             'name' => 'Zona '.fake()->unique()->word(),
-            // Cuadrado de ~110 m de lado en José Leonardo Ortiz.
-            'coordinates' => [[-6.7620, -79.8420], [-6.7620, -79.8410], [-6.7630, -79.8410], [-6.7630, -79.8420]],
+            'coordinates' => [[-6.7620, $lng], [-6.7620, $lng + 0.001], [-6.7630, $lng + 0.001], [-6.7630, $lng]],
             'description' => fake()->sentence(),
             'status' => Zone::STATUS_ACTIVE,
         ];
