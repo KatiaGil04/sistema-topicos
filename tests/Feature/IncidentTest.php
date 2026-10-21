@@ -159,4 +159,19 @@ class IncidentTest extends TestCase
         $response->assertStatus(200);
         $this->assertStringContainsString('text/csv', $response->headers->get('content-type'));
     }
+
+    public function test_incident_detail_page_shows_its_traceability(): void
+    {
+        $incident = Incident::factory()->create(['status' => 'abierta']);
+
+        $this->patch(route('admin.incidents.update-status', $incident), [
+            'status' => 'en_atencion',
+            'comment' => 'Cuadrilla enviada al lugar',
+        ]);
+
+        $this->get(route('admin.incidents.show', $incident))
+            ->assertOk()
+            ->assertSee($incident->code)
+            ->assertSee('Cuadrilla enviada al lugar');
+    }
 }

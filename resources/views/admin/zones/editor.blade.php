@@ -23,9 +23,6 @@
 
 @section('title', $title . ' | Proyecto RSU')
 
-{{-- DataTables se carga en todo el panel y necesita jQuery; sin esto la consola muestra errores. --}}
-@section('plugins.Jquery', true)
-
 @section('css')
     @parent
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>

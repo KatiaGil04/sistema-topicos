@@ -977,7 +977,9 @@ return [
 
     'plugins' => [
         'Jquery' => [
-            'active' => false,
+            // Activo en todo el panel: DataTables (abajo) también lo está y depende de jQuery.
+            // Con false, las páginas que no declaran plugins.Jquery mostraban "jQuery is not defined".
+            'active' => true,
             'files' => [
                 [
                     'type' => 'js',

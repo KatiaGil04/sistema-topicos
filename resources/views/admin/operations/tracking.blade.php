@@ -186,6 +186,9 @@
                     if (data.success) {
                         display.textContent = data.compacted_count;
                         if (finishDisplay) finishDisplay.textContent = data.compacted_count;
+                    } else if (window.Swal) {
+                        // Ej. el recorrido ya fue finalizado desde otra pantalla.
+                        Swal.fire({ title: 'Ocurrió un error', text: data.message || 'No se pudo actualizar.', icon: 'error' });
                     }
                 })
                 .catch(err => console.error('Error al actualizar compactadas:', err));
@@ -221,7 +224,11 @@
                         })
                         .then(res => res.json())
                         .then(d => {
-                            if (gpsMsg) gpsMsg.textContent = `Última señal enviada a las ${d.time}`;
+                            if (gpsMsg) {
+                                gpsMsg.textContent = d.success
+                                    ? `Última señal enviada a las ${d.time}`
+                                    : (d.message || 'No se pudo registrar la señal GPS.');
+                            }
                         })
                         .catch(() => {
                             if (gpsMsg) gpsMsg.textContent = 'Reintentando señal satelital...';

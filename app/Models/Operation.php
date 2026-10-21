@@ -12,6 +12,14 @@ class Operation extends Model
     /** @use HasFactory<OperationFactory> */
     use HasFactory;
 
+    public const STATUS_SCHEDULED = 'PROGRAMADA';
+
+    public const STATUS_IN_PROGRESS = 'EN_RECORRIDO';
+
+    public const STATUS_FINISHED = 'FINALIZADA';
+
+    public const STATUS_CANCELLED = 'CANCELADA';
+
     /**
      * @var list<string>
      */
@@ -102,7 +110,7 @@ class Operation extends Model
     {
         $reasons = [];
 
-        if ($this->status !== 'PROGRAMADA') {
+        if ($this->status !== self::STATUS_SCHEDULED) {
             $reasons[] = "La operación ya fue iniciada, finalizada o cancelada (Estado actual: {$this->status}).";
         }
 
@@ -134,12 +142,28 @@ class Operation extends Model
     }
 
     /**
+     * Solo un recorrido en curso recibe GPS, cambios de compactadas y puede finalizarse.
+     */
+    public function isInProgress(): bool
+    {
+        return $this->status === self::STATUS_IN_PROGRESS;
+    }
+
+    /**
+     * Las sustituciones se registran antes o durante el recorrido, nunca después de cerrarlo.
+     */
+    public function acceptsSubstitutions(): bool
+    {
+        return in_array($this->status, [self::STATUS_SCHEDULED, self::STATUS_IN_PROGRESS], true);
+    }
+
+    /**
      * Inicia el recorrido.
      */
     public function start(): void
     {
         $this->update([
-            'status' => 'EN_RECORRIDO',
+            'status' => self::STATUS_IN_PROGRESS,
             'real_start_time' => now(),
         ]);
     }
@@ -150,7 +174,7 @@ class Operation extends Model
     public function finish(): void
     {
         $this->update([
-            'status' => 'FINALIZADA',
+            'status' => self::STATUS_FINISHED,
             'real_end_time' => now(),
         ]);
     }
