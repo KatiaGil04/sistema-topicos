@@ -41,18 +41,21 @@ class ZoneRequest extends FormRequest
             : Rule::exists('sectors', 'id')->where('status', Sector::STATUS_ACTIVE);
 
         $nameRules = ['required', 'string', 'max:100'];
+        // bail: si el polígono no es válido no tiene sentido compararlo con las demás zonas.
+        $coordinatesRules = ['bail', 'required', 'array', 'min:3', 'max:500', $this->validPoints(...)];
 
-        // Nombre único solo entre las zonas activas: una inactiva puede repetirse.
+        // Nombre único y perímetro sin superponerse solo entre las zonas activas: una inactiva no bloquea.
         if ((int) $this->input('status', Zone::STATUS_ACTIVE) === Zone::STATUS_ACTIVE) {
             $nameRules[] = Rule::unique('zones', 'name')
                 ->where('status', Zone::STATUS_ACTIVE)
                 ->ignore($zone?->id);
+            $coordinatesRules[] = $this->doesNotOverlap(...);
         }
 
         return [
             'sector_id' => $sectorRules,
             'name' => $nameRules,
-            'coordinates' => ['required', 'array', 'min:3', 'max:500', $this->validPoints(...)],
+            'coordinates' => $coordinatesRules,
             'description' => ['nullable', 'string', 'max:500'],
             // Al registrar no se muestra el estado: la zona nace activa.
             'status' => [$zone ? 'required' : 'sometimes', Rule::in([Zone::STATUS_ACTIVE, Zone::STATUS_INACTIVE])],
@@ -95,6 +98,18 @@ class ZoneRequest extends FormRequest
 
                 return;
             }
+        }
+    }
+
+    /**
+     * Dos zonas activas no pueden compartir superficie (sí pueden compartir un borde).
+     */
+    private function doesNotOverlap(string $attribute, mixed $points, Closure $fail): void
+    {
+        $overlapping = Zone::firstOverlapping($points, $this->route('zone')?->id);
+
+        if ($overlapping) {
+            $fail("El límite se superpone con la zona «{$overlapping->name}». Ajústalo para que solo compartan el borde.");
         }
     }
 }

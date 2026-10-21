@@ -135,6 +135,13 @@
                             aria-label="Buscar ubicación en el mapa">
                     </div>
 
+                    @if ($otherZones->isNotEmpty())
+                        <ul class="crud-zone-legend js-map-overlay" aria-label="Leyenda del mapa">
+                            <li><span class="crud-zone-legend__swatch"></span> Esta zona</li>
+                            <li><span class="crud-zone-legend__swatch crud-zone-legend__swatch--other"></span> Otras zonas activas</li>
+                        </ul>
+                    @endif
+
                     @unless ($isView)
                         <div class="crud-zone-tools js-map-overlay" role="toolbar" aria-label="Herramientas del límite">
                             <button type="button" id="zone-tool-draw" class="crud-zone-tool" title="Dibujar límite"
@@ -185,6 +192,7 @@
             const sectors = @json($sectors);
             const selectedSectorId = @json($zone->sector_id);
             const initialPoints = @json($zone->coordinates ?? []);
+            const otherZones = @json($otherZones);
             const DEFAULT_CENTER = [-6.7622, -79.8415]; // José Leonardo Ortiz, el mismo centro que Monitoreo
 
             const form = document.getElementById('zone-form');
@@ -249,7 +257,8 @@
             ['pointerdown', 'wheel'].forEach((type) => mapElement.addEventListener(type, () => (userMovedMap = true)));
             new ResizeObserver(() => {
                 map.invalidateSize();
-                if (polygon && !userMovedMap) map.fitBounds(polygon.getBounds(), { padding: [40, 40] });
+                const bounds = polygon ? polygon.getBounds() : referenceBounds;
+                if (bounds && !userMovedMap) map.fitBounds(bounds, { padding: [40, 40] });
             }).observe(mapElement);
 
             // Los controles flotantes no deben dibujar vértices ni hacer zoom al usarlos.
@@ -263,9 +272,107 @@
 
             let polygon = null;
             let isDirty = false;
+            let overlappingNames = [];
 
             const round = (n) => Math.round(n * 1e7) / 1e7;
             const pointsOf = (layer) => layer.getLatLngs()[0].map((p) => [round(p.lat), round(p.lng)]);
+
+            // ---------------------------------------------------------------
+            // Otras zonas activas: referencia para dibujar y para evitar superposiciones
+            // ---------------------------------------------------------------
+
+            const referenceStyle = { color: '#c0392b', weight: 1.5, fillColor: '#c0392b', fillOpacity: 0.12 };
+            const overlapStyle = { color: '#c0392b', weight: 3, fillColor: '#c0392b', fillOpacity: 0.45 };
+
+            // Se pueden usar con el imán del mapa (para que el nuevo límite comparta su borde), pero no se editan.
+            const references = otherZones
+                .filter((z) => Array.isArray(z.coordinates) && z.coordinates.length >= 3)
+                .map((z) => ({
+                    ...z,
+                    layer: L.polygon(z.coordinates, referenceStyle)
+                        .bindTooltip(z.name, { sticky: true, direction: 'top' })
+                        .addTo(map),
+                }));
+            const referenceBounds = references.length
+                ? L.featureGroup(references.map((r) => r.layer)).getBounds()
+                : null;
+
+            // Misma lógica que Zone::polygonsOverlap() en el servidor: compartir borde o vértice no cuenta.
+            const OVERLAP_TOLERANCE = 1e-7; // grados (~1 cm)
+            const INWARD_PROBE = 1e-6; // grados (~11 cm)
+
+            const toPlane = (points) => points.map(([lat, lng]) => [Number(lng), Number(lat)]);
+            const edgesOf = (poly) => poly.map((p, i) => [p, poly[(i + 1) % poly.length]]);
+            const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+            const signedArea = (poly) => edgesOf(poly).reduce((sum, [s, e]) => sum + s[0] * e[1] - e[0] * s[1], 0) / 2;
+
+            function distanceToSegment(p, s, e) {
+                const dx = e[0] - s[0];
+                const dy = e[1] - s[1];
+                const lengthSquared = dx * dx + dy * dy;
+                const t = lengthSquared === 0
+                    ? 0
+                    : Math.max(0, Math.min(1, ((p[0] - s[0]) * dx + (p[1] - s[1]) * dy) / lengthSquared));
+                return Math.hypot(p[0] - (s[0] + t * dx), p[1] - (s[1] + t * dy));
+            }
+
+            function segmentsCross(p1, p2, q1, q2) {
+                const opposite = (u, v) => (u > 0 && v < 0) || (u < 0 && v > 0);
+                if (!opposite(cross(q1, q2, p1), cross(q1, q2, p2)) || !opposite(cross(p1, p2, q1), cross(p1, p2, q2))) {
+                    return false;
+                }
+                return ![[p1, q1, q2], [p2, q1, q2], [q1, p1, p2], [q2, p1, p2]]
+                    .some(([p, s, e]) => distanceToSegment(p, s, e) <= OVERLAP_TOLERANCE);
+            }
+
+            function strictlyInside(p, poly) {
+                let inside = false;
+                for (const [s, e] of edgesOf(poly)) {
+                    if (distanceToSegment(p, s, e) <= OVERLAP_TOLERANCE) return false;
+                    if ((s[1] > p[1]) !== (e[1] > p[1]) && p[0] < (e[0] - s[0]) * (p[1] - s[1]) / (e[1] - s[1]) + s[0]) {
+                        inside = !inside;
+                    }
+                }
+                return inside;
+            }
+
+            function hasPointInside(poly, other) {
+                const side = signedArea(poly) > 0 ? 1 : -1;
+                return edgesOf(poly).some(([s, e]) => {
+                    const dx = e[0] - s[0];
+                    const dy = e[1] - s[1];
+                    const length = Math.hypot(dx, dy);
+                    if (length === 0) return false;
+                    const inward = [
+                        (s[0] + e[0]) / 2 - dy / length * INWARD_PROBE * side,
+                        (s[1] + e[1]) / 2 + dx / length * INWARD_PROBE * side,
+                    ];
+                    return strictlyInside(s, other) || strictlyInside(inward, other);
+                });
+            }
+
+            function polygonsOverlap(first, second) {
+                const a = toPlane(first);
+                const b = toPlane(second);
+                if (a.length < 3 || b.length < 3) return false;
+                for (const [p1, p2] of edgesOf(a)) {
+                    for (const [q1, q2] of edgesOf(b)) {
+                        if (segmentsCross(p1, p2, q1, q2)) return true;
+                    }
+                }
+                return hasPointInside(a, b) || hasPointInside(b, a);
+            }
+
+            // Resalta las zonas con las que choca el límite y devuelve sus nombres.
+            function checkOverlaps(points) {
+                const names = [];
+                references.forEach((r) => {
+                    const overlaps = points.length >= 3 && polygonsOverlap(points, r.coordinates);
+                    r.layer.setStyle(overlaps ? overlapStyle : referenceStyle);
+                    if (overlaps) names.push(r.name);
+                });
+                return names;
+            }
 
             // Misma fórmula que Zone::geodesicArea() en el servidor.
             function geodesicArea(points) {
@@ -298,6 +405,8 @@
 
                 if (isDrawing) {
                     setHint('Haz clic en el mapa para marcar cada vértice. Cierra el límite haciendo clic en el primer punto.');
+                } else if (overlappingNames.length) {
+                    setHint('El límite se cruza con otra zona (en rojo intenso). Arrastra los vértices hasta su borde.');
                 } else if (isEditing) {
                     setHint('Arrastra los vértices para ajustar el límite. Clic derecho sobre un vértice para quitarlo.');
                 } else if (!polygon) {
@@ -308,14 +417,22 @@
             }
 
             // Pasa el polígono al formulario: input oculto, área y número de vértices.
+            // También avisa al momento si se superpone con otra zona (el servidor lo vuelve a validar al guardar).
             function sync() {
                 const points = polygon ? pointsOf(polygon) : [];
                 coordinatesInput.value = points.length ? JSON.stringify(points) : '';
-                coordinatesInput.classList.remove('is-invalid');
                 areaInput.value = points.length >= 3
                     ? geodesicArea(points).toLocaleString('es-PE', { maximumFractionDigits: 2 })
                     : '';
                 verticesInput.value = points.length ? `${points.length} vértices` : 'Sin dibujar';
+
+                overlappingNames = checkOverlaps(points);
+                const feedback = coordinatesInput.nextElementSibling;
+                coordinatesInput.classList.toggle('is-invalid', overlappingNames.length > 0);
+                feedback.textContent = overlappingNames.length
+                    ? `Se superpone con: ${overlappingNames.join(', ')}. Ajusta el límite para que solo compartan el borde.`
+                    : '';
+
                 refreshTools();
             }
 
@@ -339,6 +456,8 @@
                 map.fitBounds(polygon.getBounds(), { padding: [40, 40] });
                 if (!IS_VIEW) startEditing();
             } else {
+                // Zona nueva: se encuadran las zonas existentes para dibujar junto a ellas.
+                if (referenceBounds) map.fitBounds(referenceBounds, { padding: [40, 40] });
                 sync();
             }
 

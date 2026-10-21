@@ -88,6 +88,19 @@ class ZoneController extends Controller
                 );
             }
 
+            // Mientras estuvo inactiva pudo registrarse otra zona encima de su perímetro.
+            $overlapping = Zone::firstOverlapping($zone->coordinates ?? [], $zone->id);
+
+            if ($overlapping) {
+                return $this->respond(
+                    $request,
+                    "No se puede activar: su límite se superpone con la zona activa «{$overlapping->name}».",
+                    null,
+                    success: false,
+                    status: 422,
+                );
+            }
+
             $zone->update(['status' => Zone::STATUS_ACTIVE]);
             $message = 'Zona activada.';
         }
@@ -121,11 +134,23 @@ class ZoneController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'district_id']);
 
+        // Perímetros de las demás zonas activas: se dibujan como referencia y para avisar de superposiciones.
+        $otherZones = Zone::active()
+            ->when($zone->exists, fn ($query) => $query->whereKeyNot($zone->id))
+            ->orderBy('name')
+            ->get(['id', 'name', 'coordinates'])
+            ->map(fn (Zone $other) => [
+                'id' => $other->id,
+                'name' => $other->name,
+                'coordinates' => $other->coordinates,
+            ]);
+
         return view('admin.zones.editor', [
             'zone' => $zone,
             'mode' => $mode,
             'districts' => District::orderBy('name')->get(['id', 'name', 'province', 'department']),
             'sectors' => $sectors,
+            'otherZones' => $otherZones,
         ]);
     }
 
