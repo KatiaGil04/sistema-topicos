@@ -1,0 +1,66 @@
+[1mdiff --git a/routes/web.php b/routes/web.php[m
+[1mindex 458ad18..efa873b 100644[m
+[1m--- a/routes/web.php[m
+[1m+++ b/routes/web.php[m
+[36m@@ -16,6 +16,7 @@[m
+ use App\Http\Controllers\Admin\VehicleController;[m
+ use App\Http\Controllers\Admin\VehicleImageController;[m
+ use App\Http\Controllers\Admin\VehicleTypeController;[m
+[32m+[m[32muse App\Http\Controllers\Admin\ZoneController;[m
+ use Illuminate\Support\Facades\Route;[m
+ [m
+ Route::get('/', function () {[m
+[36m@@ -104,5 +105,53 @@[m
+         // Asistencias del personal[m
+         Route::resource('attendances', AttendanceController::class)[m
+             ->only(['index', 'store', 'destroy']);[m
+[32m+[m
+[32m+[m[32m        // Vacaciones del personal[m
+[32m+[m[32m        Route::resource('vacations', VacationController::class)[m
+[32m+[m[32m            ->only(['index', 'store', 'update', 'destroy']);[m
+[32m+[m
+[32m+[m[32m        Route::patch('vacations/{vacation}/approve', [VacationController::class, 'approve'])[m
+[32m+[m[32m            ->name('vacations.approve');[m
+[32m+[m[32m        Route::patch('vacations/{vacation}/reject', [VacationController::class, 'reject'])[m
+[32m+[m[32m            ->name('vacations.reject');[m
+[32m+[m[32m        // Turnos[m
+[32m+[m[32m        Route::resource('shifts', ShiftController::class)[m
+[32m+[m[32m            ->only(['index', 'store', 'update', 'destroy']);[m
+[32m+[m
+[32m+[m[32m        Route::patch('shifts/{shift}/status', [ShiftController::class, 'toggleStatus'])[m
+[32m+[m[32m            ->name('shifts.toggle-status');[m
+[32m+[m
+[32m+[m[32m        // Zonas: crear, editar y ver son páginas (no modal) porque necesitan el mapa a pantalla completa.[m
+[32m+[m[32m        Route::resource('zones', ZoneController::class);[m
+[32m+[m[32m        Route::patch('zones/{zone}/status', [ZoneController::class, 'toggleStatus'])[m
+[32m+[m[32m            ->name('zones.toggle-status');[m
+[32m+[m
+[32m+[m[32m        // Incidencias (restauradas de la rama hugo, commit a94fbde: se habían perdido en un merge).[m
+[32m+[m[32m        Route::patch('incident-types/{incident_type}/toggle-status', [IncidentTypeController::class, 'toggleStatus'])[m
+[32m+[m[32m            ->name('incident-types.toggle-status');[m
+[32m+[m[32m        Route::resource('incident-types', IncidentTypeController::class)[m
+[32m+[m[32m            ->only(['index', 'store', 'update', 'destroy']);[m
+[32m+[m
+[32m+[m[32m        // export va antes del resource para que no la capture incidents/{incident}.[m
+[32m+[m[32m        Route::get('incidents/export', [IncidentController::class, 'export'])[m
+[32m+[m[32m            ->name('incidents.export');[m
+[32m+[m[32m        Route::patch('incidents/{incident}/status', [IncidentController::class, 'updateStatus'])[m
+[32m+[m[32m            ->name('incidents.update-status');[m
+[32m+[m[32m        Route::resource('incidents', IncidentController::class)[m
+[32m+[m[32m            ->only(['index', 'create', 'store', 'show']);[m
+[32m+[m
+[32m+[m[32m        // Operación del día y recorridos (rama hugo). Las rutas fijas van antes de {operation}.[m
+[32m+[m[32m        Route::prefix('operations')->name('operations.')->group(function () {[m
+[32m+[m[32m            Route::get('/', [OperationController::class, 'index'])->name('index');[m
+[32m+[m[32m            Route::get('/monitoring', [OperationController::class, 'monitoring'])->name('monitoring');[m
+[32m+[m[32m            Route::get('/gps-polling', [OperationController::class, 'gpsPolling'])->name('gps-polling');[m
+[32m+[m[32m            Route::post('/{operation}/start', [OperationController::class, 'start'])->name('start');[m
+[32m+[m[32m            Route::get('/{operation}/tracking', [OperationController::class, 'tracking'])->name('tracking');[m
+[32m+[m[32m            Route::post('/{operation}/compacted', [OperationController::class, 'updateCompacted'])->name('compacted');[m
+[32m+[m[32m            Route::post('/{operation}/gps', [OperationController::class, 'sendGps'])->name('gps');[m
+[32m+[m[32m            Route::post('/{operation}/finish', [OperationController::class, 'finish'])->name('finish');[m
+[32m+[m[32m            Route::post('/{operation}/substitute', [OperationController::class, 'substitute'])->name('substitute');[m
+[32m+[m[32m            Route::get('/{operation}', [OperationController::class, 'show'])->name('show');[m
+[32m+[m[32m        });[m
+     });[m
+ });[m
