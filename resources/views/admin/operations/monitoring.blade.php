@@ -8,23 +8,24 @@
     <style>
         .monitoring-layout {
             display: flex;
-            height: calc(100vh - 140px);
-            margin: 0 1.5rem 1rem;
-            background: #fff;
-            border: 1px solid #e1e5e9;
+            height: calc(100vh - 160px);
+            margin: 0 2.5rem 1.5rem;
+            background: var(--crud-surface);
+            border: 1px solid var(--crud-border);
             border-radius: 0.75rem;
             overflow: hidden;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+            box-shadow: var(--crud-shadow);
         }
 
         .monitoring-sidebar {
             width: 360px;
             min-width: 320px;
-            background: #f8fafc;
-            border-right: 1px solid #e1e5e9;
+            background: var(--crud-surface-muted);
+            border-right: 1px solid var(--crud-border);
             display: flex;
             flex-direction: column;
             overflow-y: auto;
+            color: var(--crud-text);
         }
 
         .monitoring-map-container {
@@ -38,18 +39,19 @@
         }
 
         .op-active-card {
-            background: #fff;
-            border: 1px solid #e2e8f0;
+            background: var(--crud-surface);
+            border: 1px solid var(--crud-border);
             border-radius: 8px;
             padding: 0.85rem;
             margin-bottom: 0.75rem;
             cursor: pointer;
             transition: all 0.2s ease;
+            color: var(--crud-text);
         }
 
         .op-active-card:hover, .op-active-card.selected {
-            border-color: #012549;
-            box-shadow: 0 2px 8px rgba(1,37,73,0.1);
+            border-color: var(--crud-focus);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
             transform: translateX(2px);
         }
 
@@ -73,6 +75,7 @@
             .monitoring-layout {
                 flex-direction: column;
                 height: auto;
+                margin: 0 1rem 1rem;
             }
             .monitoring-sidebar {
                 width: 100%;
@@ -86,34 +89,30 @@
 @stop
 
 @section('crud-content')
-    <div class="px-4 pt-3 pb-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
-        <div>
-            <h4 class="fw-bold mb-1" style="color: #012549;">
-                <i class="bi bi-broadcast text-danger me-2"></i>Monitoreo en Tiempo Real
-            </h4>
-            <p class="text-muted small mb-0">Supervisión satelital en vivo de operaciones y vehículos activos en campo</p>
-        </div>
-        <div class="d-flex gap-2">
-            <span class="badge bg-success-subtle text-success border border-success px-3 py-2 d-flex align-items-center">
-                <span class="live-dot"></span> Polling automático cada 10s
-            </span>
-            <a href="{{ route('admin.operations.index') }}" class="btn btn-sm btn-outline-secondary">
-                <i class="bi bi-arrow-left"></i> Operación del día
-            </a>
-        </div>
-    </div>
+    <x-admin.crud-header
+        title="Monitoreo en tiempo real"
+        description="Supervisión satelital en vivo de operaciones, compactadoras y cuadrillas activas en campo"
+        button-text="Operación del día"
+        button-route="{{ route('admin.operations.index') }}"
+    />
 
     <div class="monitoring-layout">
         {{-- Panel Lateral de Filtros y Operaciones Activas --}}
         <div class="monitoring-sidebar p-3">
             <div class="mb-3">
-                <label class="form-label small fw-bold text-muted text-uppercase mb-1">Buscar vehículo o zona</label>
-                <input type="text" id="map-search" class="form-control form-control-sm" placeholder="Filtrar en mapa...">
+                <label class="form-label small fw-bold text-uppercase mb-1" style="color: var(--crud-text-muted);">Buscar vehículo o zona</label>
+                <input type="text" id="map-search" class="form-control form-control-sm" placeholder="Filtrar en mapa..."
+                    style="background-color: var(--crud-input-bg); border-color: var(--crud-border); color: var(--crud-text);">
             </div>
 
-            <h6 class="fw-bold text-dark mb-2 small text-uppercase">
-                Unidades en Recorrido (<span id="active-count">{{ $activeOperations->count() }}</span>)
-            </h6>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0 small text-uppercase" style="color: var(--crud-text-strong);">
+                    Unidades en Recorrido (<span id="active-count">{{ $activeOperations->count() }}</span>)
+                </h6>
+                <span class="badge bg-success-subtle text-success border border-success d-inline-flex align-items-center" style="font-size: 0.7rem;">
+                    <span class="live-dot"></span> Polling 10s
+                </span>
+            </div>
 
             <div id="operations-list" class="overflow-auto pe-1">
                 @forelse ($activeOperations as $op)
@@ -130,12 +129,12 @@
                         data-compacted="{{ $op->compacted_count }}"
                         data-detail="{{ route('admin.operations.show', $op) }}">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="fw-bold text-primary">{{ $op->code }}</span>
+                            <span class="fw-bold" style="color: var(--crud-focus);">{{ $op->code }}</span>
                             <span class="badge bg-primary-subtle text-primary small">{{ $op->compacted_count }} compactadas</span>
                         </div>
-                        <div class="small fw-semibold text-dark"><i class="bi bi-truck text-muted me-1"></i>{{ $op->vehicle }}</div>
-                        <div class="small text-muted mb-2"><i class="bi bi-geo-alt text-danger me-1"></i>{{ $op->zone }}</div>
-                        <div class="d-flex justify-content-between align-items-center text-muted small pt-1 border-top">
+                        <div class="small fw-semibold" style="color: var(--crud-text-strong);"><i class="bi bi-truck text-muted me-1"></i>{{ $op->vehicle }}</div>
+                        <div class="small mb-2" style="color: var(--crud-text-muted);"><i class="bi bi-geo-alt text-danger me-1"></i>{{ $op->zone }}</div>
+                        <div class="d-flex justify-content-between align-items-center small pt-1" style="border-top: 1px solid var(--crud-border); color: var(--crud-text-muted);">
                             <span><i class="bi bi-clock me-1"></i>Desde: {{ $op->real_start_time?->format('H:i') ?? '--:--' }}</span>
                             <a href="{{ route('admin.operations.show', $op) }}" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size: 0.75rem;">
                                 Detalle <i class="bi bi-chevron-right"></i>

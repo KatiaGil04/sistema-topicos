@@ -40,9 +40,9 @@ class OperationController extends Controller
 
         // Resumen
         $totalToday = $operations->count();
-        $inProgress = $operations->where('status', 'EN_RECORRIDO')->count();
-        $completed = $operations->where('status', 'FINALIZADA')->count();
-        $pending = $operations->where('status', 'PROGRAMADA')->count();
+        $inProgress = $operations->where('status', Operation::STATUS_IN_PROGRESS)->count();
+        $completed = $operations->where('status', Operation::STATUS_FINISHED)->count();
+        $pending = $operations->where('status', Operation::STATUS_SCHEDULED)->count();
 
         return view('admin.operations.index', compact(
             'operations',
@@ -74,8 +74,14 @@ class OperationController extends Controller
     /**
      * Pantalla de Recorrido en Curso (Fila 5 / N° 8 - Móvil).
      */
-    public function tracking(Operation $operation): View
+    public function tracking(Operation $operation): View|RedirectResponse
     {
+        // La pantalla envía GPS cada 15 s: solo tiene sentido con el recorrido en curso.
+        if (! $operation->isInProgress()) {
+            return redirect()->route('admin.operations.show', $operation)
+                ->with('error', "La operación {$operation->code} no tiene un recorrido en curso.");
+        }
+
         $operation->load(['activeCrews', 'substitutions', 'gpsPoints']);
 
         // Buscar incidencias reportadas en esta zona/vehículo
@@ -93,6 +99,10 @@ class OperationController extends Controller
      */
     public function updateCompacted(Request $request, Operation $operation): JsonResponse|RedirectResponse
     {
+        if (! $operation->isInProgress()) {
+            return $this->rejectNotInProgress($request, $operation);
+        }
+
         $delta = (int) $request->input('delta', 1);
         $newCount = max(0, $operation->compacted_count + $delta);
         $operation->update(['compacted_count' => $newCount]);
@@ -112,6 +122,13 @@ class OperationController extends Controller
      */
     public function sendGps(Request $request, Operation $operation): JsonResponse
     {
+        if (! $operation->isInProgress()) {
+            return response()->json([
+                'success' => false,
+                'message' => "La operación {$operation->code} no tiene un recorrido en curso.",
+            ], 422);
+        }
+
         $validated = $request->validate([
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
@@ -138,6 +155,11 @@ class OperationController extends Controller
      */
     public function finish(Request $request, Operation $operation): RedirectResponse
     {
+        if (! $operation->isInProgress()) {
+            return redirect()->route('admin.operations.show', $operation)
+                ->with('error', "Solo se puede finalizar un recorrido en curso (estado actual: {$operation->status}).");
+        }
+
         $operation->finish();
 
         return redirect()->route('admin.operations.show', $operation)
@@ -149,6 +171,10 @@ class OperationController extends Controller
      */
     public function substitute(Request $request, Operation $operation): RedirectResponse
     {
+        if (! $operation->acceptsSubstitutions()) {
+            return back()->with('error', "No se pueden registrar sustituciones en una operación {$operation->status}.");
+        }
+
         $validated = $request->validate([
             'type' => ['required', 'in:personal,vehiculo'],
             'outgoing_resource' => ['required', 'string', 'max:150'],
@@ -197,6 +223,17 @@ class OperationController extends Controller
         return back()->with('success', 'Sustitución registrada en bitácora correctamente.');
     }
 
+    private function rejectNotInProgress(Request $request, Operation $operation): JsonResponse|RedirectResponse
+    {
+        $message = "La operación {$operation->code} no tiene un recorrido en curso.";
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => false, 'message' => $message], 422);
+        }
+
+        return back()->with('error', $message);
+    }
+
     /**
      * Detalle de operación - Solo lectura (Fila 12 / N° 11).
      */
@@ -218,7 +255,7 @@ class OperationController extends Controller
     public function monitoring(Request $request): View
     {
         $activeOperations = Operation::with(['gpsPoints', 'activeCrews'])
-            ->where('status', 'EN_RECORRIDO')
+            ->where('status', Operation::STATUS_IN_PROGRESS)
             ->get();
 
         return view('admin.operations.monitoring', compact('activeOperations'));
@@ -230,7 +267,7 @@ class OperationController extends Controller
     public function gpsPolling(): JsonResponse
     {
         $operations = Operation::with(['gpsPoints' => fn ($q) => $q->latest('recorded_at')->take(1)])
-            ->where('status', 'EN_RECORRIDO')
+            ->where('status', Operation::STATUS_IN_PROGRESS)
             ->get()
             ->map(function ($op) {
                 $lastGps = $op->gpsPoints->first();

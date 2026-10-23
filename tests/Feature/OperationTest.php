@@ -4,12 +4,23 @@ namespace Tests\Feature;
 
 use App\Models\Operation;
 use App\Models\OperationCrew;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class OperationTest extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * Las rutas del panel exigen sesión iniciada.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create());
+    }
 
     public function test_can_list_today_operations_with_attendance_semaphore(): void
     {
@@ -232,5 +243,67 @@ class OperationTest extends TestCase
                 '*' => ['id', 'code', 'zone', 'vehicle', 'lat', 'lng'],
             ],
         ]);
+    }
+
+    private function operationWithStatus(string $status): Operation
+    {
+        return Operation::create([
+            'code' => 'OP-'.$status,
+            'date' => today(),
+            'shift' => 'Mañana',
+            'zone' => 'Zona 1',
+            'route_name' => 'Ruta 1',
+            'vehicle' => 'Camión #01',
+            'status' => $status,
+            'compacted_count' => 3,
+        ]);
+    }
+
+    public function test_cannot_finish_an_operation_that_never_started(): void
+    {
+        $op = $this->operationWithStatus(Operation::STATUS_SCHEDULED);
+
+        $this->post(route('admin.operations.finish', $op))
+            ->assertRedirect(route('admin.operations.show', $op))
+            ->assertSessionHas('error');
+
+        $this->assertSame(Operation::STATUS_SCHEDULED, $op->fresh()->status);
+        $this->assertNull($op->fresh()->real_end_time);
+    }
+
+    public function test_a_finished_operation_rejects_gps_and_compacted_updates(): void
+    {
+        $op = $this->operationWithStatus(Operation::STATUS_FINISHED);
+
+        $this->postJson(route('admin.operations.gps', $op), ['latitude' => -6.76, 'longitude' => -79.84])
+            ->assertUnprocessable()->assertJsonPath('success', false);
+        $this->postJson(route('admin.operations.compacted', $op), ['delta' => 1])
+            ->assertUnprocessable()->assertJsonPath('success', false);
+
+        $this->assertDatabaseCount('operation_gps_points', 0);
+        $this->assertSame(3, $op->fresh()->compacted_count);
+    }
+
+    public function test_tracking_screen_is_only_available_while_the_route_is_in_progress(): void
+    {
+        $op = $this->operationWithStatus(Operation::STATUS_FINISHED);
+
+        $this->get(route('admin.operations.tracking', $op))
+            ->assertRedirect(route('admin.operations.show', $op));
+    }
+
+    public function test_cannot_register_substitutions_on_a_finished_operation(): void
+    {
+        $op = $this->operationWithStatus(Operation::STATUS_FINISHED);
+
+        $this->post(route('admin.operations.substitute', $op), [
+            'type' => 'vehiculo',
+            'outgoing_resource' => 'Camión #01',
+            'incoming_resource' => 'Camión #02',
+            'reason' => 'Avería',
+        ])->assertSessionHas('error');
+
+        $this->assertSame('Camión #01', $op->fresh()->vehicle);
+        $this->assertDatabaseCount('operation_substitutions', 0);
     }
 }

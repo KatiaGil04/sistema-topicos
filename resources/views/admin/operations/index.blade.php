@@ -16,24 +16,27 @@
         }
 
         .summary-card {
-            background: #fff;
-            border: 1px solid #e1e5e9;
+            background: var(--crud-surface);
+            border: 1px solid var(--crud-border);
             border-radius: 0.5rem;
             padding: 1.1rem 1.25rem;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            transition: transform 0.2s ease;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
         }
 
         .summary-card:hover {
             transform: translateY(-2px);
+            border-color: var(--crud-focus);
+            box-shadow: var(--crud-shadow);
         }
 
         .summary-val {
             font-size: 1.75rem;
             font-weight: 700;
-            color: #012549;
+            color: var(--crud-text-strong);
             line-height: 1;
         }
 
@@ -41,7 +44,7 @@
             font-size: 0.8rem;
             font-weight: 600;
             text-transform: uppercase;
-            color: #687482;
+            color: var(--crud-text-muted);
             margin-bottom: 0.25rem;
         }
 
@@ -59,8 +62,9 @@
         .attendance-pendiente { background-color: #6c757d; }
 
         .crew-pill {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
+            background: var(--crud-surface-muted);
+            border: 1px solid var(--crud-border);
+            color: var(--crud-text);
             border-radius: 6px;
             padding: 2px 8px;
             font-size: 0.78rem;
@@ -69,10 +73,19 @@
             margin: 2px 0;
         }
 
-        .op-status-PROGRAMADA { background: #e8f1f8; color: #012549; font-weight: 600; }
-        .op-status-EN_RECORRIDO { background: #cce5ff; color: #004085; font-weight: 600; animation: pulse 2s infinite; }
-        .op-status-FINALIZADA { background: #d4edda; color: #155724; font-weight: 600; }
-        .op-status-CANCELADA { background: #f8d7da; color: #721c24; font-weight: 600; }
+        .op-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.25rem 0.65rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .op-status-PROGRAMADA { background: var(--crud-surface-muted); color: var(--crud-text-strong); border: 1px solid var(--crud-border); }
+        .op-status-EN_RECORRIDO { background: rgba(27, 95, 158, 0.25); color: var(--crud-focus); border: 1px solid var(--crud-focus); animation: pulse 2s infinite; }
+        .op-status-FINALIZADA { background: var(--crud-status-active-bg); color: var(--crud-status-active-text); }
+        .op-status-CANCELADA { background: var(--crud-status-inactive-bg); color: var(--crud-status-inactive-text); }
 
         @keyframes pulse {
             0% { opacity: 1; }
@@ -244,18 +257,18 @@
                         @endphp
                         <tr>
                             <td>
-                                <div class="fw-bold text-dark">{{ $op->code }}</div>
+                                <div class="fw-bold" style="color: var(--crud-text-strong);">{{ $op->code }}</div>
                                 <div class="small text-muted">{{ $op->shift }}</div>
-                                <div class="small text-secondary">
+                                <div class="small" style="color: var(--crud-text-muted);">
                                     <i class="bi bi-clock me-1"></i>Prog: {{ $op->scheduled_start_time ?? '--:--' }} - {{ $op->scheduled_end_time ?? '--:--' }}
                                 </div>
                             </td>
                             <td>
-                                <div class="fw-semibold text-primary">{{ $op->zone }}</div>
+                                <div class="fw-semibold" style="color: var(--crud-focus);">{{ $op->zone }}</div>
                                 <div class="small text-muted">{{ $op->route_name }}</div>
                             </td>
                             <td>
-                                <div>{{ $op->vehicle }}</div>
+                                <div style="color: var(--crud-text-strong);">{{ $op->vehicle }}</div>
                                 @if ($op->vehicle_status === 'disponible')
                                     <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0 small">
                                         <i class="bi bi-check-circle"></i> Disponible
@@ -281,7 +294,7 @@
                                 </div>
                             </td>
                             <td>
-                                <span class="badge op-status-{{ $op->status }} px-2 py-1 rounded-pill">
+                                <span class="op-status-badge op-status-{{ $op->status }}">
                                     @if ($op->status === 'EN_RECORRIDO')
                                         <i class="bi bi-record-circle text-danger me-1"></i>
                                     @endif
