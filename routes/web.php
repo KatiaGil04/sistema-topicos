@@ -1,17 +1,22 @@
 <?php
 
+use App\Http\Controllers\Admin\AttendanceController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\BrandModelController;
-use App\Http\Controllers\Admin\PersonnelTypeController;
-use App\Http\Controllers\Admin\PersonnelController;
-use App\Http\Controllers\Admin\ContractTypeController;
 use App\Http\Controllers\Admin\ContractController;
+use App\Http\Controllers\Admin\ContractTypeController;
+use App\Http\Controllers\Admin\IncidentController;
+use App\Http\Controllers\Admin\IncidentTypeController;
+use App\Http\Controllers\Admin\OperationController;
+use App\Http\Controllers\Admin\PersonnelController;
+use App\Http\Controllers\Admin\PersonnelTypeController;
+use App\Http\Controllers\Admin\ShiftController;
+use App\Http\Controllers\Admin\VacationController;
 use App\Http\Controllers\Admin\VehicleColorController;
 use App\Http\Controllers\Admin\VehicleController;
 use App\Http\Controllers\Admin\VehicleImageController;
 use App\Http\Controllers\Admin\VehicleTypeController;
 use App\Http\Controllers\Admin\AttendanceController;
-use App\Http\Controllers\Admin\ShiftController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -73,7 +78,7 @@ Route::middleware([
 
         // Ruta para el botón de activar/desactivar de crud.js
         Route::patch('personnel-types/{personnel_type}/status', [PersonnelTypeController::class, 'toggleStatus'])
-            ->name('admin.personnel-types.toggle-status');
+            ->name('personnel-types.toggle-status');
 
         // Personal
         Route::resource('personnel', PersonnelController::class)
@@ -81,31 +86,24 @@ Route::middleware([
 
         // Ruta para el botón de activar/desactivar de crud.js
         Route::patch('personnel/{personnel}/status', [PersonnelController::class, 'toggleStatus'])
-            ->name('admin.personnel.toggle-status');
-        
-            // Tipo de contrato
+            ->name('personnel.toggle-status');
+
+        // Tipo de contrato
         Route::resource('contract-types', ContractTypeController::class)
             ->only(['index', 'store', 'update', 'destroy']);
-        
+
         Route::patch('contract-types/{contract_type}/status', [ContractTypeController::class, 'toggleStatus'])
             ->name('contract-types.toggle-status');
-        
+
         // Contratos del personal
         Route::resource('contracts', ContractController::class)
             ->only(['index', 'store', 'update', 'destroy']);
-        
+
         Route::patch('contracts/{contract}/status', [ContractController::class, 'toggleStatus'])
             ->name('contracts.toggle-status');
 
         // Asistencias del personal
         Route::resource('attendances', AttendanceController::class)
             ->only(['index', 'store', 'destroy']);
-
-        // Turnos
-        Route::resource('shifts', ShiftController::class)
-            ->only(['index', 'store', 'update', 'destroy']);
-
-        Route::patch('shifts/{shift}/status', [ShiftController::class, 'toggleStatus'])
-            ->name('shifts.toggle-status');
     });
 });

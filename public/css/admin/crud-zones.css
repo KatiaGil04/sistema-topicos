@@ -1,0 +1,197 @@
+/*
+ * Editor de zonas (registrar / editar / ver): página propia con el formulario a la izquierda y el mapa
+ * a la derecha. Reutiliza .crud-modal (cabecera, campos y pie) para verse igual que los modales del resto de CRUD.
+ */
+.crud-zone-editor {
+    margin: clamp(0.75rem, 2.5vw, 1.75rem) clamp(0.75rem, 3vw, 2rem) 1.5rem;
+}
+
+.crud-zone-editor .modal-header .btn-close {
+    margin: 0 0 0 auto;
+}
+
+.crud-zone-editor__body {
+    display: grid;
+    grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
+    min-height: max(28rem, calc(100vh - 16rem));
+}
+
+.crud-zone-editor__form {
+    border-right: 1px solid var(--crud-border);
+}
+
+.crud-zone-section {
+    border-bottom: 1px solid var(--crud-border);
+    color: var(--crud-text-strong);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin: 0 0 0.9rem;
+    padding-bottom: 0.4rem;
+    text-transform: uppercase;
+}
+
+.crud-zone-section:not(:first-child) {
+    margin-top: 1.4rem;
+}
+
+/* Área y número de vértices: los calcula el mapa, no se escriben. */
+.crud-zone-editor .form-control[readonly] {
+    background-color: var(--crud-surface-muted);
+    cursor: default;
+}
+
+.crud-zone-editor .mb-3:has(#zone-coordinates.is-invalid) #zone-vertices {
+    border-color: var(--bs-form-invalid-border-color);
+}
+
+/* ---- Mapa ---- */
+
+.crud-zone-editor__map {
+    background: var(--crud-surface-muted);
+    min-height: 26rem;
+    position: relative;
+}
+
+#zone-map {
+    inset: 0;
+    position: absolute;
+    z-index: 0;
+}
+
+.crud-zone-search,
+.crud-zone-legend,
+.crud-zone-tools,
+.crud-zone-hint {
+    position: absolute;
+    z-index: 1000; /* sobre las capas de Leaflet (400) y a la altura de sus controles */
+}
+
+.crud-zone-search {
+    left: 0.75rem;
+    top: 0.75rem;
+    width: min(20rem, calc(100% - 4.5rem));
+}
+
+.crud-zone-search > .bi {
+    color: var(--crud-text-muted);
+    left: 0.65rem;
+    pointer-events: none;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+/* Más específico que ".crud-modal .form-control" (crud-modal.css se carga después). */
+.crud-zone-editor .crud-zone-search .form-control {
+    box-shadow: 0 1px 3px rgb(16 35 63 / 15%);
+    padding-left: 2rem;
+}
+
+.crud-zone-legend {
+    background: var(--crud-surface);
+    border: 1px solid var(--crud-border);
+    border-radius: 0.4rem;
+    box-shadow: 0 1px 3px rgb(16 35 63 / 15%);
+    color: var(--crud-text-muted);
+    font-size: 0.72rem;
+    left: 0.75rem;
+    list-style: none;
+    margin: 0;
+    padding: 0.35rem 0.6rem;
+    top: 3.4rem;
+}
+
+.crud-zone-legend li {
+    align-items: center;
+    display: flex;
+    gap: 0.4rem;
+}
+
+.crud-zone-legend__swatch {
+    background: rgb(0 36 72 / 18%);
+    border: 2px dashed var(--crud-primary);
+    border-radius: 0.15rem;
+    display: inline-block;
+    height: 0.75rem;
+    width: 1rem;
+}
+
+/* Mismo rojo que las zonas de referencia del mapa (referenceStyle en el editor). */
+.crud-zone-legend__swatch--other {
+    background: rgb(192 57 43 / 12%);
+    border: 1.5px solid #c0392b;
+}
+
+.crud-zone-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    right: 0.75rem;
+    top: 0.75rem;
+}
+
+.crud-zone-tool {
+    align-items: center;
+    background: var(--crud-surface);
+    border: 1px solid var(--crud-border);
+    border-radius: 0.4rem;
+    box-shadow: 0 1px 3px rgb(16 35 63 / 15%);
+    color: var(--crud-text);
+    display: inline-flex;
+    font-size: 1rem;
+    height: 2.2rem;
+    justify-content: center;
+    padding: 0;
+    transition: background-color 0.2s ease, color 0.2s ease;
+    width: 2.2rem;
+}
+
+.crud-zone-tool:hover:not(:disabled) {
+    background: var(--crud-row-hover);
+    color: var(--crud-text-strong);
+}
+
+.crud-zone-tool.is-active {
+    background: var(--crud-primary);
+    border-color: var(--crud-primary);
+    color: var(--crud-on-primary);
+}
+
+.crud-zone-tool--danger:not(:disabled) {
+    color: var(--crud-action-delete);
+}
+
+.crud-zone-tool:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+.crud-zone-hint {
+    background: var(--crud-surface);
+    border: 1px solid var(--crud-border);
+    border-radius: 0.4rem;
+    bottom: 0.75rem;
+    box-shadow: 0 1px 3px rgb(16 35 63 / 15%);
+    color: var(--crud-text-muted);
+    font-size: 0.75rem;
+    left: 0.75rem;
+    margin: 0;
+    max-width: calc(100% - 4.5rem);
+    padding: 0.4rem 0.65rem;
+}
+
+@media (max-width: 991.98px) {
+    .crud-zone-editor__body {
+        grid-template-columns: 1fr;
+    }
+
+    .crud-zone-editor__form {
+        border-bottom: 1px solid var(--crud-border);
+        border-right: 0;
+    }
+
+    .crud-zone-editor__map {
+        min-height: 24rem;
+    }
+}

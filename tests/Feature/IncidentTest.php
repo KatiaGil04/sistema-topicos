@@ -4,12 +4,23 @@ namespace Tests\Feature;
 
 use App\Models\Incident;
 use App\Models\IncidentType;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class IncidentTest extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * Las rutas del panel exigen sesión iniciada.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create());
+    }
 
     public function test_can_list_incidents_and_view_totals(): void
     {
@@ -147,5 +158,20 @@ class IncidentTest extends TestCase
 
         $response->assertStatus(200);
         $this->assertStringContainsString('text/csv', $response->headers->get('content-type'));
+    }
+
+    public function test_incident_detail_page_shows_its_traceability(): void
+    {
+        $incident = Incident::factory()->create(['status' => 'abierta']);
+
+        $this->patch(route('admin.incidents.update-status', $incident), [
+            'status' => 'en_atencion',
+            'comment' => 'Cuadrilla enviada al lugar',
+        ]);
+
+        $this->get(route('admin.incidents.show', $incident))
+            ->assertOk()
+            ->assertSee($incident->code)
+            ->assertSee('Cuadrilla enviada al lugar');
     }
 }

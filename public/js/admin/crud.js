@@ -21,6 +21,10 @@
  * Confirmación: <form data-confirm data-confirm-title data-confirm-text data-confirm-button>
  *   también se envía por fetch; úsalo para activar/desactivar o eliminar sin recargar.
  *
+ * Formularios de página completa (crear/editar fuera de un modal, ej. Zonas con su mapa):
+ *   <form data-crud-page data-redirect="/ruta/listado"> se envía igual que el modal (fetch + errores
+ *   bajo cada campo con 422) y, al guardar, muestra el SweetAlert de éxito y vuelve a data-redirect.
+ *
  * Listados: AdminCrud.initListing({...}) arma un DataTable con fuente AJAX (ver documentación
  * en la función) para que crear/editar/activar sólo repinten esa tabla, nunca la página entera.
  *
@@ -253,6 +257,56 @@
         });
     });
 
+    document.addEventListener('submit', (event) => {
+        const form = event.target.closest('form[data-crud-page]');
+        if (!form) return;
+        event.preventDefault();
+        submitPageForm(form);
+    });
+
+    async function submitPageForm(form) {
+        const submit = form.querySelector('button[type="submit"]');
+
+        clearErrors(form);
+        if (submit) submit.disabled = true;
+
+        try {
+            const res = await fetch(form.action, {
+                method: 'POST', // el _method del formulario (PUT al editar) lo interpreta Laravel.
+                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+                body: new FormData(form),
+            });
+
+            const payload = await res.json().catch(() => ({}));
+
+            if (res.status === 422) {
+                paintErrors(form, payload.errors);
+                form.querySelector('.is-invalid:not([type="hidden"])')?.focus();
+                return;
+            }
+
+            if (!res.ok || payload.success === false) {
+                swalError(payload.message);
+                return;
+            }
+
+            form.dispatchEvent(new CustomEvent('crud:saved', { detail: payload.data }));
+
+            if (window.Swal) {
+                await window.Swal.fire({
+                    title: 'Proceso exitoso',
+                    text: payload.message || 'Guardado correctamente.',
+                    icon: 'success',
+                });
+            }
+            if (form.dataset.redirect) window.location.href = form.dataset.redirect;
+        } catch (err) {
+            swalError('No se pudo conectar con el servidor.');
+        } finally {
+            if (submit) submit.disabled = false;
+        }
+    }
+
     async function submitConfirmForm(form) {
         const formData = new FormData(form);
         try {
@@ -370,6 +424,10 @@
         const statusValue = record[cfg.activeField || 'status'];
         const isActive = cfg.activeValue !== undefined ? statusValue === cfg.activeValue : isActiveValue(statusValue);
         const label = cfg.entityLabel ? cfg.entityLabel(record) : '';
+        // Hooks opcionales por registro (ej. tipos protegidos): devolver false oculta el botón.
+        const canEdit = cfg.canEdit ? cfg.canEdit(record) : true;
+        const canToggle = cfg.canToggle ? cfg.canToggle(record) : true;
+        const canDelete = cfg.deleteRoute && (cfg.canDelete ? cfg.canDelete(record) : true);
         const toggleTitle = isActive
             ? cfg.deactivateTitle || '¿Desactivar este registro?'
             : cfg.activateTitle || '¿Activar este registro?';
@@ -377,21 +435,35 @@
             ? cfg.deactivateText || 'No aparecerá en nuevos registros, pero se conserva en el historial.'
             : cfg.activateText || 'Volverá a estar disponible para nuevos registros.';
 
-        return `
-            <div class="crud-actions">
-                ${cfg.extraActions || ''}
-                <button type="button" class="crud-action crud-action-view" data-bs-toggle="modal"
+        // Con viewUrl / editUrl (módulos de página completa, ej. Zonas) ver y editar son enlaces en vez de abrir el modal.
+        const viewButton = cfg.viewUrl
+            ? `<a href="${escapeAttr(cfg.viewUrl(record.id))}" class="crud-action crud-action-view"
+                    title="Ver detalle" aria-label="Ver detalle de ${escapeAttr(label)}">
+                    <i class="bi bi-eye"></i>
+                </a>`
+            : `<button type="button" class="crud-action crud-action-view" data-bs-toggle="modal"
                     data-bs-target="${cfg.modal}" data-crud-mode="view" data-record="${recordJson}"
                     title="Ver detalle" aria-label="Ver detalle de ${escapeAttr(label)}">
                     <i class="bi bi-eye"></i>
-                </button>
-                <button type="button" class="crud-action crud-action-edit" data-bs-toggle="modal"
+                </button>`;
+        const editButton = cfg.editUrl
+            ? `<a href="${escapeAttr(cfg.editUrl(record.id))}" class="crud-action crud-action-edit"
+                    title="Editar" aria-label="Editar ${escapeAttr(label)}">
+                    <i class="bi bi-pencil"></i>
+                </a>`
+            : `<button type="button" class="crud-action crud-action-edit" data-bs-toggle="modal"
                     data-bs-target="${cfg.modal}" data-crud-mode="edit" data-record="${recordJson}"
                     data-action="${escapeAttr(cfg.editRoute(record.id))}"
                     title="Editar" aria-label="Editar ${escapeAttr(label)}">
                     <i class="bi bi-pencil"></i>
-                </button>
-                <form action="${escapeAttr(cfg.toggleRoute(record.id))}" method="POST" class="d-inline"
+                </button>`;
+
+        return `
+            <div class="crud-actions">
+                ${cfg.extraActions || ''}
+                ${viewButton}
+                ${canEdit ? editButton : ''}
+                ${canToggle ? `<form action="${escapeAttr(cfg.toggleRoute(record.id))}" method="POST" class="d-inline"
                     data-confirm data-confirm-title="${escapeAttr(toggleTitle)}"
                     data-confirm-text="${escapeAttr(toggleText)}"
                     data-confirm-button="${isActive ? 'Sí, desactivar' : 'Sí, activar'}">
@@ -402,8 +474,8 @@
                         aria-label="${isActive ? 'Desactivar' : 'Activar'} ${escapeAttr(label)}">
                         <i class="bi ${isActive ? 'bi-toggle-on' : 'bi-toggle-off'}"></i>
                     </button>
-                </form>
-                ${cfg.deleteRoute ? `
+                </form>` : ''}
+                ${canDelete ? `
                 <form action="${escapeAttr(cfg.deleteRoute(record.id))}" method="POST" class="d-inline"
                     data-confirm data-confirm-title="${escapeAttr(cfg.deleteTitle || '¿Eliminar este registro?')}"
                     data-confirm-text="${escapeAttr(cfg.deleteText || 'Se eliminará de forma permanente y no se podrá recuperar. Si solo quieres ocultarlo, usa desactivar.')}"

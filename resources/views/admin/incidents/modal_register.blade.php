@@ -62,22 +62,38 @@
 
                     <div class="row align-items-center">
                         <div class="col-md-6 mb-3">
-                            <label for="inc-photo" class="form-label">Fotografía de evidencia</label>
-                            <input type="file" id="inc-photo" name="photo" class="form-control" accept="image/*">
-                            <div class="form-text">JPG, PNG o WEBP (máx. 5MB)</div>
+                            <label class="form-label">Fotografía de evidencia</label>
+                            <div class="crud-logo-field">
+                                <button type="button" id="inc-photo-trigger" class="crud-logo-preview" aria-label="Elegir fotografía" title="Haz clic para seleccionar o arrastra una imagen">
+                                    <img id="inc-photo-preview-img" src="" alt="Vista previa de evidencia" hidden>
+                                    <i id="inc-photo-placeholder-icon" class="bi bi-camera"></i>
+                                </button>
+                                <div>
+                                    <input type="file" id="inc-photo" name="photo" accept="image/png,image/jpeg,image/webp" class="crud-file-hidden">
+                                    <p class="crud-modal-description mb-1">Opcional. JPG, PNG o WEBP, máx. 5 MB.</p>
+                                    <button type="button" id="inc-photo-clear" class="btn btn-sm btn-outline-secondary" hidden>
+                                        <i class="bi bi-x"></i> Quitar fotografía
+                                    </button>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Ubicación GPS automática</label>
-                            <div class="input-group">
-                                <input type="text" id="inc-coords" class="form-control" placeholder="Latitud, Longitud" readonly>
-                                <input type="hidden" id="inc-lat" name="latitude">
-                                <input type="hidden" id="inc-lng" name="longitude">
-                                <button type="button" id="btn-get-gps" class="btn btn-outline-primary" title="Obtener coordenadas actuales">
-                                    <i class="bi bi-geo-alt"></i> GPS
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="inc-coords" class="form-label mb-0">Ubicación GPS</label>
+                                <button type="button" id="btn-default-gps" class="btn btn-link btn-xs p-0 text-decoration-none" style="font-size: 0.75rem; color: var(--crud-focus);" title="Usar coordenadas céntricas de José Leonardo Ortiz (Chiclayo)">
+                                    📍 Usar JLO (Chiclayo)
                                 </button>
                             </div>
-                            <div id="gps-status" class="form-text text-muted">Haga clic en GPS para detectar automáticamente</div>
+                            <div class="input-group">
+                                <input type="text" id="inc-coords" class="form-control" placeholder="Latitud, Longitud (ej: -6.762200, -79.841500)">
+                                <input type="hidden" id="inc-lat" name="latitude">
+                                <input type="hidden" id="inc-lng" name="longitude">
+                                <button type="button" id="btn-get-gps" class="btn btn-primary" title="Detectar coordenadas GPS automáticamente">
+                                    <i class="bi bi-geo-alt-fill" id="btn-gps-icon"></i> <span id="btn-gps-text">GPS</span>
+                                </button>
+                            </div>
+                            <div id="gps-status" class="form-text text-muted">Clic en GPS o ingresa coordenadas manualmente</div>
                         </div>
                     </div>
                 </div>
@@ -109,35 +125,155 @@
                 });
             }
 
-            // GPS automático con geolocalización del navegador
+            // Subida de imagen estilo Franck (preview, selector oculto y paste)
+            const photoInput = document.getElementById('inc-photo');
+            const photoTrigger = document.getElementById('inc-photo-trigger');
+            const photoImg = document.getElementById('inc-photo-preview-img');
+            const photoIcon = document.getElementById('inc-photo-placeholder-icon');
+            const photoClear = document.getElementById('inc-photo-clear');
+            const modalRegister = document.getElementById('incident-register-modal');
+
+            const showPhoto = (src) => {
+                if (src) {
+                    photoImg.src = src;
+                    photoImg.hidden = false;
+                    photoIcon.hidden = true;
+                    photoClear.hidden = false;
+                } else {
+                    photoImg.hidden = true;
+                    photoImg.src = '';
+                    photoIcon.hidden = false;
+                    photoClear.hidden = true;
+                    if (photoInput) photoInput.value = '';
+                }
+            };
+
+            if (photoTrigger && photoInput) {
+                photoTrigger.addEventListener('click', () => {
+                    if (!photoInput.disabled) photoInput.click();
+                });
+
+                photoInput.addEventListener('change', () => {
+                    const file = photoInput.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (e) => showPhoto(e.target.result);
+                    reader.readAsDataURL(file);
+                });
+
+                if (photoClear) {
+                    photoClear.addEventListener('click', () => showPhoto(''));
+                }
+            }
+
+            // Pegar imagen del portapapeles (Ctrl+V)
+            if (modalRegister && photoInput) {
+                modalRegister.addEventListener('paste', (event) => {
+                    const active = document.activeElement;
+                    const isTextField = active && (active.tagName === 'TEXTAREA' || (active.tagName === 'INPUT' && active.type === 'text'));
+                    if (isTextField || photoInput.disabled) return;
+
+                    const item = Array.from(event.clipboardData?.items || []).find((i) => i.kind === 'file' && i.type.startsWith('image/'));
+                    if (!item) return;
+
+                    event.preventDefault();
+                    const file = item.getAsFile();
+                    if (!file) return;
+
+                    const transfer = new DataTransfer();
+                    transfer.items.add(new File([file], `evidencia.${file.type.split('/')[1] || 'png'}`, { type: file.type }));
+                    photoInput.files = transfer.files;
+                    photoInput.dispatchEvent(new Event('change'));
+                });
+            }
+
+            // GPS automático con geolocalización y fallbacks inteligentes
             const btnGps = document.getElementById('btn-get-gps');
+            const btnGpsIcon = document.getElementById('btn-gps-icon');
+            const btnGpsText = document.getElementById('btn-gps-text');
+            const btnDefaultGps = document.getElementById('btn-default-gps');
             const incCoords = document.getElementById('inc-coords');
             const incLat = document.getElementById('inc-lat');
             const incLng = document.getElementById('inc-lng');
             const gpsStatus = document.getElementById('gps-status');
 
-            if (btnGps) {
+            // Actualizar hidden fields al escribir manualmente en inc-coords
+            if (incCoords && incLat && incLng) {
+                incCoords.addEventListener('input', () => {
+                    const val = incCoords.value.trim();
+                    const parts = val.split(',');
+                    if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+                        incLat.value = parseFloat(parts[0]).toFixed(6);
+                        incLng.value = parseFloat(parts[1]).toFixed(6);
+                        gpsStatus.textContent = '✓ Coordenadas válidas ingresadas manualmente';
+                        gpsStatus.className = 'form-text text-success';
+                    }
+                });
+            }
+
+            // Botón rápido: Coordenadas JLO (Chiclayo)
+            if (btnDefaultGps && incCoords && incLat && incLng) {
+                btnDefaultGps.addEventListener('click', () => {
+                    incLat.value = '-6.762200';
+                    incLng.value = '-79.841500';
+                    incCoords.value = '-6.762200, -79.841500';
+                    gpsStatus.textContent = '✓ Ubicación asignada: José Leonardo Ortiz (Chiclayo)';
+                    gpsStatus.className = 'form-text text-success';
+                });
+            }
+
+            // Detección automática por GPS/Wi-Fi
+            if (btnGps && incCoords && incLat && incLng && gpsStatus) {
                 btnGps.addEventListener('click', () => {
                     if (!navigator.geolocation) {
-                        gpsStatus.textContent = 'La geolocalización no es soportada en este navegador.';
+                        gpsStatus.textContent = 'Geolocalización no soportada. Ingrese coordenadas manualmente.';
+                        gpsStatus.className = 'form-text text-warning';
                         return;
                     }
-                    gpsStatus.textContent = 'Detectando ubicación...';
+
+                    gpsStatus.textContent = 'Detectando ubicación satelital / red...';
+                    gpsStatus.className = 'form-text text-info';
+                    btnGps.disabled = true;
+                    btnGpsText.textContent = 'Detectando...';
+                    if (btnGpsIcon) btnGpsIcon.className = 'spinner-border spinner-border-sm me-1';
+
+                    const restoreBtn = () => {
+                        btnGps.disabled = false;
+                        btnGpsText.textContent = 'GPS';
+                        if (btnGpsIcon) btnGpsIcon.className = 'bi bi-geo-alt-fill';
+                    };
+
                     navigator.geolocation.getCurrentPosition(
                         (position) => {
+                            restoreBtn();
                             const lat = position.coords.latitude.toFixed(6);
                             const lng = position.coords.longitude.toFixed(6);
                             incLat.value = lat;
                             incLng.value = lng;
                             incCoords.value = `${lat}, ${lng}`;
-                            gpsStatus.textContent = 'Ubicación GPS capturada con éxito.';
+                            gpsStatus.textContent = '✓ Ubicación GPS capturada con éxito.';
                             gpsStatus.className = 'form-text text-success';
                         },
                         (error) => {
-                            gpsStatus.textContent = 'No se pudo obtener la ubicación GPS (permiso denegado).';
+                            restoreBtn();
+                            let msg = 'No se obtuvo señal GPS en este equipo.';
+                            if (error.code === error.PERMISSION_DENIED) {
+                                msg = 'Permiso de ubicación denegado en el navegador.';
+                            } else if (error.code === error.TIMEOUT) {
+                                msg = 'Tiempo de espera agotado.';
+                            }
+                            gpsStatus.innerHTML = `${msg} <a href="#" id="link-apply-jlo" class="text-decoration-underline ms-1">Usar Chiclayo</a>`;
                             gpsStatus.className = 'form-text text-warning';
+
+                            const applyLink = document.getElementById('link-apply-jlo');
+                            if (applyLink) {
+                                applyLink.addEventListener('click', (e) => {
+                                    e.preventDefault();
+                                    btnDefaultGps?.click();
+                                });
+                            }
                         },
-                        { enableHighAccuracy: true, timeout: 8000 }
+                        { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
                     );
                 });
             }
