@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\VehicleColorController;
 use App\Http\Controllers\Admin\VehicleController;
 use App\Http\Controllers\Admin\VehicleImageController;
 use App\Http\Controllers\Admin\VehicleTypeController;
+use App\Http\Controllers\Admin\ZoneController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -104,5 +105,53 @@ Route::middleware([
         // Asistencias del personal
         Route::resource('attendances', AttendanceController::class)
             ->only(['index', 'store', 'destroy']);
+
+        // Vacaciones del personal
+        Route::resource('vacations', VacationController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+
+        Route::patch('vacations/{vacation}/approve', [VacationController::class, 'approve'])
+            ->name('vacations.approve');
+        Route::patch('vacations/{vacation}/reject', [VacationController::class, 'reject'])
+            ->name('vacations.reject');
+        // Turnos
+        Route::resource('shifts', ShiftController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+
+        Route::patch('shifts/{shift}/status', [ShiftController::class, 'toggleStatus'])
+            ->name('shifts.toggle-status');
+
+        // Zonas: crear, editar y ver son páginas (no modal) porque necesitan el mapa a pantalla completa.
+        Route::resource('zones', ZoneController::class);
+        Route::patch('zones/{zone}/status', [ZoneController::class, 'toggleStatus'])
+            ->name('zones.toggle-status');
+
+        // Incidencias (restauradas de la rama hugo, commit a94fbde: se habían perdido en un merge).
+        Route::patch('incident-types/{incident_type}/toggle-status', [IncidentTypeController::class, 'toggleStatus'])
+            ->name('incident-types.toggle-status');
+        Route::resource('incident-types', IncidentTypeController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+
+        // export va antes del resource para que no la capture incidents/{incident}.
+        Route::get('incidents/export', [IncidentController::class, 'export'])
+            ->name('incidents.export');
+        Route::patch('incidents/{incident}/status', [IncidentController::class, 'updateStatus'])
+            ->name('incidents.update-status');
+        Route::resource('incidents', IncidentController::class)
+            ->only(['index', 'create', 'store', 'show']);
+
+        // Operación del día y recorridos (rama hugo). Las rutas fijas van antes de {operation}.
+        Route::prefix('operations')->name('operations.')->group(function () {
+            Route::get('/', [OperationController::class, 'index'])->name('index');
+            Route::get('/monitoring', [OperationController::class, 'monitoring'])->name('monitoring');
+            Route::get('/gps-polling', [OperationController::class, 'gpsPolling'])->name('gps-polling');
+            Route::post('/{operation}/start', [OperationController::class, 'start'])->name('start');
+            Route::get('/{operation}/tracking', [OperationController::class, 'tracking'])->name('tracking');
+            Route::post('/{operation}/compacted', [OperationController::class, 'updateCompacted'])->name('compacted');
+            Route::post('/{operation}/gps', [OperationController::class, 'sendGps'])->name('gps');
+            Route::post('/{operation}/finish', [OperationController::class, 'finish'])->name('finish');
+            Route::post('/{operation}/substitute', [OperationController::class, 'substitute'])->name('substitute');
+            Route::get('/{operation}', [OperationController::class, 'show'])->name('show');
+        });
     });
 });
