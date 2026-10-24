@@ -1,6 +1,7 @@
 @extends('adminlte::page')
 
 @section('plugins.Sweetalert2', true)
+@section('plugins.Select2', true)
 
 @section('css')
     <link rel="stylesheet" href="{{ asset('css/admin/crud-base.css') }}">

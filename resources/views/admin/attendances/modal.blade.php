@@ -10,8 +10,8 @@
     <!-- Personal -->
     <div class="mb-3">
         <label for="attendance-personnel-id" class="form-label">Personal <span class="text-danger">*</span></label>
-        <select id="attendance-personnel-id" name="personnel_id" required class="form-select">
-            <option value="">Seleccione al personal</option>
+        <select id="attendance-personnel-id" name="personnel_id" required class="form-select select2" data-placeholder="Seleccione al personal...">
+            <option value="">Seleccione al personal...</option>
             @foreach($personnel as $p)
                 <option value="{{ $p->id }}">{{ $p->first_name }} {{ $p->last_name }} (DNI: {{$p->dni }})</option>
             @endforeach

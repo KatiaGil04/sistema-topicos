@@ -70,9 +70,17 @@
         );
     }
 
+    function getDeepValue(obj, path) {
+        if (!obj || !path) return undefined;
+        return path.split('.').reduce((acc, part) => (acc && acc[part] !== undefined ? acc[part] : undefined), obj);
+    }
+
     function clearErrors(form) {
         form.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
-        form.querySelectorAll('.invalid-feedback[data-server-error]').forEach((el) => (el.textContent = ''));
+        form.querySelectorAll('.invalid-feedback[data-server-error]').forEach((el) => {
+            el.textContent = '';
+            el.style.display = '';
+        });
     }
 
     function paintErrors(form, errors) {
@@ -80,14 +88,18 @@
             const input = form.elements.namedItem(field);
             if (!input) return;
             input.classList.add('is-invalid');
-            let feedback = input.closest('.mb-3, .mb-1')?.querySelector('.invalid-feedback');
+            let feedback = input.closest('.mb-3, .mb-1, .col-12, .col-md-6')?.querySelector('.invalid-feedback');
             if (!feedback) {
                 feedback = document.createElement('div');
                 feedback.className = 'invalid-feedback';
-                input.insertAdjacentElement('afterend', feedback);
+                const target = input.nextElementSibling?.classList.contains('select2-container')
+                    ? input.nextElementSibling
+                    : input;
+                target.insertAdjacentElement('afterend', feedback);
             }
             feedback.dataset.serverError = '1';
             feedback.textContent = Array.isArray(messages) ? messages[0] : messages;
+            feedback.style.display = 'block';
         });
     }
 
@@ -106,6 +118,16 @@
             }
             el.disabled = isView;
         });
+
+        // Sincronizar Select2 u otros selects personalizados
+        if (window.jQuery) {
+            window.jQuery(form).find('select').each(function () {
+                const $s = window.jQuery(this);
+                if ($s.hasClass('select2-hidden-accessible')) {
+                    $s.prop('disabled', isView).trigger('change.select2');
+                }
+            });
+        }
 
         // Bloques que no aplican al crear (ej. estado): se ocultan y sus campos no se envían.
         form.querySelectorAll('[data-crud-hide-on-create]').forEach((block) => {
@@ -140,12 +162,34 @@
         if (details) {
             details.hidden = !isView;
             details.querySelectorAll('[data-detail]').forEach((el) => {
-                el.textContent = record[el.dataset.detail] || '-';
+                const val = getDeepValue(record, el.dataset.detail);
+                el.textContent = (val !== undefined && val !== null && val !== '') ? val : '-';
             });
         }
     }
 
+    function initSelect2InModal(modal) {
+        if (!window.jQuery || !window.jQuery.fn.select2) return;
+        window.jQuery(modal).find('select.select2, select[data-select2]').each(function () {
+            const $select = window.jQuery(this);
+            if ($select.hasClass('select2-hidden-accessible')) return;
+
+            $select.select2({
+                dropdownParent: window.jQuery(modal),
+                width: '100%',
+                placeholder: $select.data('placeholder') || $select.find('option:first').text() || 'Seleccione...',
+                allowClear: Boolean($select.data('allow-clear')),
+                language: {
+                    noResults: () => 'No se encontraron resultados',
+                    searching: () => 'Buscando...'
+                }
+            });
+        });
+    }
+
     function initModal(modal) {
+        initSelect2InModal(modal);
+
         modal.addEventListener('show.bs.modal', (event) => {
             const trigger = event.relatedTarget;
             let record = {};
@@ -163,10 +207,24 @@
         });
 
         modal.addEventListener('shown.bs.modal', () => {
+            initSelect2InModal(modal);
+
             const first = modal.querySelector(
                 'input:not([type="hidden"]):not(:disabled), textarea:not(:disabled), select:not(:disabled)'
             );
-            if (first) first.focus();
+            if (first) {
+                if (window.jQuery && window.jQuery(first).hasClass('select2-hidden-accessible')) {
+                    window.jQuery(first).data('select2')?.$container?.find('.select2-selection').focus();
+                } else {
+                    first.focus();
+                }
+            }
+        });
+
+        modal.addEventListener('hidden.bs.modal', () => {
+            if (window.jQuery && window.jQuery.fn.select2) {
+                window.jQuery(modal).find('select.select2-hidden-accessible').select2('close');
+            }
         });
     }
 
@@ -333,6 +391,17 @@
 
     ready(() => {
         document.querySelectorAll('[data-crud-modal]').forEach(initModal);
+    });
+
+    document.addEventListener('change', (e) => {
+        if (e.target && e.target.classList && e.target.classList.contains('is-invalid')) {
+            e.target.classList.remove('is-invalid');
+            const feedback = e.target.closest('.mb-3, .mb-1, .col-12, .col-md-6')?.querySelector('.invalid-feedback[data-server-error]');
+            if (feedback) {
+                feedback.textContent = '';
+                feedback.style.display = '';
+            }
+        }
     });
 
     // ---------------------------------------------------------------------
