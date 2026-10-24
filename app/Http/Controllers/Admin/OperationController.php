@@ -8,6 +8,10 @@ use App\Models\Operation;
 use App\Models\OperationCrew;
 use App\Models\OperationGpsPoint;
 use App\Models\OperationSubstitution;
+use App\Models\Personnel;
+use App\Models\Shift;
+use App\Models\Vehicle;
+use App\Models\Zone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,12 +48,21 @@ class OperationController extends Controller
         $completed = $operations->where('status', Operation::STATUS_FINISHED)->count();
         $pending = $operations->where('status', Operation::STATUS_SCHEDULED)->count();
 
+        $availableShifts = Shift::where('status', 1)->orderBy('name')->get();
+        $availableZones = Zone::active()->orderBy('name')->get();
+        $availablePersonnel = Personnel::active()->with('personnelType')->orderBy('first_name')->get();
+        $availableVehicles = Vehicle::where('status', 1)->orderBy('code')->get();
+
         return view('admin.operations.index', compact(
             'operations',
             'totalToday',
             'inProgress',
             'completed',
-            'pending'
+            'pending',
+            'availableShifts',
+            'availableZones',
+            'availablePersonnel',
+            'availableVehicles'
         ));
     }
 
@@ -246,7 +259,10 @@ class OperationController extends Controller
             ->orderByDesc('reported_at')
             ->get();
 
-        return view('admin.operations.show', compact('operation', 'relatedIncidents'));
+        $zonePolygon = $operation->getZonePolygon();
+        $gpsTrajectory = $operation->gpsPoints()->orderBy('recorded_at')->get();
+
+        return view('admin.operations.show', compact('operation', 'relatedIncidents', 'zonePolygon', 'gpsTrajectory'));
     }
 
     /**
@@ -271,6 +287,7 @@ class OperationController extends Controller
             ->get()
             ->map(function ($op) {
                 $lastGps = $op->gpsPoints->first();
+                $minutesSinceSignal = $lastGps?->recorded_at ? (int) $lastGps->recorded_at->diffInMinutes(now()) : null;
 
                 return [
                     'id' => $op->id,
@@ -281,6 +298,8 @@ class OperationController extends Controller
                     'lat' => $lastGps?->latitude ?? -6.762200,
                     'lng' => $lastGps?->longitude ?? -79.841500,
                     'speed' => $lastGps?->speed ?? 0,
+                    'minutes_since_signal' => $minutesSinceSignal,
+                    'has_signal_warning' => $minutesSinceSignal !== null && $minutesSinceSignal >= 10,
                     'last_update' => $lastGps?->recorded_at?->diffForHumans() ?? 'Reciente',
                     'detail_url' => route('admin.operations.show', $op),
                 ];

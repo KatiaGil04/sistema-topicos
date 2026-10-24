@@ -45,7 +45,21 @@
                     <div class="mb-3">
                         <label for="sub-incoming" class="form-label small fw-bold">Recurso entrante (reemplazo o retén) <span class="text-danger">*</span></label>
                         <input type="text" id="sub-incoming" name="incoming_resource" class="form-control"
-                            placeholder="Nombre del personal o código del nuevo vehículo" required>
+                            list="list-incoming-personal" placeholder="Nombre del personal o código del nuevo vehículo" required>
+                        <datalist id="list-incoming-personal">
+                            @if (isset($availablePersonnel))
+                                @foreach ($availablePersonnel as $p)
+                                    <option value="{{ $p->first_name }} {{ $p->last_name }} ({{ $p->personnelType?->name ?? 'Personal' }})"></option>
+                                @endforeach
+                            @endif
+                        </datalist>
+                        <datalist id="list-incoming-vehicle">
+                            @if (isset($availableVehicles))
+                                @foreach ($availableVehicles as $v)
+                                    <option value="{{ $v->code }} ({{ $v->plate_number }}) - {{ $v->brandModel?->name ?? 'Vehículo' }}"></option>
+                                @endforeach
+                            @endif
+                        </datalist>
                     </div>
 
                     <div class="mb-3">
@@ -90,6 +104,7 @@
             function updateOutgoingOptions() {
                 outgoingSelect.innerHTML = '';
                 if (typePersonal.checked) {
+                    incomingInput.setAttribute('list', 'list-incoming-personal');
                     currentCrews.forEach(name => {
                         const opt = document.createElement('option');
                         opt.value = name;
@@ -99,14 +114,15 @@
                     if (currentCrews.length > 0) {
                         outgoingInput.value = currentCrews[0];
                     }
-                    incomingInput.placeholder = 'Nombre completo del nuevo tripulante';
+                    incomingInput.placeholder = 'Seleccione o escriba el nombre del nuevo tripulante';
                 } else {
+                    incomingInput.setAttribute('list', 'list-incoming-vehicle');
                     const opt = document.createElement('option');
                     opt.value = currentVehicle;
                     opt.textContent = currentVehicle + ' (Vehículo actual)';
                     outgoingSelect.appendChild(opt);
                     outgoingInput.value = currentVehicle;
-                    incomingInput.placeholder = 'Ej: Camión Retén #05 (GH-810)';
+                    incomingInput.placeholder = 'Seleccione o escriba el código/placa del vehículo entrante';
                 }
             }
 

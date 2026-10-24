@@ -3,9 +3,9 @@
 namespace Database\Seeders;
 
 use App\Models\Brand;
-use App\Models\VehicleColor;
-use App\Models\Vehicle;
 use App\Models\BrandModel;
+use App\Models\Vehicle;
+use App\Models\VehicleColor;
 use App\Models\VehicleType;
 use Illuminate\Database\Seeder;
 

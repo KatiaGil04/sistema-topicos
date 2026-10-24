@@ -5,10 +5,12 @@ use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\BrandModelController;
 use App\Http\Controllers\Admin\ContractController;
 use App\Http\Controllers\Admin\ContractTypeController;
+use App\Http\Controllers\Admin\HolidayController;
 use App\Http\Controllers\Admin\IncidentController;
 use App\Http\Controllers\Admin\IncidentTypeController;
 use App\Http\Controllers\Admin\OperationController;
 use App\Http\Controllers\Admin\PersonnelController;
+use App\Http\Controllers\Admin\PersonnelGroupController;
 use App\Http\Controllers\Admin\PersonnelTypeController;
 use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\VacationController;
@@ -139,6 +141,20 @@ Route::middleware([
             ->name('incidents.update-status');
         Route::resource('incidents', IncidentController::class)
             ->only(['index', 'create', 'store', 'show']);
+
+        // Feriados (Avance 04)
+        Route::post('holidays/load-peru', [HolidayController::class, 'loadPeruvianHolidays'])
+            ->name('holidays.load-peru');
+        Route::patch('holidays/{holiday}/toggle-status', [HolidayController::class, 'toggleStatus'])
+            ->name('holidays.toggle-status');
+        Route::resource('holidays', HolidayController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+
+        // Grupos de personal (Avance 04)
+        Route::patch('personnel-groups/{personnel_group}/toggle-status', [PersonnelGroupController::class, 'toggleStatus'])
+            ->name('personnel-groups.toggle-status');
+        Route::resource('personnel-groups', PersonnelGroupController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
 
         // Operación del día y recorridos (rama hugo). Las rutas fijas van antes de {operation}.
         Route::prefix('operations')->name('operations.')->group(function () {

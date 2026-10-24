@@ -53,11 +53,27 @@
                     <div class="row g-2 mb-3">
                         <div class="col-6">
                             <label class="form-label small fw-semibold text-muted">Zona / Sector</label>
-                            <input type="text" name="zone" class="form-control" placeholder="Zona de operación">
+                            <input type="text" name="zone" list="list-incident-zones" class="form-control"
+                                value="{{ request('zone') }}" placeholder="Zona de operación">
+                            <datalist id="list-incident-zones">
+                                @if (isset($zones))
+                                    @foreach ($zones as $z)
+                                        <option value="{{ $z->name }}"></option>
+                                    @endforeach
+                                @endif
+                            </datalist>
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-semibold text-muted">Vehículo</label>
-                            <input type="text" name="vehicle" class="form-control" placeholder="Vehículo asignado">
+                            <input type="text" name="vehicle" list="list-incident-vehicles" class="form-control"
+                                value="{{ request('vehicle') }}" placeholder="Vehículo asignado">
+                            <datalist id="list-incident-vehicles">
+                                @if (isset($vehicles))
+                                    @foreach ($vehicles as $v)
+                                        <option value="{{ $v->code }} ({{ $v->plate_number }})"></option>
+                                    @endforeach
+                                @endif
+                            </datalist>
                         </div>
                     </div>
 

@@ -6,9 +6,9 @@ use App\Models\Personnel;
 use App\Models\PersonnelType;
 use App\Models\Shift;
 use App\Models\User; // <-- Asegúrate de importar el modelo User
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
-use Carbon\Carbon;
 
 class NightShiftAttendanceTest extends TestCase
 {
@@ -37,22 +37,22 @@ class NightShiftAttendanceTest extends TestCase
         // 6. Enviamos la petición de asistencia
         $response = $this->postJson(route('admin.attendances.store'), [
             'personnel_id' => $personnel->id,
-            'status'       => true,
-            'notes'        => 'Marcación de madrugada en turno noche',
+            'status' => true,
+            'notes' => 'Marcación de madrugada en turno noche',
         ]);
 
         // 7. Validamos la respuesta
         $response->assertStatus(200)
-                 ->assertJson([
-                     'success' => true,
-                 ]);
+            ->assertJson([
+                'success' => true,
+            ]);
 
         // 8. Verificamos la base de datos
         $this->assertDatabaseHas('attendances', [
             'personnel_id' => $personnel->id,
-            'shift_id'     => $shift->id,
-            'date'         => '2026-06-07 00:00:00', // SQLite añade la hora por defecto en tests
-            'time'         => '02:00:00',
+            'shift_id' => $shift->id,
+            'date' => '2026-06-07 00:00:00', // SQLite añade la hora por defecto en tests
+            'time' => '02:00:00',
         ]);
 
         Carbon::setTestNow();

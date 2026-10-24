@@ -178,4 +178,37 @@ class Operation extends Model
             'real_end_time' => now(),
         ]);
     }
+
+    /**
+     * Obtiene las coordenadas del polígono de la zona asociada (del modelo Zone de Fabiana).
+     *
+     * @return array<int, array{0: float, 1: float}>|null
+     */
+    public function getZonePolygon(): ?array
+    {
+        $cleanName = trim(str_replace(['- JLO', 'Sector', 'Urb.'], '', (string) $this->zone));
+
+        $zone = Zone::where('name', $this->zone)
+            ->orWhere('name', 'like', "%{$cleanName}%")
+            ->orWhereHas('sector', function ($q) use ($cleanName) {
+                $q->where('name', 'like', "%{$cleanName}%");
+            })
+            ->first();
+
+        return $zone?->coordinates;
+    }
+
+    /**
+     * Minutos transcurridos desde el último punto GPS reportado.
+     */
+    public function getMinutesSinceLastGps(): ?int
+    {
+        $lastPoint = $this->gpsPoints()->latest('recorded_at')->first();
+
+        if (! $lastPoint || ! $lastPoint->recorded_at) {
+            return null;
+        }
+
+        return (int) $lastPoint->recorded_at->diffInMinutes(now());
+    }
 }

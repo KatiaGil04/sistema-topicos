@@ -118,6 +118,10 @@
                 @forelse ($activeOperations as $op)
                     @php
                         $lastGps = $op->gpsPoints->first();
+                        $zonePolygon = $op->getZonePolygon() ?? [];
+                        $gpsPoints = $op->gpsPoints->sortBy('recorded_at')->map(fn($p) => [(float)$p->latitude, (float)$p->longitude])->values();
+                        $minsWithoutSignal = $op->getMinutesSinceLastGps();
+                        $hasSignalWarning = $minsWithoutSignal !== null && $minsWithoutSignal >= 10;
                     @endphp
                     <div class="op-active-card js-card-op"
                         data-id="{{ $op->id }}"
@@ -127,6 +131,8 @@
                         data-lat="{{ $lastGps?->latitude ?? -6.7622 }}"
                         data-lng="{{ $lastGps?->longitude ?? -79.8415 }}"
                         data-compacted="{{ $op->compacted_count }}"
+                        data-polygon="{{ json_encode($zonePolygon) }}"
+                        data-gps="{{ json_encode($gpsPoints) }}"
                         data-detail="{{ route('admin.operations.show', $op) }}">
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <span class="fw-bold" style="color: var(--crud-focus);">{{ $op->code }}</span>
@@ -134,6 +140,15 @@
                         </div>
                         <div class="small fw-semibold" style="color: var(--crud-text-strong);"><i class="bi bi-truck text-muted me-1"></i>{{ $op->vehicle }}</div>
                         <div class="small mb-2" style="color: var(--crud-text-muted);"><i class="bi bi-geo-alt text-danger me-1"></i>{{ $op->zone }}</div>
+
+                        @if ($hasSignalWarning)
+                            <div class="mb-2">
+                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle small px-2 py-1">
+                                    <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i> Sin señal hace {{ $minsWithoutSignal }} min
+                                </span>
+                            </div>
+                        @endif
+
                         <div class="d-flex justify-content-between align-items-center small pt-1" style="border-top: 1px solid var(--crud-border); color: var(--crud-text-muted);">
                             <span><i class="bi bi-clock me-1"></i>Desde: {{ $op->real_start_time?->format('H:i') ?? '--:--' }}</span>
                             <a href="{{ route('admin.operations.show', $op) }}" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size: 0.75rem;">
@@ -175,6 +190,8 @@
             }).addTo(map);
 
             const markers = {};
+            let activeZoneLayer = null;
+            let activeTrajectoryLayer = null;
             const pollingUrl = @json(route('admin.operations.gps-polling'));
 
             // Icono personalizado para camión
@@ -186,8 +203,66 @@
                 popupAnchor: [0, -20]
             });
 
+            // Función para dibujar la zona y trayectoria de una operación
+            function focusOperation(card, lat, lng, marker) {
+                // Limpiar capas previas de zona y ruta
+                if (activeZoneLayer) {
+                    map.removeLayer(activeZoneLayer);
+                    activeZoneLayer = null;
+                }
+                if (activeTrajectoryLayer) {
+                    map.removeLayer(activeTrajectoryLayer);
+                    activeTrajectoryLayer = null;
+                }
+
+                // Dibujar polígono de la zona si existe
+                try {
+                    const polygonData = JSON.parse(card.dataset.polygon || '[]');
+                    if (Array.isArray(polygonData) && polygonData.length >= 3) {
+                        activeZoneLayer = L.polygon(polygonData, {
+                            color: '#012549',
+                            fillColor: '#3b82f6',
+                            fillOpacity: 0.18,
+                            weight: 2
+                        }).addTo(map);
+                        activeZoneLayer.bindTooltip(`Zona: ${card.dataset.zone}`, { sticky: true });
+                    }
+                } catch (e) {
+                    console.warn('Error al dibujar polígono:', e);
+                }
+
+                // Dibujar trayectoria GPS realizada
+                try {
+                    const trajectory = JSON.parse(card.dataset.gps || '[]');
+                    if (Array.isArray(trajectory) && trajectory.length > 1) {
+                        activeTrajectoryLayer = L.polyline(trajectory, {
+                            color: '#dc3545',
+                            weight: 4,
+                            opacity: 0.85,
+                            dashArray: '6, 6'
+                        }).addTo(map);
+                    }
+                } catch (e) {
+                    console.warn('Error al dibujar trayectoria:', e);
+                }
+
+                if (activeZoneLayer) {
+                    map.fitBounds(activeZoneLayer.getBounds(), { padding: [40, 40] });
+                } else {
+                    map.flyTo([lat, lng], 15);
+                }
+
+                if (marker) {
+                    marker.openPopup();
+                }
+
+                document.querySelectorAll('.js-card-op').forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+            }
+
             // Cargar marcadores iniciales desde el DOM
-            document.querySelectorAll('.js-card-op').forEach(card => {
+            const cards = document.querySelectorAll('.js-card-op');
+            cards.forEach((card, index) => {
                 const id = card.dataset.id;
                 const lat = parseFloat(card.dataset.lat);
                 const lng = parseFloat(card.dataset.lng);
@@ -212,11 +287,13 @@
                     markers[id] = marker;
 
                     card.addEventListener('click', () => {
-                        map.flyTo([lat, lng], 15);
-                        marker.openPopup();
-                        document.querySelectorAll('.js-card-op').forEach(c => c.classList.remove('selected'));
-                        card.classList.add('selected');
+                        focusOperation(card, lat, lng, marker);
                     });
+
+                    // Seleccionar la primera operación activa al inicio
+                    if (index === 0) {
+                        focusOperation(card, lat, lng, marker);
+                    }
                 }
             });
 

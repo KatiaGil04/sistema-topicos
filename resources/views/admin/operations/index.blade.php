@@ -105,6 +105,9 @@
     <x-admin.crud-header
         title="Operación del día e inicio de recorrido"
         description="Supervisión de programaciones diarias, semáforo de asistencia y despacho de operaciones a campo"
+        button-text="Monitoreo satelital"
+        button-route="{{ route('admin.operations.monitoring') }}"
+        button-icon="bi bi-broadcast"
     />
 
     {{-- Tarjetas de resumen del día --}}

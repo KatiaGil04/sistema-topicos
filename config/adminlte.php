@@ -913,8 +913,21 @@ return [
         ],
         [
             'text' => 'Programación',
-            'url' => '#',
             'icon' => 'bi bi-calendar4',
+            'submenu' => [
+                [
+                    'text' => 'Feriados',
+                    'route' => 'admin.holidays.index',
+                    'icon' => 'bi bi-calendar-event',
+                    'active' => ['admin/holidays*'],
+                ],
+                [
+                    'text' => 'Grupos de personal',
+                    'route' => 'admin.personnel-groups.index',
+                    'icon' => 'bi bi-people',
+                    'active' => ['admin/personnel-groups*'],
+                ],
+            ],
         ],
         [
             'text' => 'Gestión de Incidencias',

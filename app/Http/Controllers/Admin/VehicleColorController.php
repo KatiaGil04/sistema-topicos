@@ -100,6 +100,7 @@ class VehicleColorController extends Controller
         }
 
         $vehicleColor->delete();
+
         return $this->respond($request, 'Color eliminado correctamente.', null);
     }
 

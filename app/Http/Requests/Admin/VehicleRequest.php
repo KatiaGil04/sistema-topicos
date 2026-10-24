@@ -19,10 +19,18 @@ class VehicleRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $merge = [];
-        if (is_string($this->code)) $merge['code'] = strtoupper(trim($this->code));
-        if (is_string($this->plate)) $merge['plate'] = strtoupper(trim($this->plate));
-        if (is_string($this->name)) $merge['name'] = trim($this->name);
-        if ($merge) $this->merge($merge);
+        if (is_string($this->code)) {
+            $merge['code'] = strtoupper(trim($this->code));
+        }
+        if (is_string($this->plate)) {
+            $merge['plate'] = strtoupper(trim($this->plate));
+        }
+        if (is_string($this->name)) {
+            $merge['name'] = trim($this->name);
+        }
+        if ($merge) {
+            $this->merge($merge);
+        }
     }
 
     public function rules(): array
@@ -30,7 +38,7 @@ class VehicleRequest extends FormRequest
         $maxYear = (int) date('Y') + 1;
 
         $codeRules = ['required', 'string', 'max:50'];
-        $plateRules = ['required', 'string', 'regex:' . self::PLATE_REGEX];
+        $plateRules = ['required', 'string', 'regex:'.self::PLATE_REGEX];
 
         if ((int) $this->input('status') === Vehicle::STATUS_ACTIVE) {
             $codeRules[] = Rule::unique('vehicles', 'code')
@@ -53,7 +61,7 @@ class VehicleRequest extends FormRequest
             'color_id' => ['required', 'integer', 'exists:vehiclecolors,id'],
             'name' => ['required', 'string', 'max:100'],
             'plate' => $plateRules,
-            'year' => ['required', 'integer', 'min:1990', 'max:' . $maxYear],
+            'year' => ['required', 'integer', 'min:1990', 'max:'.$maxYear],
             'load_capacity' => ['required', 'numeric', 'min:0', 'max:9999.99'],
             'fuel_capacity_l' => ['required', 'numeric', 'min:0', 'max:9999.99'],
             'compaction_capacity_tn' => ['required', 'numeric', 'min:0', 'max:9999.99'],

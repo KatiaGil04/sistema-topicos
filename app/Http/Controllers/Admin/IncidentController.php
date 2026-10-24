@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Incident;
 use App\Models\IncidentHistory;
 use App\Models\IncidentType;
+use App\Models\Vehicle;
+use App\Models\Zone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -100,8 +102,10 @@ class IncidentController extends Controller
     public function create(): View
     {
         $incidentTypes = IncidentType::where('status', 'active')->orderBy('name')->get();
+        $zones = Zone::active()->orderBy('name')->get();
+        $vehicles = Vehicle::where('status', 1)->orderBy('code')->get();
 
-        return view('admin.incidents.create', compact('incidentTypes'));
+        return view('admin.incidents.create', compact('incidentTypes', 'zones', 'vehicles'));
     }
 
     /**

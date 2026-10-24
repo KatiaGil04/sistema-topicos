@@ -4,6 +4,7 @@
 
 @section('css')
     @parent
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <style>
         .op-detail-card {
             background: var(--crud-surface) !important;
@@ -128,6 +129,25 @@
                         </dl>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        {{-- Mapa de Ruta Realizada y Polígono de Zona (Fila 12 / N° 11) --}}
+        <div class="card op-detail-card shadow-sm mb-4">
+            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold">
+                    <i class="bi bi-map me-1"></i> 3. Trazabilidad Geográfica: Polígono de Zona y Trayectoria GPS
+                </h6>
+                <span class="badge bg-primary-subtle text-primary">{{ $operation->zone }}</span>
+            </div>
+            <div class="card-body p-0">
+                <div id="operation-detail-map" style="height: 380px; width: 100%;"></div>
+            </div>
+            <div class="card-footer py-2 small d-flex flex-wrap gap-3" style="background: var(--crud-surface-muted);">
+                <span><i class="bi bi-square-fill text-primary me-1"></i> Polígono de Zona</span>
+                <span><i class="bi bi-dash-lg text-danger fw-bold me-1"></i> Trayectoria GPS Realizada</span>
+                <span><i class="bi bi-geo-alt-fill text-success me-1"></i> Inicio</span>
+                <span><i class="bi bi-truck text-primary me-1"></i> Última Posición</span>
             </div>
         </div>
 
@@ -256,3 +276,74 @@
         </div>
     </div>
 @stop
+
+@push('js')
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        window._AdminLTE_Ready(() => {
+            const mapContainer = document.getElementById('operation-detail-map');
+            if (!mapContainer) return;
+
+            const map = L.map('operation-detail-map').setView([-6.7622, -79.8415], 14);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+
+            const polygonData = @json($zonePolygon ?? []);
+            const trajectoryPoints = @json($gpsTrajectory->map(fn($p) => [(float)$p->latitude, (float)$p->longitude])->values());
+            const boundsGroup = [];
+
+            // 1. Dibujar Polígono de la Zona (Fabiana)
+            if (Array.isArray(polygonData) && polygonData.length >= 3) {
+                const zoneLayer = L.polygon(polygonData, {
+                    color: '#012549',
+                    fillColor: '#3b82f6',
+                    fillOpacity: 0.18,
+                    weight: 2
+                }).addTo(map);
+                zoneLayer.bindTooltip("Zona: {{ $operation->zone }}", { sticky: true });
+                boundsGroup.push(zoneLayer);
+            }
+
+            // 2. Dibujar Trayectoria GPS (recorrido real)
+            if (Array.isArray(trajectoryPoints) && trajectoryPoints.length > 0) {
+                if (trajectoryPoints.length > 1) {
+                    const routeLayer = L.polyline(trajectoryPoints, {
+                        color: '#dc3545',
+                        weight: 4,
+                        opacity: 0.9,
+                        dashArray: '6, 6'
+                    }).addTo(map);
+                    boundsGroup.push(routeLayer);
+                }
+
+                // Marcador de Inicio
+                const startPoint = trajectoryPoints[0];
+                const startIcon = L.divIcon({
+                    html: '<div style="background:#28a745;color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.3);border:2px solid #fff;"><i class="bi bi-play-fill"></i></div>',
+                    iconSize: [28, 28],
+                    iconAnchor: [14, 14]
+                });
+                L.marker(startPoint, { icon: startIcon }).addTo(map).bindPopup('<strong>Inicio de Recorrido</strong>');
+
+                // Marcador de Fin o Última Posición
+                if (trajectoryPoints.length > 1) {
+                    const lastPoint = trajectoryPoints[trajectoryPoints.length - 1];
+                    const truckIcon = L.divIcon({
+                        html: '<div style="background:#012549;color:#fff;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.3);border:2px solid #fff;"><i class="bi bi-truck" style="font-size:14px;"></i></div>',
+                        iconSize: [32, 32],
+                        iconAnchor: [16, 16]
+                    });
+                    L.marker(lastPoint, { icon: truckIcon }).addTo(map).bindPopup('<strong>Posición Actual / Final</strong><br>{{ $operation->vehicle }}');
+                }
+            }
+
+            if (boundsGroup.length > 0) {
+                const group = L.featureGroup(boundsGroup);
+                map.fitBounds(group.getBounds(), { padding: [30, 30] });
+            }
+        });
+    </script>
+@endpush

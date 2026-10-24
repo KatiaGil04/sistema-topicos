@@ -13,8 +13,8 @@ class PersonnelFactory extends Factory
     public function definition(): array
     {
         // Aseguramos buscar o crear tipos de personal para que no falle el test si la BD está limpia
-        $adminTypeId = PersonnelType::where('name', 'Administrador')->value('id') 
-            ?? PersonnelType::first()?->id 
+        $adminTypeId = PersonnelType::where('name', 'Administrador')->value('id')
+            ?? PersonnelType::first()?->id
             ?? PersonnelType::factory()->create(['name' => 'Administrador'])->id;
 
         return [
@@ -34,7 +34,7 @@ class PersonnelFactory extends Factory
     // Estado específico para replicar exactamente a Juan Carlos de tu Seeder si lo necesitas
     public function juanCarlos(): static
     {
-        $adminTypeId = PersonnelType::where('name', 'Administrador')->value('id') 
+        $adminTypeId = PersonnelType::where('name', 'Administrador')->value('id')
             ?? PersonnelType::first()?->id;
 
         return $this->state(fn (array $attributes) => [
