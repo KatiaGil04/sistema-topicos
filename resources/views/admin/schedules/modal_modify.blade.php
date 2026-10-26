@@ -22,19 +22,19 @@
                                 <i class="bi bi-clock-history me-2"></i>
                                 <span>Cambio de turno</span>
                             </div>
-                            <div class="p-3 bg-white">
+                            <div class="change-card-body">
                                 <div class="mb-2">
-                                    <label class="form-label small fw-bold text-muted mb-1">Turno actual</label>
-                                    <input type="text" id="mod-current-shift" class="form-control form-control-sm bg-light" readonly>
+                                    <label class="form-label small fw-bold schedule-text-muted mb-1">Turno actual</label>
+                                    <input type="text" id="mod-current-shift" class="form-control form-control-sm" readonly>
                                 </div>
                                 <div class="mb-2">
-                                    <label class="form-label small fw-bold text-muted mb-1">Nuevo Turno</label>
+                                    <label class="form-label small fw-bold schedule-text-muted mb-1">Nuevo Turno</label>
                                     <select id="mod-new-shift" class="form-select form-select-sm">
                                         <option value="">Seleccione un nuevo turno</option>
                                     </select>
                                 </div>
                                 <div class="mb-2">
-                                    <label class="form-label small fw-bold text-muted mb-1">Motivo predefinido</label>
+                                    <label class="form-label small fw-bold schedule-text-muted mb-1">Motivo predefinido</label>
                                     <select id="mod-shift-reason-preset" class="form-select form-select-sm">
                                         <option value="">Seleccione un motivo</option>
                                         <option value="Imprevistos">Imprevistos</option>
@@ -46,7 +46,7 @@
                                     </select>
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label small fw-bold text-muted mb-1">Motivo del cambio</label>
+                                    <label class="form-label small fw-bold schedule-text-muted mb-1">Motivo del cambio</label>
                                     <textarea id="mod-shift-reason-desc" class="form-control form-control-sm" rows="2" placeholder="Ingrese el motivo o descripción del cambio de turno"></textarea>
                                 </div>
                                 <button type="button" id="btn-stage-shift" class="btn btn-primary btn-sm w-100 fw-bold">
@@ -66,19 +66,19 @@
                                 <i class="bi bi-truck me-2"></i>
                                 <span>Cambio de Vehículo</span>
                             </div>
-                            <div class="p-3 bg-white">
+                            <div class="change-card-body">
                                 <div class="mb-2">
-                                    <label class="form-label small fw-bold text-muted mb-1">Vehículo actual</label>
-                                    <input type="text" id="mod-current-vehicle" class="form-control form-control-sm bg-light" readonly>
+                                    <label class="form-label small fw-bold schedule-text-muted mb-1">Vehículo actual</label>
+                                    <input type="text" id="mod-current-vehicle" class="form-control form-control-sm" readonly>
                                 </div>
                                 <div class="mb-2">
-                                    <label class="form-label small fw-bold text-muted mb-1">Nuevo vehículo</label>
+                                    <label class="form-label small fw-bold schedule-text-muted mb-1">Nuevo vehículo</label>
                                     <select id="mod-new-vehicle" class="form-select form-select-sm">
                                         <option value="">Seleccione un nuevo vehículo</option>
                                     </select>
                                 </div>
                                 <div class="mb-2">
-                                    <label class="form-label small fw-bold text-muted mb-1">Motivo predefinido</label>
+                                    <label class="form-label small fw-bold schedule-text-muted mb-1">Motivo predefinido</label>
                                     <select id="mod-vehicle-reason-preset" class="form-select form-select-sm">
                                         <option value="">Seleccione un motivo</option>
                                         <option value="Mantenimiento preventivo">Mantenimiento preventivo</option>
@@ -90,7 +90,7 @@
                                     </select>
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label small fw-bold text-muted mb-1">Motivo del cambio</label>
+                                    <label class="form-label small fw-bold schedule-text-muted mb-1">Motivo del cambio</label>
                                     <textarea id="mod-vehicle-reason-desc" class="form-control form-control-sm" rows="2" placeholder="Ingrese el motivo o descripción del cambio de vehículo"></textarea>
                                 </div>
                                 <button type="button" id="btn-stage-vehicle" class="btn btn-primary btn-sm w-100 fw-bold">
@@ -110,21 +110,21 @@
                                 <i class="bi bi-people me-2"></i>
                                 <span>Cambio de Personal</span>
                             </div>
-                            <div class="p-3 bg-white">
+                            <div class="change-card-body">
                                 <div class="mb-2">
-                                    <label class="form-label small fw-bold text-muted mb-1">Personal actual</label>
+                                    <label class="form-label small fw-bold schedule-text-muted mb-1">Personal actual</label>
                                     <select id="mod-current-personnel" class="form-select form-select-sm">
                                         <option value="">Seleccione un personal</option>
                                     </select>
                                 </div>
                                 <div class="mb-2">
-                                    <label class="form-label small fw-bold text-muted mb-1">Nuevo personal</label>
+                                    <label class="form-label small fw-bold schedule-text-muted mb-1">Nuevo personal</label>
                                     <select id="mod-new-personnel" class="form-select form-select-sm">
                                         <option value="">Buscar empleado disponible...</option>
                                     </select>
                                 </div>
                                 <div class="mb-2">
-                                    <label class="form-label small fw-bold text-muted mb-1">Motivo predefinido</label>
+                                    <label class="form-label small fw-bold schedule-text-muted mb-1">Motivo predefinido</label>
                                     <select id="mod-personnel-reason-preset" class="form-select form-select-sm">
                                         <option value="">Seleccione un motivo</option>
                                         <option value="Descanso médico">Descanso médico</option>
@@ -137,7 +137,7 @@
                                     </select>
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label small fw-bold text-muted mb-1">Motivo del cambio</label>
+                                    <label class="form-label small fw-bold schedule-text-muted mb-1">Motivo del cambio</label>
                                     <textarea id="mod-personnel-reason-desc" class="form-control form-control-sm" rows="2" placeholder="Ingrese el motivo o descripción del cambio de personal"></textarea>
                                 </div>
                                 <button type="button" id="btn-stage-personnel" class="btn btn-primary btn-sm w-100 fw-bold">
@@ -152,17 +152,17 @@
                 </div>
 
                 {{-- Tabla de Cambios Registrados --}}
-                <div class="card border-0 shadow-sm overflow-hidden mb-3">
+                <div class="card schedule-table-card border-0 shadow-sm overflow-hidden mb-3">
                     <div class="change-header-registered d-flex align-items-center justify-content-between">
                         <div>
                             <i class="bi bi-journal-check me-2"></i>
                             <span class="fw-bold">Cambios Registrados</span>
                         </div>
-                        <span id="staged-count-badge" class="badge bg-light text-dark">0 cambios pendientes</span>
+                        <span id="staged-count-badge" class="badge bg-secondary-subtle text-secondary-emphasis border">0 cambios pendientes</span>
                     </div>
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0" id="staged-changes-table">
-                            <thead class="table-light small text-uppercase">
+                            <thead class="schedule-table-thead small text-uppercase">
                                 <tr>
                                     <th style="width: 15%;">Tipo de cambio</th>
                                     <th style="width: 20%;">Valor anterior</th>
@@ -174,7 +174,7 @@
                             </thead>
                             <tbody id="staged-changes-body">
                                 <tr>
-                                    <td colspan="6" class="text-center py-4 text-muted">
+                                    <td colspan="6" class="text-center py-4 schedule-text-muted">
                                         <i class="bi bi-info-circle me-1"></i> No hay cambios registrados. Agregue cambios usando los botones superiores.
                                     </td>
                                 </tr>
@@ -183,7 +183,7 @@
                     </div>
                 </div>
 
-                <div class="alert alert-warning py-2 px-3 small d-flex align-items-center mb-0">
+                <div class="alert schedule-modal-warning py-2 px-3 small d-flex align-items-center mb-0">
                     <i class="bi bi-info-circle-fill fs-5 me-2 text-warning"></i>
                     <div>
                         <strong>Aviso importante:</strong> Al guardar los cambios, la programación cambiará automáticamente su estado a
@@ -192,7 +192,7 @@
                 </div>
             </div>
 
-            <div class="modal-footer bg-light py-2 px-4 d-flex justify-content-between">
+            <div class="modal-footer py-2 px-4 d-flex justify-content-between">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
                     <i class="bi bi-x-circle me-1"></i> Cancelar
                 </button>

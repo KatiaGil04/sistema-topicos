@@ -7,7 +7,7 @@
 
 @section('css')
     @parent
-    <link rel="stylesheet" href="{{ asset('css/admin/crud-schedules.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/admin/crud-schedules.css') }}?v={{ filemtime(public_path('css/admin/crud-schedules.css')) }}">
 @stop
 
 @section('crud-content')
@@ -20,7 +20,7 @@
         </nav>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
             <div>
-                <h1 class="h3 fw-bold text-gray-800 mb-1">
+                <h1 class="h3 fw-bold schedule-page-title mb-1">
                     <i class="bi bi-calendar2-range me-2 text-primary"></i>Programación Masiva
                 </h1>
                 <p class="text-muted small mb-0">
@@ -42,21 +42,21 @@
         <div class="card schedule-header-card border-0 mb-4 p-4 shadow-sm">
             <div class="row g-3 align-items-end mb-4">
                 <div class="col-md-4 col-sm-6">
-                    <label for="start_date" class="form-label fw-bold text-muted small mb-1">
+                    <label for="start_date" class="form-label fw-bold schedule-text-muted small mb-1">
                         Fecha de inicio: <span class="text-danger">*</span>
                     </label>
                     <div class="input-group">
-                        <span class="input-group-text bg-light"><i class="bi bi-calendar-event"></i></span>
+                        <span class="input-group-text schedule-input-icon"><i class="bi bi-calendar-event"></i></span>
                         <input type="date" class="form-control" id="start_date" name="start_date"
                             value="{{ now()->format('Y-m-d') }}" required>
                     </div>
                 </div>
                 <div class="col-md-4 col-sm-6">
-                    <label for="end_date" class="form-label fw-bold text-muted small mb-1">
+                    <label for="end_date" class="form-label fw-bold schedule-text-muted small mb-1">
                         Fecha de fin: <span class="text-danger">*</span>
                     </label>
                     <div class="input-group">
-                        <span class="input-group-text bg-light"><i class="bi bi-calendar-check"></i></span>
+                        <span class="input-group-text schedule-input-icon"><i class="bi bi-calendar-check"></i></span>
                         <input type="date" class="form-control" id="end_date" name="end_date"
                             value="{{ now()->addDays(7)->format('Y-m-d') }}" required>
                     </div>
@@ -69,13 +69,13 @@
             </div>
 
             {{-- Filtro por Turno --}}
-            <div class="d-flex align-items-center flex-wrap gap-2 mb-4 pb-3 border-bottom">
-                <span class="fw-bold text-muted small me-2"><i class="bi bi-funnel me-1"></i>Filtrar por Turno:</span>
-                <button type="button" class="btn btn-outline-primary shift-filter-btn active" data-shift="all">
+            <div class="d-flex align-items-center flex-wrap gap-2 mb-4 pb-3 border-bottom schedule-border">
+                <span class="fw-bold schedule-text-muted small me-2"><i class="bi bi-funnel me-1"></i>Filtrar por Turno:</span>
+                <button type="button" class="btn shift-filter-btn active" data-shift="all">
                     Todos los Turnos
                 </button>
                 @foreach ($shifts as $s)
-                    <button type="button" class="btn btn-outline-primary shift-filter-btn" data-shift="{{ $s->name }}">
+                    <button type="button" class="btn shift-filter-btn" data-shift="{{ $s->name }}">
                         {{ $s->name }}
                     </button>
                 @endforeach
@@ -84,17 +84,17 @@
             {{-- Días Feriados en el Rango Seleccionado --}}
             <div class="holidays-box">
                 <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
-                    <span class="fw-bold text-dark small">
+                    <span class="fw-bold schedule-text-strong small">
                         <i class="bi bi-calendar-heart me-1 text-danger"></i>Días Feriados en el Rango Seleccionado:
                     </span>
                     <div class="form-check form-switch m-0">
                         <input class="form-check-input" type="checkbox" id="con_descanso_feriados" name="con_descanso_feriados" value="1" checked>
-                        <label class="form-check-label fw-bold text-muted small" for="con_descanso_feriados">
+                        <label class="form-check-label fw-bold schedule-text-muted small" for="con_descanso_feriados">
                             Con descanso en feriados
                         </label>
                     </div>
                 </div>
-                <div id="holidays-found-container" class="small text-muted">
+                <div id="holidays-found-container" class="small schedule-text-muted">
                     <span id="holidays-text">Seleccione un rango de fechas y presione "Validar Disponibilidad" para ver los feriados.</span>
                     <div id="holidays-badges" class="d-flex flex-wrap gap-2 mt-2" style="display: none;"></div>
                 </div>
@@ -103,7 +103,7 @@
 
         {{-- Grupos de Trabajo --}}
         <div class="d-flex align-items-center justify-content-between mb-3">
-            <h5 class="fw-bold text-dark mb-0">
+            <h5 class="fw-bold schedule-text-strong mb-0">
                 <i class="bi bi-collection me-2 text-primary"></i>Grupos de Trabajo
             </h5>
             <span class="badge bg-secondary-subtle text-secondary-emphasis border">
@@ -119,7 +119,7 @@
                 <div class="col-lg-4 col-md-6 group-card-col" data-shift="{{ $group->shift?->name }}">
                     <div class="group-work-card" id="card-group-{{ $group->id }}">
                         <div class="group-card-header">
-                            <span class="fw-bold fs-6 text-dark">
+                            <span class="fw-bold fs-6 schedule-text-strong">
                                 <i class="bi bi-people-fill me-1 text-primary"></i>{{ $group->name }}
                             </span>
                             <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 small">
@@ -130,25 +130,25 @@
                             <input type="hidden" name="groups[{{ $group->id }}][group_id]" value="{{ $group->id }}">
 
                             <div class="small mb-2">
-                                <span class="text-muted fw-semibold">Zona:</span>
-                                <span class="fw-bold text-dark ms-1">{{ $group->zone?->name ?? '—' }}</span>
+                                <span class="schedule-text-muted fw-semibold">Zona:</span>
+                                <span class="fw-bold schedule-text-strong ms-1">{{ $group->zone?->name ?? '—' }}</span>
                             </div>
                             <div class="small mb-2">
-                                <span class="text-muted fw-semibold">Días:</span>
-                                <span class="text-dark ms-1">{{ $workDaysFormatted }}</span>
+                                <span class="schedule-text-muted fw-semibold">Días:</span>
+                                <span class="schedule-text-strong ms-1">{{ $workDaysFormatted }}</span>
                             </div>
                             <div class="small mb-3">
-                                <span class="text-muted fw-semibold">Vehículo:</span>
+                                <span class="schedule-text-muted fw-semibold">Vehículo:</span>
                                 <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle ms-1">
                                     {{ $group->vehicle?->code ?? 'VEH-001' }} (Capacidad: {{ $group->vehicle?->capacity ?? 3 }})
                                 </span>
                             </div>
 
-                            <hr class="my-2 border-secondary-subtle">
+                            <hr class="my-2 schedule-border">
 
                             {{-- Conductor --}}
                             <div class="mb-3">
-                                <label class="form-label small fw-bold text-muted mb-1">
+                                <label class="form-label small fw-bold schedule-text-muted mb-1">
                                     Conductor: <span class="text-danger">*</span>
                                 </label>
                                 <select class="form-select form-select-sm select-group-driver"
@@ -156,7 +156,7 @@
                                     data-group="{{ $group->id }}" required>
                                     @foreach ($drivers as $driver)
                                         <option value="{{ $driver->id }}" @selected($driver->id === $group->driver_id)>
-                                            {{ $driver->first_name }} {{ $driver->last_name }}
+                                             {{ $driver->first_name }} {{ $driver->last_name }}
                                         </option>
                                     @endforeach
                                 </select>
@@ -167,7 +167,7 @@
 
                             {{-- Ayudante 1 --}}
                             <div class="mb-3">
-                                <label class="form-label small fw-bold text-muted mb-1">
+                                <label class="form-label small fw-bold schedule-text-muted mb-1">
                                     Ayudante 1: <span class="text-danger">*</span>
                                 </label>
                                 <select class="form-select form-select-sm select-group-assistant1"
@@ -175,7 +175,7 @@
                                     data-group="{{ $group->id }}" required>
                                     @foreach ($assistants as $asst)
                                         <option value="{{ $asst->id }}" @selected($asst->id === $group->assistant1_id)>
-                                            {{ $asst->first_name }} {{ $asst->last_name }}
+                                             {{ $asst->first_name }} {{ $asst->last_name }}
                                         </option>
                                     @endforeach
                                 </select>
@@ -186,7 +186,7 @@
 
                             {{-- Ayudante 2 --}}
                             <div class="mb-2">
-                                <label class="form-label small fw-bold text-muted mb-1">
+                                <label class="form-label small fw-bold schedule-text-muted mb-1">
                                     Ayudante 2:
                                 </label>
                                 <select class="form-select form-select-sm select-group-assistant2"
@@ -195,7 +195,7 @@
                                     <option value="">(Sin segundo ayudante)</option>
                                     @foreach ($assistants as $asst)
                                         <option value="{{ $asst->id }}" @selected($asst->id === $group->assistant2_id)>
-                                            {{ $asst->first_name }} {{ $asst->last_name }}
+                                             {{ $asst->first_name }} {{ $asst->last_name }}
                                         </option>
                                     @endforeach
                                 </select>
@@ -206,9 +206,9 @@
                 </div>
             @empty
                 <div class="col-12">
-                    <div class="alert alert-warning py-4 text-center">
+                    <div class="alert alert-warning py-4 text-center schedule-modal-warning shadow-sm">
                         <i class="bi bi-exclamation-circle fs-3 d-block mb-2"></i>
-                        No hay grupos de personal activos registrados. Cree primero un grupo en <a href="{{ route('admin.personnel-groups.index') }}" class="alert-link">Grupos de Personal</a>.
+                        No hay grupos de personal activos registrados. Cree primero un grupo en <a href="{{ route('admin.personnel-groups.index') }}" class="alert-link fw-bold">Grupos de Personal</a>.
                     </div>
                 </div>
             @endforelse
@@ -226,13 +226,13 @@
                     <span id="badge-val-warnings" class="badge bg-warning text-dark px-3 py-1 ms-1">Con Advertencias: 0</span>
                 </div>
             </div>
-            <div class="small text-muted mb-2" id="val-groups-subtitle"></div>
+            <div class="small schedule-text-muted mb-2" id="val-groups-subtitle"></div>
 
             <div class="mt-3">
                 {{-- Días no cubiertos --}}
                 <div id="section-uncovered" class="mb-2" style="display: none;">
-                    <span class="fw-bold text-dark small"><i class="bi bi-calendar-x me-1 text-danger"></i>Días no cubiertos:</span>
-                    <ul id="list-uncovered" class="small text-muted mb-2 ps-3"></ul>
+                    <span class="fw-bold schedule-text-strong small"><i class="bi bi-calendar-x me-1 text-danger"></i>Días no cubiertos:</span>
+                    <ul id="list-uncovered" class="small schedule-text-muted mb-2 ps-3"></ul>
                 </div>
 
                 {{-- Errores --}}
@@ -259,7 +259,7 @@
         </div>
 
         {{-- Barra de Acciones Inferior --}}
-        <div class="card border-0 p-3 shadow-sm d-flex flex-row justify-content-end align-items-center gap-2">
+        <div class="card schedule-bottom-bar border-0 p-3 shadow-sm d-flex flex-row justify-content-end align-items-center gap-2">
             <a href="{{ route('admin.schedules.index') }}" class="btn btn-danger px-4">
                 <i class="bi bi-x-circle me-1"></i> Cancelar
             </a>

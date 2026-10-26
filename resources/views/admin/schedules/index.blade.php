@@ -9,21 +9,12 @@
 
 @section('css')
     @parent
-    <link rel="stylesheet" href="{{ asset('css/admin/crud-schedules.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/admin/crud-schedules.css') }}?v={{ filemtime(public_path('css/admin/crud-schedules.css')) }}">
     <style>
         .dt-buttons .btn {
             font-size: 0.8rem;
             padding: 0.25rem 0.65rem;
             border-radius: 0.35rem;
-        }
-        .btn-dt-export {
-            background-color: #f8fafc;
-            color: #334155;
-            border: 1px solid #cbd5e1;
-        }
-        .btn-dt-export:hover {
-            background-color: #e2e8f0;
-            color: #0f172a;
         }
     </style>
 @stop
@@ -31,10 +22,10 @@
 @section('crud-content')
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
         <div>
-            <h1 class="h3 fw-bold text-gray-800 mb-1">
+            <h1 class="h3 fw-bold schedule-page-title mb-1">
                 <i class="bi bi-calendar-check me-2 text-primary"></i>Lista de Programaciones Diarias
             </h1>
-            <p class="text-muted small mb-0">
+            <p class="schedule-text-muted small mb-0">
                 Consulta general de servicios diarios, historial de asignaciones y actualización de tripulación o vehículos
             </p>
         </div>
@@ -174,7 +165,7 @@
                             if (type === 'sort' || type === 'type') {
                                 return row.date_sort;
                             }
-                            return `<span class="fw-bold text-dark">${data}</span>`;
+                            return `<span class="fw-bold schedule-text-strong">${data}</span>`;
                         }
                     },
                     {
@@ -184,7 +175,7 @@
                     {
                         data: 'zone',
                         name: 'zone',
-                        render: data => `<span class="fw-semibold">${data}</span>`
+                        render: data => `<span class="fw-semibold schedule-text-strong">${data}</span>`
                     },
                     {
                         data: 'shift',
@@ -194,7 +185,7 @@
                     {
                         data: 'vehicle',
                         name: 'vehicle',
-                        render: data => `<small class="fw-medium">${data}</small>`
+                        render: data => `<small class="fw-medium schedule-text-strong">${data}</small>`
                     },
                     {
                         data: 'driver',
@@ -204,7 +195,7 @@
                     {
                         data: 'assistants',
                         name: 'assistants',
-                        render: data => `<small class="text-muted">${data}</small>`
+                        render: data => `<small class="schedule-text-muted">${data}</small>`
                     },
                     {
                         data: 'actions',
@@ -284,8 +275,8 @@
                                             <div class="d-flex align-items-center">
                                                 <i class="bi bi-person-circle fs-5 me-2 text-secondary"></i>
                                                 <div>
-                                                    <span class="fw-bold">${c.person_name}</span>
-                                                    ${c.dni ? `<span class="text-muted small ms-2">(DNI: ${c.dni})</span>` : ''}
+                                                    <span class="fw-bold schedule-text-strong">${c.person_name}</span>
+                                                    ${c.dni ? `<span class="schedule-text-muted small ms-2">(DNI: ${c.dni})</span>` : ''}
                                                 </div>
                                             </div>
                                         </td>
@@ -294,7 +285,7 @@
                             });
                             $('#det-crews-body').html(crewsHtml);
                         } else {
-                            $('#det-crews-body').html('<tr><td colspan="2" class="text-center py-3 text-muted">No hay tripulación registrada.</td></tr>');
+                            $('#det-crews-body').html('<tr><td colspan="2" class="text-center py-3 schedule-text-muted">No hay tripulación registrada.</td></tr>');
                         }
 
                         // Historial de cambios
@@ -311,7 +302,7 @@
                                     typeBadge = '<span class="badge badge-change-personal px-2 py-1"><i class="bi bi-people me-1"></i>Personal</span>';
                                 }
 
-                                const descText = h.description ? `<br><small class="text-muted fst-italic">${h.description}</small>` : '';
+                                const descText = h.description ? `<br><small class="schedule-text-muted fst-italic">${h.description}</small>` : '';
 
                                 historyHtml += `
                                     <tr>
@@ -320,7 +311,7 @@
                                         <td><span class="text-danger small fw-medium"><i class="bi bi-x me-1"></i>${h.outgoing}</span></td>
                                         <td><span class="text-success small fw-bold"><i class="bi bi-check me-1"></i>${h.incoming}</span></td>
                                         <td class="small">
-                                            <span class="fw-semibold text-dark">${h.reason}</span>
+                                            <span class="fw-semibold schedule-text-strong">${h.reason}</span>
                                             ${descText}
                                         </td>
                                     </tr>

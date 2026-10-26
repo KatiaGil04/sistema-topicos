@@ -10,34 +10,34 @@
 
             <div class="modal-body p-4">
                 {{-- Resumen de la Programación --}}
-                <div class="bg-light p-3 rounded mb-4 border d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div class="schedule-summary-box mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <div>
-                        <span class="text-muted small text-uppercase fw-bold d-block">Código de Programación</span>
+                        <span class="schedule-text-muted small text-uppercase fw-bold d-block">Código de Programación</span>
                         <span id="det-op-code" class="fw-bold fs-6 text-primary"></span>
                     </div>
                     <div>
-                        <span class="text-muted small text-uppercase fw-bold d-block">Fecha de Servicio</span>
-                        <span id="det-op-date" class="fw-bold fs-6"></span>
+                        <span class="schedule-text-muted small text-uppercase fw-bold d-block">Fecha de Servicio</span>
+                        <span id="det-op-date" class="fw-bold fs-6 schedule-text-strong"></span>
                     </div>
                     <div>
-                        <span class="text-muted small text-uppercase fw-bold d-block">Zona / Turno</span>
-                        <span id="det-op-zone-shift" class="fw-semibold"></span>
+                        <span class="schedule-text-muted small text-uppercase fw-bold d-block">Zona / Turno</span>
+                        <span id="det-op-zone-shift" class="fw-semibold schedule-text-strong"></span>
                     </div>
                     <div>
-                        <span class="text-muted small text-uppercase fw-bold d-block">Estado</span>
+                        <span class="schedule-text-muted small text-uppercase fw-bold d-block">Estado</span>
                         <span id="det-op-status"></span>
                     </div>
                 </div>
 
                 {{-- Sección 1: Personal Asignado --}}
-                <div class="card border-0 shadow-sm overflow-hidden mb-4">
+                <div class="card schedule-table-card border-0 shadow-sm overflow-hidden mb-4">
                     <div class="details-section-assigned d-flex align-items-center">
                         <i class="bi bi-people-fill me-2 fs-5"></i>
                         <span class="fw-bold">Personal Asignado</span>
                     </div>
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light small text-uppercase">
+                            <thead class="schedule-table-thead small text-uppercase">
                                 <tr>
                                     <th style="width: 30%;">ROL</th>
                                     <th style="width: 70%;">NOMBRE</th>
@@ -45,7 +45,7 @@
                             </thead>
                             <tbody id="det-crews-body">
                                 <tr>
-                                    <td colspan="2" class="text-center py-3 text-muted">Cargando personal asignado...</td>
+                                    <td colspan="2" class="text-center py-3 schedule-text-muted">Cargando personal asignado...</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -53,17 +53,17 @@
                 </div>
 
                 {{-- Sección 2: Historial de Cambios --}}
-                <div class="card border-0 shadow-sm overflow-hidden mb-2">
+                <div class="card schedule-table-card border-0 shadow-sm overflow-hidden mb-2">
                     <div class="details-section-history d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center">
                             <i class="bi bi-clock-history me-2 fs-5"></i>
                             <span class="fw-bold">Historial de Cambios</span>
                         </div>
-                        <span id="det-history-count" class="badge bg-light text-dark">0 cambios</span>
+                        <span id="det-history-count" class="badge bg-secondary-subtle text-secondary-emphasis border">0 cambios</span>
                     </div>
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light small text-uppercase">
+                            <thead class="schedule-table-thead small text-uppercase">
                                 <tr>
                                     <th style="width: 18%;">FECHA</th>
                                     <th style="width: 15%;">TIPO</th>
@@ -74,7 +74,7 @@
                             </thead>
                             <tbody id="det-history-body">
                                 <tr>
-                                    <td colspan="5" class="text-center py-4 text-muted">
+                                    <td colspan="5" class="text-center py-4 schedule-text-muted">
                                         <i class="bi bi-info-circle me-1"></i> No se registran modificaciones para esta programación.
                                     </td>
                                 </tr>
@@ -84,7 +84,7 @@
                 </div>
             </div>
 
-            <div class="modal-footer bg-light py-2 px-4 justify-content-end">
+            <div class="modal-footer py-2 px-4 justify-content-end">
                 <button type="button" class="btn btn-danger px-4" data-bs-dismiss="modal">
                     <i class="bi bi-x me-1"></i> Cerrar
                 </button>
