@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\OperationController;
 use App\Http\Controllers\Admin\PersonnelController;
 use App\Http\Controllers\Admin\PersonnelGroupController;
 use App\Http\Controllers\Admin\PersonnelTypeController;
+use App\Http\Controllers\Admin\ScheduleController;
 use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\VacationController;
 use App\Http\Controllers\Admin\VehicleColorController;
@@ -155,6 +156,17 @@ Route::middleware([
             ->name('personnel-groups.toggle-status');
         Route::resource('personnel-groups', PersonnelGroupController::class)
             ->only(['index', 'store', 'update', 'destroy']);
+
+        // Programaciones (Avance 05)
+        Route::prefix('schedules')->name('schedules.')->group(function () {
+            Route::get('/', [ScheduleController::class, 'index'])->name('index');
+            Route::get('/massive', [ScheduleController::class, 'massive'])->name('massive');
+            Route::post('/validate-massive', [ScheduleController::class, 'validateMassive'])->name('validate-massive');
+            Route::post('/massive', [ScheduleController::class, 'storeMassive'])->name('store-massive');
+            Route::get('/{operation}/group-details', [ScheduleController::class, 'groupDetails'])->name('group-details');
+            Route::get('/{operation}/modify-data', [ScheduleController::class, 'modifyData'])->name('modify-data');
+            Route::post('/{operation}/modify', [ScheduleController::class, 'modifySchedule'])->name('modify');
+        });
 
         // Operación del día y recorridos (rama hugo). Las rutas fijas van antes de {operation}.
         Route::prefix('operations')->name('operations.')->group(function () {

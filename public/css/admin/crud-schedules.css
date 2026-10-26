@@ -1,0 +1,159 @@
+/* Estilos específicos para el Módulo de Programaciones (Avance 05) */
+
+.schedule-header-card {
+    background: var(--crud-surface, #ffffff);
+    border: 1px solid var(--crud-border, #e2e8f0);
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+/* Filtro por turno con botones tipo píldora */
+.shift-filter-btn {
+    border-radius: 20px;
+    padding: 0.35rem 1.1rem;
+    font-weight: 500;
+    font-size: 0.875rem;
+    transition: all 0.2s ease-in-out;
+}
+
+.shift-filter-btn.active {
+    background-color: #0d6efd;
+    color: #ffffff;
+    border-color: #0d6efd;
+    box-shadow: 0 2px 6px rgba(13, 110, 253, 0.3);
+}
+
+/* Tarjeta de feriados */
+.holidays-box {
+    background-color: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 0.5rem;
+    padding: 1rem 1.25rem;
+}
+
+/* Tarjetas de grupos de trabajo */
+.group-work-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    transition: all 0.25s ease;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.group-work-card:hover {
+    border-color: #0284c7;
+    box-shadow: 0 6px 16px rgba(2, 132, 199, 0.1);
+    transform: translateY(-2px);
+}
+
+.group-card-header {
+    background: #f1f5f9;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0.75rem 1rem;
+    border-top-left-radius: 0.75rem;
+    border-top-right-radius: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.group-card-body {
+    padding: 1.1rem;
+    flex: 1;
+}
+
+/* Alerta de validación general */
+.validation-general-box {
+    background-color: #fff1f2;
+    border: 1px solid #fecdd3;
+    border-left: 5px solid #e11d48;
+    border-radius: 0.5rem;
+    padding: 1.25rem 1.5rem;
+}
+
+/* Modal Modificar Programación - Tarjetas de Cambio */
+.change-section-card {
+    border-radius: 0.5rem;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 1rem;
+}
+
+.change-header-shift {
+    background: #0284c7;
+    color: #ffffff;
+    padding: 0.65rem 1rem;
+    font-weight: 600;
+}
+
+.change-header-vehicle {
+    background: #d97706;
+    color: #ffffff;
+    padding: 0.65rem 1rem;
+    font-weight: 600;
+}
+
+.change-header-personnel {
+    background: #16a34a;
+    color: #ffffff;
+    padding: 0.65rem 1rem;
+    font-weight: 600;
+}
+
+.change-header-registered {
+    background: #1b5f9e;
+    color: #ffffff;
+    padding: 0.65rem 1rem;
+    font-weight: 600;
+}
+
+/* Modal Detalles del Grupo */
+.details-section-assigned {
+    background: #16a34a;
+    color: #ffffff;
+    padding: 0.65rem 1rem;
+    font-weight: 600;
+    border-top-left-radius: 0.5rem;
+    border-top-right-radius: 0.5rem;
+}
+
+.details-section-history {
+    background: #1b5f9e;
+    color: #ffffff;
+    padding: 0.65rem 1rem;
+    font-weight: 600;
+    border-top-left-radius: 0.5rem;
+    border-top-right-radius: 0.5rem;
+}
+
+/* Badges y chips */
+.badge-role-conductor {
+    background-color: #0284c7;
+    color: #ffffff;
+}
+
+.badge-role-ayudante {
+    background-color: #16a34a;
+    color: #ffffff;
+}
+
+.badge-change-turno {
+    background-color: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+.badge-change-vehiculo {
+    background-color: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+}
+
+.badge-change-personal {
+    background-color: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}

@@ -83,6 +83,7 @@
             font-weight: 600;
         }
         .op-status-PROGRAMADA { background: var(--crud-surface-muted); color: var(--crud-text-strong); border: 1px solid var(--crud-border); }
+        .op-status-REPROGRAMADO { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
         .op-status-EN_RECORRIDO { background: rgba(27, 95, 158, 0.25); color: var(--crud-focus); border: 1px solid var(--crud-focus); animation: pulse 2s infinite; }
         .op-status-FINALIZADA { background: var(--crud-status-active-bg); color: var(--crud-status-active-text); }
         .op-status-CANCELADA { background: var(--crud-status-inactive-bg); color: var(--crud-status-inactive-text); }
@@ -230,6 +231,7 @@
                             <select name="status" class="form-select">
                                 <option value="">Todos los estados</option>
                                 <option value="PROGRAMADA" {{ request('status') === 'PROGRAMADA' ? 'selected' : '' }}>PROGRAMADA</option>
+                                <option value="REPROGRAMADO" {{ request('status') === 'REPROGRAMADO' ? 'selected' : '' }}>REPROGRAMADO</option>
                                 <option value="EN_RECORRIDO" {{ request('status') === 'EN_RECORRIDO' ? 'selected' : '' }}>EN RECORRIDO</option>
                                 <option value="FINALIZADA" {{ request('status') === 'FINALIZADA' ? 'selected' : '' }}>FINALIZADA</option>
                             </select>
@@ -317,7 +319,7 @@
                             <td class="crud-actions-cell">
                                 <div class="crud-actions">
                                     {{-- Botón Iniciar Recorrido (con confirmación en modal según SCRUM) --}}
-                                    @if ($op->status === 'PROGRAMADA')
+                                    @if (in_array($op->status, ['PROGRAMADA', 'REPROGRAMADO']))
                                         <button type="button" class="btn btn-sm {{ $canStart ? 'btn-success' : 'btn-outline-secondary' }} js-btn-start"
                                             data-bs-toggle="modal" data-bs-target="#modal-start-operation"
                                             data-code="{{ $op->code }}"

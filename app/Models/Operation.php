@@ -5,7 +5,9 @@ namespace App\Models;
 use Database\Factories\OperationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class Operation extends Model
 {
@@ -13,6 +15,8 @@ class Operation extends Model
     use HasFactory;
 
     public const STATUS_SCHEDULED = 'PROGRAMADA';
+
+    public const STATUS_RESCHEDULED = 'REPROGRAMADO';
 
     public const STATUS_IN_PROGRESS = 'EN_RECORRIDO';
 
@@ -24,12 +28,16 @@ class Operation extends Model
      * @var list<string>
      */
     protected $fillable = [
+        'personnel_group_id',
         'code',
         'date',
         'shift',
+        'shift_id',
         'zone',
+        'zone_id',
         'route_name',
         'vehicle',
+        'vehicle_id',
         'vehicle_status',
         'status',
         'scheduled_start_time',
@@ -67,6 +75,26 @@ class Operation extends Model
         });
     }
 
+    public function personnelGroup(): BelongsTo
+    {
+        return $this->belongsTo(PersonnelGroup::class);
+    }
+
+    public function shiftModel(): BelongsTo
+    {
+        return $this->belongsTo(Shift::class, 'shift_id');
+    }
+
+    public function zoneModel(): BelongsTo
+    {
+        return $this->belongsTo(Zone::class, 'zone_id');
+    }
+
+    public function vehicleModel(): BelongsTo
+    {
+        return $this->belongsTo(Vehicle::class, 'vehicle_id');
+    }
+
     /**
      * Integrantes de la tripulación asignados.
      */
@@ -83,8 +111,23 @@ class Operation extends Model
         return $this->hasMany(OperationCrew::class)->where('is_active', true);
     }
 
+    public function driverCrew(): ?OperationCrew
+    {
+        return $this->activeCrews->first(fn ($c) => str_contains(strtolower($c->role), 'conductor') || str_contains(strtolower($c->role), 'chofer'));
+    }
+
+    public function assistantCrews(): Collection
+    {
+        return $this->activeCrews->filter(fn ($c) => str_contains(strtolower($c->role), 'ayudante'));
+    }
+
+    public function assistantsText(): string
+    {
+        return $this->assistantCrews()->pluck('person_name')->implode(', ');
+    }
+
     /**
-     * Bitácora de sustituciones.
+     * Bitácora de sustituciones y reprogramaciones.
      */
     public function substitutions(): HasMany
     {
@@ -110,7 +153,7 @@ class Operation extends Model
     {
         $reasons = [];
 
-        if ($this->status !== self::STATUS_SCHEDULED) {
+        if (! in_array($this->status, [self::STATUS_SCHEDULED, self::STATUS_RESCHEDULED], true)) {
             $reasons[] = "La operación ya fue iniciada, finalizada o cancelada (Estado actual: {$this->status}).";
         }
 
@@ -154,7 +197,7 @@ class Operation extends Model
      */
     public function acceptsSubstitutions(): bool
     {
-        return in_array($this->status, [self::STATUS_SCHEDULED, self::STATUS_IN_PROGRESS], true);
+        return in_array($this->status, [self::STATUS_SCHEDULED, self::STATUS_RESCHEDULED, self::STATUS_IN_PROGRESS], true);
     }
 
     /**

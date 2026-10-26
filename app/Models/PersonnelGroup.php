@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PersonnelGroup extends Model
 {
@@ -91,5 +92,10 @@ class PersonnelGroup extends Model
         }
 
         return implode(', ', $assistants);
+    }
+
+    public function operations(): HasMany
+    {
+        return $this->hasMany(Operation::class);
     }
 }

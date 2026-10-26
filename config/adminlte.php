@@ -927,6 +927,18 @@ return [
                     'icon' => 'bi bi-people',
                     'active' => ['admin/personnel-groups*'],
                 ],
+                [
+                    'text' => 'Programaciones',
+                    'route' => 'admin.schedules.index',
+                    'icon' => 'bi bi-calendar-check',
+                    'active' => ['admin/schedules', 'admin/schedules/*'],
+                ],
+                [
+                    'text' => 'Programación masiva',
+                    'route' => 'admin.schedules.massive',
+                    'icon' => 'bi bi-calendar2-range',
+                    'active' => ['admin/schedules/massive*'],
+                ],
             ],
         ],
         [

@@ -41,6 +41,11 @@ class Holiday extends Model
         return $query->whereYear('date', $year);
     }
 
+    public function scopeBetweenDates(Builder $query, string $startDate, string $endDate): Builder
+    {
+        return $query->whereBetween('date', [$startDate, $endDate]);
+    }
+
     public function isActive(): bool
     {
         return $this->status === self::STATUS_ACTIVE;

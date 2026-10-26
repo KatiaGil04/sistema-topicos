@@ -16,6 +16,7 @@ class OperationSubstitution extends Model
         'outgoing_resource',
         'incoming_resource',
         'reason',
+        'description',
         'authorized_by',
         'substituted_at',
     ];

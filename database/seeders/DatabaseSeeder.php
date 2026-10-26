@@ -40,5 +40,7 @@ class DatabaseSeeder extends Seeder
         $this->call(DistrictSeeder::class);
         $this->call(SectorSeeder::class);
         $this->call(ZoneSeeder::class);
+        $this->call(HolidaySeeder::class);
+        $this->call(PersonnelGroupSeeder::class);
     }
 }
