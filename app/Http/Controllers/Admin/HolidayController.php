@@ -4,177 +4,136 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Holiday;
+use App\PeruHolidayCalendar;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class HolidayController extends Controller
 {
     public function index(Request $request): View|JsonResponse
     {
-        if ($request->wantsJson() || $request->ajax()) {
-            $query = Holiday::query();
+        $filters = $request->validate([
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+            'status' => ['nullable', Rule::in(['0', '1'])],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
 
-            if ($request->filled('start_date')) {
-                $query->whereDate('date', '>=', $request->input('start_date'));
-            }
-
-            if ($request->filled('end_date')) {
-                $query->whereDate('date', '<=', $request->input('end_date'));
-            }
-
-            if ($request->filled('status')) {
-                $query->where('status', (int) $request->input('status'));
-            }
-
-            $holidays = $query->orderBy('date')->get();
-
-            $data = $holidays->map(fn (Holiday $h) => [
-                'id' => $h->id,
-                'date' => $h->date?->format('Y-m-d'),
-                'date_formatted' => $h->date?->format('d/m/Y'),
-                'name' => $h->name,
-                'status' => $h->status,
-                'status_label' => $h->statusLabel(),
-                'day_name' => $h->dayName(),
-                'is_official' => $h->is_official,
-                'created_at' => $h->created_at?->format('d/m/Y'),
-                'created_at_sort' => $h->created_at?->format('Y-m-d H:i:s'),
-                'updated_at' => $h->updated_at?->format('d/m/Y'),
-            ]);
-
-            return response()->json(['data' => $data]);
+        if (! $request->wantsJson() && ! $request->ajax()) {
+            return view('admin.holidays.index', ['year' => today()->year]);
         }
 
-        $currentYear = (int) date('Y');
-        $totalHolidays = Holiday::count();
-        $activeHolidays = Holiday::where('status', Holiday::STATUS_ACTIVE)->count();
-        $inactiveHolidays = Holiday::where('status', Holiday::STATUS_INACTIVE)->count();
+        $query = Holiday::query();
+        if (isset($filters['start_date'])) {
+            $query->whereDate('date', '>=', $filters['start_date']);
+        }
+        if (isset($filters['end_date'])) {
+            $query->whereDate('date', '<=', $filters['end_date']);
+        }
+        if (isset($filters['status'])) {
+            $query->where('is_active', (bool) $filters['status']);
+        }
+        if (isset($filters['search'])) {
+            $query->where('description', 'like', '%'.$filters['search'].'%');
+        }
 
-        return view('admin.holidays.index', compact(
-            'totalHolidays',
-            'activeHolidays',
-            'inactiveHolidays',
-            'currentYear'
-        ));
+        $holidays = $query->orderBy('date')->get()->map(fn (Holiday $holiday): array => [
+            'id' => $holiday->id,
+            'date' => $holiday->date->format('Y-m-d'),
+            'date_display' => $holiday->date->format('d/m/Y'),
+            'description' => $holiday->description,
+            'status' => (int) $holiday->is_active,
+            'is_active' => (int) $holiday->is_active,
+            'day_name' => ucfirst($holiday->date->locale('es')->dayName),
+            'created_at_sort' => $holiday->created_at?->format('Y-m-d H:i:s'),
+            'created_at_full' => $holiday->created_at?->format('d/m/Y H:i'),
+            'updated_at_full' => $holiday->updated_at?->format('d/m/Y H:i'),
+        ]);
+
+        return response()->json(['data' => $holidays]);
     }
 
     public function store(Request $request): JsonResponse|RedirectResponse
     {
-        $validated = $request->validate([
-            'date' => ['required', 'date', 'unique:holidays,date'],
-            'name' => ['required', 'string', 'max:150'],
-            'status' => ['required', 'in:0,1'],
-        ], [
-            'date.required' => 'La fecha del feriado es obligatoria.',
-            'date.unique' => 'Ya existe un feriado registrado para esta fecha.',
-            'name.required' => 'La descripción del feriado es obligatoria.',
-        ]);
+        $holiday = Holiday::create($this->validated($request));
 
-        $holiday = Holiday::create([
-            'date' => $validated['date'],
-            'name' => $validated['name'],
-            'status' => (int) $validated['status'],
-            'is_official' => false,
-        ]);
-
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
-                'success' => true,
-                'message' => 'Feriado registrado correctamente.',
-                'holiday' => $holiday,
-            ]);
-        }
-
-        return redirect()->route('admin.holidays.index')
-            ->with('success', 'Feriado registrado correctamente.');
+        return $this->respond($request, 'Feriado registrado correctamente.', $holiday);
     }
 
     public function update(Request $request, Holiday $holiday): JsonResponse|RedirectResponse
     {
-        $validated = $request->validate([
-            'date' => ['required', 'date', 'unique:holidays,date,'.$holiday->id],
-            'name' => ['required', 'string', 'max:150'],
-            'status' => ['required', 'in:0,1'],
-        ], [
-            'date.required' => 'La fecha del feriado es obligatoria.',
-            'date.unique' => 'Ya existe un feriado registrado para esta fecha.',
-            'name.required' => 'La descripción del feriado es obligatoria.',
-        ]);
+        $holiday->update($this->validated($request, $holiday));
 
-        $holiday->update([
-            'date' => $validated['date'],
-            'name' => $validated['name'],
-            'status' => (int) $validated['status'],
-        ]);
-
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
-                'success' => true,
-                'message' => 'Feriado actualizado correctamente.',
-                'holiday' => $holiday,
-            ]);
-        }
-
-        return redirect()->route('admin.holidays.index')
-            ->with('success', 'Feriado actualizado correctamente.');
+        return $this->respond($request, 'Feriado actualizado correctamente.', $holiday->fresh());
     }
 
-    public function toggleStatus(Holiday $holiday): JsonResponse
+    public function toggleStatus(Request $request, Holiday $holiday): JsonResponse|RedirectResponse
     {
-        $holiday->status = $holiday->status === Holiday::STATUS_ACTIVE
-            ? Holiday::STATUS_INACTIVE
-            : Holiday::STATUS_ACTIVE;
-        $holiday->save();
+        $holiday->update(['is_active' => ! $holiday->is_active]);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Estado del feriado actualizado correctamente.',
-            'status' => $holiday->status,
-            'status_label' => $holiday->statusLabel(),
-        ]);
+        return $this->respond(
+            $request,
+            $holiday->is_active ? 'Feriado activado.' : 'Feriado desactivado.',
+            $holiday->fresh(),
+        );
     }
 
-    public function destroy(Holiday $holiday): JsonResponse|RedirectResponse
+    public function destroy(Request $request, Holiday $holiday): JsonResponse|RedirectResponse
     {
         $holiday->delete();
 
-        if (request()->wantsJson() || request()->ajax()) {
-            return response()->json([
-                'success' => true,
-                'message' => 'Feriado eliminado correctamente.',
-            ]);
-        }
-
-        return redirect()->route('admin.holidays.index')
-            ->with('success', 'Feriado eliminado correctamente.');
+        return $this->respond($request, 'Feriado eliminado correctamente.');
     }
 
-    public function loadPeruvianHolidays(Request $request): JsonResponse
+    public function loadPeru(Request $request, PeruHolidayCalendar $calendar): JsonResponse|RedirectResponse
     {
-        $year = (int) $request->input('year', date('Y'));
-        $holidaysList = Holiday::getPeruvianHolidaysForYear($year);
-
-        $insertedCount = 0;
-        foreach ($holidaysList as $h) {
-            $created = Holiday::firstOrCreate(
-                ['date' => $h['date']],
-                [
-                    'name' => $h['name'],
-                    'status' => Holiday::STATUS_ACTIVE,
-                    'is_official' => true,
-                ]
-            );
-
-            if ($created->wasRecentlyCreated) {
-                $insertedCount++;
-            }
+        $year = today()->year;
+        $dates = $calendar->forYear($year);
+        $now = now();
+        $rows = [];
+        foreach ($dates as $date => $description) {
+            $rows[] = [
+                'date' => $date,
+                'description' => $description,
+                'is_active' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
         }
 
-        return response()->json([
-            'success' => true,
-            'message' => "Se procesaron los feriados oficiales del Perú para el año {$year}. Se agregaron {$insertedCount} feriados nuevos.",
+        $inserted = DB::table('holidays')->insertOrIgnore($rows);
+
+        $message = $inserted === 0
+            ? "Los feriados nacionales de {$year} ya se habían cargado antes. No hay feriados nuevos para agregar."
+            : "Se cargaron {$inserted} feriados nacionales de {$year}. Los existentes se conservaron.";
+
+        return $this->respond($request, $message);
+    }
+
+    private function respond(Request $request, string $message, ?Holiday $holiday = null): JsonResponse|RedirectResponse
+    {
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => $message, 'data' => $holiday]);
+        }
+
+        return to_route('admin.holidays.index')->with('success', $message);
+    }
+
+    /** @return array{date: string, description: string, is_active: bool} */
+    private function validated(Request $request, ?Holiday $holiday = null): array
+    {
+        $data = $request->validate([
+            'date' => ['required', 'date', Rule::unique('holidays', 'date')->ignore($holiday?->id)],
+            'description' => ['required', 'string', 'max:180'],
+            'is_active' => ['required', 'boolean'],
         ]);
+
+        $data['is_active'] = (bool) $data['is_active'];
+
+        return $data;
     }
 }

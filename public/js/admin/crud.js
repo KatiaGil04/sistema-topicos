@@ -405,18 +405,16 @@
     });
 
     // ---------------------------------------------------------------------
-    // Listados: DataTable con fuente AJAX + filtros, reutilizable por módulo
+    // Listados: DataTable con datos AJAX o filas existentes + filtros reutilizables
     // ---------------------------------------------------------------------
 
     function initListing(opts) {
         if (!window.jQuery) return null;
         const $ = window.jQuery;
 
-        const table = $(opts.table).DataTable({
+        const config = {
             processing: true,
             serverSide: false,
-            ajax: { url: opts.ajaxUrl, dataSrc: 'data' },
-            columns: opts.columns,
             order: opts.order || [[0, 'asc']],
             pageLength: opts.pageLength || 5,
             lengthMenu: opts.lengthMenu || [5, 10, 25, 50],
@@ -439,7 +437,13 @@
                 },
                 opts.language || {}
             ),
-        });
+        };
+        if (opts.ajaxUrl) {
+            config.ajax = { url: opts.ajaxUrl, dataSrc: 'data' };
+            config.columns = opts.columns;
+        }
+
+        const table = $(opts.table).DataTable(config);
 
         if (opts.globalFilter) {
             $(opts.globalFilter).on('input', function () {

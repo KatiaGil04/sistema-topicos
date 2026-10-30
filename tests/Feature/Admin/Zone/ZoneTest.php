@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin\Zone;
 
+use App\Models\District;
 use App\Models\Sector;
 use App\Models\User;
 use App\Models\Zone;
@@ -40,11 +41,46 @@ class ZoneTest extends TestCase
         $zone = Zone::factory()->create();
 
         $this->get(route('admin.zones.create'))->assertOk()
-            ->assertViewIs('admin.zones.editor')->assertViewHas('mode', 'create');
+            ->assertViewIs('admin.zones.editor')->assertViewHas('mode', 'create')
+            ->assertSee('Volver al listado')->assertDontSee('btn-close js-zone-leave');
         $this->get(route('admin.zones.edit', $zone))->assertOk()
-            ->assertViewIs('admin.zones.editor')->assertViewHas('mode', 'edit');
+            ->assertViewIs('admin.zones.editor')->assertViewHas('mode', 'edit')
+            ->assertSee('Volver al listado');
         $this->get(route('admin.zones.show', $zone))->assertOk()
-            ->assertViewIs('admin.zones.editor')->assertViewHas('mode', 'view');
+            ->assertViewIs('admin.zones.editor')->assertViewHas('mode', 'view')
+            ->assertSee('Volver al listado');
+    }
+
+    public function test_map_explorer_lists_all_registered_zones_with_their_boundaries_and_location(): void
+    {
+        $district = District::factory()->create([
+            'name' => 'José Leonardo Ortiz',
+            'province' => 'Chiclayo',
+            'department' => 'Lambayeque',
+        ]);
+        $sector = Sector::factory()->create(['district_id' => $district->id]);
+        $active = Zone::factory()->create(['sector_id' => $sector->id, 'name' => 'Zona A']);
+        Zone::factory()->create(['sector_id' => $sector->id, 'name' => 'Zona B', 'status' => Zone::STATUS_INACTIVE]);
+
+        $this->get(route('admin.zones.index'))
+            ->assertOk()->assertSee(route('admin.zones.map'))->assertSee('Ver mapa de zonas');
+        $mapPage = $this->get(route('admin.zones.map'))
+            ->assertOk()->assertViewIs('admin.zones.map')
+            ->assertSee('zones-map-page')->assertSee('Volver al listado')
+            ->assertDontSee('zones-map-modal');
+        $document = new \DOMDocument;
+        @$document->loadHTML($mapPage->getContent());
+        $this->assertSame(1, (new \DOMXPath($document))
+            ->query('//*[@id="zones-map-page"]//*[@id="zones-map"]')->length);
+
+        $this->getJson(route('admin.zones.map-data'))
+            ->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.name', 'Zona A')
+            ->assertJsonPath('data.0.coordinates', $active->coordinates)
+            ->assertJsonPath('data.0.district_name', 'José Leonardo Ortiz')
+            ->assertJsonPath('data.0.province', 'Chiclayo')
+            ->assertJsonPath('data.0.department', 'Lambayeque')
+            ->assertJsonPath('data.1.status', Zone::STATUS_INACTIVE);
     }
 
     public function test_storing_a_zone_calculates_its_area_from_the_polygon(): void

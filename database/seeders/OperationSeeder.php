@@ -14,7 +14,9 @@ class OperationSeeder extends Seeder
      */
     public function run(): void
     {
-        Operation::query()->delete();
+        if (Operation::query()->exists()) {
+            return;
+        }
 
         // 1. Operación Lista para Iniciar en José Leonardo Ortiz (Asistencia completa)
         $op1 = Operation::create([

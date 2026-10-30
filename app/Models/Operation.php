@@ -28,6 +28,7 @@ class Operation extends Model
      * @var list<string>
      */
     protected $fillable = [
+        'schedule_id',
         'personnel_group_id',
         'code',
         'date',
@@ -78,6 +79,11 @@ class Operation extends Model
     public function personnelGroup(): BelongsTo
     {
         return $this->belongsTo(PersonnelGroup::class);
+    }
+
+    public function schedule(): BelongsTo
+    {
+        return $this->belongsTo(Schedule::class);
     }
 
     public function shiftModel(): BelongsTo

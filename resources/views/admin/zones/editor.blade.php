@@ -1,7 +1,6 @@
 {{--
     Pantalla única para registrar, editar y ver una zona ($mode = create | edit | view).
-    Usa el mismo aspecto que los modales de los demás CRUD (.crud-modal), pero como página,
-    porque el mapa necesita espacio. El envío lo hace crud.js (form[data-crud-page]).
+    El formulario y el mapa ocupan la página completa. El envío lo hace crud.js (form[data-crud-page]).
 --}}
 @extends('layouts.admin.crud')
 
@@ -30,7 +29,7 @@
 @stop
 
 @section('crud-content')
-    <div class="crud-modal crud-zone-editor">
+    <div class="crud-zone-editor">
         <form id="zone-form" method="POST" novalidate
             action="{{ $isEdit ? route('admin.zones.update', $zone) : route('admin.zones.store') }}"
             @unless ($isView) data-crud-page data-redirect="{{ route('admin.zones.index') }}" @endunless>
@@ -39,21 +38,18 @@
                 @method('PUT')
             @endif
 
-            <div class="modal-header">
-                <div class="crud-modal-heading">
-                    <span class="crud-modal-icon" aria-hidden="true">
-                        <i class="bi bi-map"></i>
-                    </span>
-                    <div>
-                        <h1 class="modal-title">{{ $title }}</h1>
-                        <p class="crud-modal-description">{{ $description }}</p>
-                    </div>
+            <header class="crud-zone-editor__header">
+                <div>
+                    <h1>{{ $title }}</h1>
+                    <p>{{ $description }}</p>
                 </div>
-                <a href="{{ route('admin.zones.index') }}" class="btn-close js-zone-leave" aria-label="Volver al listado"></a>
-            </div>
+                <a href="{{ route('admin.zones.index') }}" class="btn btn-outline-secondary js-zone-leave">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver al listado
+                </a>
+            </header>
 
             <div class="crud-zone-editor__body">
-                <div class="modal-body crud-zone-editor__form">
+                <div class="crud-zone-editor__form">
                     <h2 class="crud-zone-section">Ubicación</h2>
 
                     <div class="mb-3">
@@ -163,7 +159,7 @@
                 </div>
             </div>
 
-            <div class="modal-footer">
+            <footer class="crud-zone-editor__footer">
                 @if ($isView)
                     <a href="{{ route('admin.zones.index') }}" class="btn btn-light">Volver</a>
                     <a href="{{ route('admin.zones.edit', $zone) }}" class="btn btn-primary">
@@ -177,7 +173,7 @@
                         <span>{{ $isEdit ? 'Guardar cambios' : 'Guardar zona' }}</span>
                     </button>
                 @endif
-            </div>
+            </footer>
         </form>
     </div>
 @stop

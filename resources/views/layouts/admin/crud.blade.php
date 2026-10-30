@@ -45,6 +45,7 @@
                     title: 'Revisa los datos',
                     html: @json(implode('<br>', array_map('e', $errors->all()))),
                     icon: 'warning',
+                    confirmButtonText: 'Entendido',
                 });
             });
         </script>

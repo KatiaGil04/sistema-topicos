@@ -36,6 +36,13 @@
     margin: 0;
 }
 
+.crud-header__actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
 .crud-header__button {
     align-items: center;
     background: var(--crud-primary);
@@ -60,6 +67,11 @@
 }
 
 @media (max-width: 575.98px) {
+    .crud-header__actions,
+    .crud-header__actions > form {
+        width: 100%;
+    }
+
     .crud-header__button {
         justify-content: center;
         width: 100%;

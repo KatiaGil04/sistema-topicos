@@ -128,6 +128,9 @@ Route::middleware([
             ->name('shifts.toggle-status');
 
         // Zonas: crear, editar y ver son páginas (no modal) porque necesitan el mapa a pantalla completa.
+        // Zonas: crear, editar y ver son páginas porque necesitan el mapa a pantalla completa.
+        Route::get('zones/map', [ZoneController::class, 'map'])->name('zones.map');
+        Route::get('zones/map-data', [ZoneController::class, 'mapData'])->name('zones.map-data');
         Route::resource('zones', ZoneController::class);
         Route::patch('zones/{zone}/status', [ZoneController::class, 'toggleStatus'])
             ->name('zones.toggle-status');
@@ -147,7 +150,7 @@ Route::middleware([
             ->only(['index', 'create', 'store', 'show']);
 
         // Feriados (Avance 04)
-        Route::post('holidays/load-peru', [HolidayController::class, 'loadPeruvianHolidays'])
+        Route::post('holidays/load-peru', [HolidayController::class, 'loadPeru'])
             ->name('holidays.load-peru');
         Route::patch('holidays/{holiday}/toggle-status', [HolidayController::class, 'toggleStatus'])
             ->name('holidays.toggle-status');
@@ -155,8 +158,6 @@ Route::middleware([
             ->only(['index', 'store', 'update', 'destroy']);
 
         // Grupos de personal (Avance 04)
-        Route::patch('personnel-groups/{personnel_group}/toggle-status', [PersonnelGroupController::class, 'toggleStatus'])
-            ->name('personnel-groups.toggle-status');
         Route::resource('personnel-groups', PersonnelGroupController::class)
             ->only(['index', 'store', 'update', 'destroy']);
 

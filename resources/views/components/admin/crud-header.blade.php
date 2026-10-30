@@ -20,12 +20,15 @@
         <p class="crud-header__description">{{ $description }}</p>
     </div>
 
-    @if ($showButton)
-        <a href="{{ $buttonTarget ? '#' : $buttonRoute }}"
-            @if ($buttonTarget) data-bs-toggle="modal" data-bs-target="{{ $buttonTarget }}" @endif
-            class="crud-header__button">
-            <i class="{{ $buttonIcon }}" aria-hidden="true"></i>
-            <span>{{ $buttonText }}</span>
-        </a>
-    @endif
+    <div class="crud-header__actions">
+        {{ $actions ?? '' }}
+        @if ($showButton)
+            <a href="{{ $buttonTarget ? '#' : $buttonRoute }}"
+                @if ($buttonTarget) data-bs-toggle="modal" data-bs-target="{{ $buttonTarget }}" @endif
+                class="crud-header__button">
+                <i class="{{ $buttonIcon }}" aria-hidden="true"></i>
+                <span>{{ $buttonText }}</span>
+            </a>
+        @endif
+    </div>
 </header>
