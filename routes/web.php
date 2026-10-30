@@ -3,13 +3,19 @@
 use App\Http\Controllers\Admin\AttendanceController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\BrandModelController;
+use App\Http\Controllers\Admin\ChangeReasonController;
 use App\Http\Controllers\Admin\ContractController;
 use App\Http\Controllers\Admin\ContractTypeController;
+use App\Http\Controllers\Admin\HolidayController;
 use App\Http\Controllers\Admin\IncidentController;
 use App\Http\Controllers\Admin\IncidentTypeController;
 use App\Http\Controllers\Admin\OperationController;
 use App\Http\Controllers\Admin\PersonnelController;
+use App\Http\Controllers\Admin\PersonnelGroupController;
 use App\Http\Controllers\Admin\PersonnelTypeController;
+use App\Http\Controllers\Admin\ScheduleChangeController;
+use App\Http\Controllers\Admin\ScheduleController;
+use App\Http\Controllers\Admin\ScheduleDashboardController;
 use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\VacationController;
 use App\Http\Controllers\Admin\VehicleColorController;
@@ -122,6 +128,9 @@ Route::middleware([
             ->name('shifts.toggle-status');
 
         // Zonas: crear, editar y ver son páginas (no modal) porque necesitan el mapa a pantalla completa.
+        // Zonas: crear, editar y ver son páginas porque necesitan el mapa a pantalla completa.
+        Route::get('zones/map', [ZoneController::class, 'map'])->name('zones.map');
+        Route::get('zones/map-data', [ZoneController::class, 'mapData'])->name('zones.map-data');
         Route::resource('zones', ZoneController::class);
         Route::patch('zones/{zone}/status', [ZoneController::class, 'toggleStatus'])
             ->name('zones.toggle-status');
@@ -140,6 +149,32 @@ Route::middleware([
         Route::resource('incidents', IncidentController::class)
             ->only(['index', 'create', 'store', 'show']);
 
+        // Feriados (Avance 04)
+        Route::post('holidays/load-peru', [HolidayController::class, 'loadPeru'])
+            ->name('holidays.load-peru');
+        Route::patch('holidays/{holiday}/toggle-status', [HolidayController::class, 'toggleStatus'])
+            ->name('holidays.toggle-status');
+        Route::resource('holidays', HolidayController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+
+        // Grupos de personal (Avance 04)
+        Route::resource('personnel-groups', PersonnelGroupController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+
+        // Programaciones (Avance 05 y Avance 06 Dashboard)
+        Route::prefix('schedules')->name('schedules.')->group(function () {
+            Route::get('/', [ScheduleController::class, 'index'])->name('index');
+            Route::get('/dashboard', [ScheduleDashboardController::class, 'index'])->name('dashboard');
+            Route::get('/{operation}/dashboard-editor', [ScheduleDashboardController::class, 'editorData'])->name('dashboard-editor');
+            Route::post('/{operation}/dashboard-update', [ScheduleDashboardController::class, 'updateFromDashboard'])->name('dashboard-update');
+            Route::get('/massive', [ScheduleController::class, 'massive'])->name('massive');
+            Route::post('/validate-massive', [ScheduleController::class, 'validateMassive'])->name('validate-massive');
+            Route::post('/massive', [ScheduleController::class, 'storeMassive'])->name('store-massive');
+            Route::get('/{operation}/group-details', [ScheduleController::class, 'groupDetails'])->name('group-details');
+            Route::get('/{operation}/modify-data', [ScheduleController::class, 'modifyData'])->name('modify-data');
+            Route::post('/{operation}/modify', [ScheduleController::class, 'modifySchedule'])->name('modify');
+        });
+
         // Operación del día y recorridos (rama hugo). Las rutas fijas van antes de {operation}.
         Route::prefix('operations')->name('operations.')->group(function () {
             Route::get('/', [OperationController::class, 'index'])->name('index');
@@ -153,5 +188,14 @@ Route::middleware([
             Route::post('/{operation}/substitute', [OperationController::class, 'substitute'])->name('substitute');
             Route::get('/{operation}', [OperationController::class, 'show'])->name('show');
         });
+
+        // Gestión de cambios (Avance 06: Motivos, Cambios Masivos y Detalle de Cambios)
+        Route::resource('change-reasons', ChangeReasonController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+
+        Route::post('schedule-changes/massive', [ScheduleChangeController::class, 'storeMassive'])
+            ->name('schedule-changes.store-massive');
+        Route::resource('schedule-changes', ScheduleChangeController::class)
+            ->only(['index', 'show', 'destroy']);
     });
 });

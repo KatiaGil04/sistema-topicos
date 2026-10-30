@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Builder;
 
 class ContractType extends Model
 {
@@ -13,6 +13,7 @@ class ContractType extends Model
     protected $table = 'contract_types';
 
     const STATUS_ACTIVE = 1;
+
     const STATUS_INACTIVE = 0;
 
     protected $fillable = [

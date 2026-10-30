@@ -6,12 +6,16 @@
 @section('plugins.Datatables', true)
 
 @section('crud-content')
-    <x-admin.crud-header
-        title="Gestión de zonas"
+    <x-admin.crud-header title="Gestión de zonas"
         description="Administra las zonas operativas de recolección y sus límites en el mapa"
-        button-text="Registrar zona"
-        :button-route="route('admin.zones.create')"
-    />
+        button-text="Registrar zona" :button-route="route('admin.zones.create')">
+        <x-slot:actions>
+            <a href="{{ route('admin.zones.map') }}" class="crud-header__button">
+                <i class="bi bi-map" aria-hidden="true"></i>
+                <span>Ver mapa de zonas</span>
+            </a>
+        </x-slot:actions>
+    </x-admin.crud-header>
 
     <div class="card crud-table-card">
         <div class="card-body">
@@ -69,6 +73,7 @@
             </div>
         </div>
     </div>
+
 @stop
 
 @section('js')

@@ -4,6 +4,7 @@
 
 @section('plugins.Jquery', true)
 @section('plugins.Datatables', true)
+@section('plugins.Select2', true)
 
 @section('crud-content')
     <x-admin.crud-header

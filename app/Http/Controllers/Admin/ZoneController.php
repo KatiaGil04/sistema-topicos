@@ -30,6 +30,29 @@ class ZoneController extends Controller
         ]);
     }
 
+    public function map(): View
+    {
+        return view('admin.zones.map');
+    }
+
+    public function mapData(): JsonResponse
+    {
+        $zones = Zone::with('sector.district')->orderBy('name')->get()
+            ->map(fn (Zone $zone): array => [
+                'id' => $zone->id,
+                'name' => $zone->name,
+                'description' => $zone->description,
+                'status' => $zone->status,
+                'coordinates' => $zone->coordinates ?? [],
+                'district_id' => $zone->sector?->district_id,
+                'district_name' => $zone->sector?->district?->name,
+                'province' => $zone->sector?->district?->province,
+                'department' => $zone->sector?->district?->department,
+            ]);
+
+        return response()->json(['data' => $zones]);
+    }
+
     /**
      * Crear, editar y ver usan la misma pantalla (admin.zones.editor); solo cambia el modo.
      */

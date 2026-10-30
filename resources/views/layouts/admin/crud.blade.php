@@ -1,6 +1,7 @@
 @extends('adminlte::page')
 
 @section('plugins.Sweetalert2', true)
+@section('plugins.Select2', true)
 
 @section('css')
     <link rel="stylesheet" href="{{ asset('css/admin/crud-base.css') }}">
@@ -44,6 +45,7 @@
                     title: 'Revisa los datos',
                     html: @json(implode('<br>', array_map('e', $errors->all()))),
                     icon: 'warning',
+                    confirmButtonText: 'Entendido',
                 });
             });
         </script>

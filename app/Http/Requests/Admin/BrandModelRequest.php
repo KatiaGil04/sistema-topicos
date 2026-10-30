@@ -16,9 +16,15 @@ class BrandModelRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $merge = [];
-        if (is_string($this->name)) $merge['name'] = trim($this->name);
-        if (is_string($this->code)) $merge['code'] = strtoupper(trim($this->code));
-        if ($merge) $this->merge($merge);
+        if (is_string($this->name)) {
+            $merge['name'] = trim($this->name);
+        }
+        if (is_string($this->code)) {
+            $merge['code'] = strtoupper(trim($this->code));
+        }
+        if ($merge) {
+            $this->merge($merge);
+        }
     }
 
     public function rules(): array

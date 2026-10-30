@@ -12,6 +12,7 @@ class OperationCrew extends Model
      */
     protected $fillable = [
         'operation_id',
+        'personnel_id',
         'person_name',
         'dni',
         'role',
@@ -33,5 +34,10 @@ class OperationCrew extends Model
     public function operation(): BelongsTo
     {
         return $this->belongsTo(Operation::class);
+    }
+
+    public function personnel(): BelongsTo
+    {
+        return $this->belongsTo(Personnel::class);
     }
 }

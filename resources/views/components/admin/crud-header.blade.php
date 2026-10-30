@@ -4,6 +4,8 @@
     'buttonText' => 'Registrar',
     'buttonRoute' => '#',
     'buttonTarget' => null,
+    'buttonIcon' => 'bi bi-plus-lg',
+    'showButton' => true,
 ])
 
 @once
@@ -18,10 +20,15 @@
         <p class="crud-header__description">{{ $description }}</p>
     </div>
 
-    <a href="{{ $buttonTarget ? '#' : $buttonRoute }}"
-        @if ($buttonTarget) data-bs-toggle="modal" data-bs-target="{{ $buttonTarget }}" @endif
-        class="crud-header__button">
-        <i class="bi bi-plus-lg" aria-hidden="true"></i>
-        <span>{{ $buttonText }}</span>
-    </a>
+    <div class="crud-header__actions">
+        {{ $actions ?? '' }}
+        @if ($showButton)
+            <a href="{{ $buttonTarget ? '#' : $buttonRoute }}"
+                @if ($buttonTarget) data-bs-toggle="modal" data-bs-target="{{ $buttonTarget }}" @endif
+                class="crud-header__button">
+                <i class="{{ $buttonIcon }}" aria-hidden="true"></i>
+                <span>{{ $buttonText }}</span>
+            </a>
+        @endif
+    </div>
 </header>

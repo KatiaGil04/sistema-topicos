@@ -13,7 +13,7 @@
         <!-- Personal -->
         <div class="col-md-6">
             <label for="contract-personnel-id" class="form-label">Personal <span class="text-danger">*</span></label>
-            <select id="contract-personnel-id" name="personnel_id" required class="form-select">
+            <select id="contract-personnel-id" name="personnel_id" required class="form-select select2" data-placeholder="Seleccione el personal...">
                 <option value="">Seleccione el personal...</option>
                 @foreach($personnelList as $p)
                     <option value="{{ $p->id }}">{{ $p->first_name }} {{ $p->last_name }} - {{ $p->dni }}</option>

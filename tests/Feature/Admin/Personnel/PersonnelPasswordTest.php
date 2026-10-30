@@ -4,7 +4,6 @@ namespace Tests\Feature\Admin\Personnel;
 
 use App\Models\Personnel;
 use App\Models\PersonnelType;
-use Database\Seeders\PersonnelTypeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;

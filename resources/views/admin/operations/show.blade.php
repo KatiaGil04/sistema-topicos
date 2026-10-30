@@ -4,6 +4,7 @@
 
 @section('css')
     @parent
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <style>
         .op-detail-card {
             background: var(--crud-surface) !important;
@@ -131,6 +132,25 @@
             </div>
         </div>
 
+        {{-- Mapa de Ruta Realizada y Polígono de Zona (Fila 12 / N° 11) --}}
+        <div class="card op-detail-card shadow-sm mb-4">
+            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold">
+                    <i class="bi bi-map me-1"></i> 3. Trazabilidad Geográfica: Polígono de Zona y Trayectoria GPS
+                </h6>
+                <span class="badge bg-primary-subtle text-primary">{{ $operation->zone }}</span>
+            </div>
+            <div class="card-body p-0">
+                <div id="operation-detail-map" style="height: 380px; width: 100%;"></div>
+            </div>
+            <div class="card-footer py-2 small d-flex flex-wrap gap-3" style="background: var(--crud-surface-muted);">
+                <span><i class="bi bi-square-fill text-primary me-1"></i> Polígono de Zona</span>
+                <span><i class="bi bi-dash-lg text-danger fw-bold me-1"></i> Trayectoria GPS Realizada</span>
+                <span><i class="bi bi-geo-alt-fill text-success me-1"></i> Inicio</span>
+                <span><i class="bi bi-truck text-primary me-1"></i> Última Posición</span>
+            </div>
+        </div>
+
         {{-- Tripulación y Bitácora de Sustituciones --}}
         <div class="row g-3 mb-4">
             <div class="col-md-6">
@@ -219,14 +239,14 @@
         </div>
 
         {{-- Incidencias Relacionadas --}}
-        <div class="card border-0 shadow-sm rounded-3 mb-3">
-            <div class="card-header bg-light py-2 border-bottom">
-                <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-exclamation-triangle me-1"></i> Incidencias Registradas en esta Operación / Zona</h6>
+        <div class="card op-detail-card shadow-sm rounded-3 mb-3">
+            <div class="card-header py-2">
+                <h6 class="mb-0 fw-bold" style="color: var(--crud-text-strong);"><i class="bi bi-exclamation-triangle me-1"></i> Incidencias Registradas en esta Operación / Zona</h6>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-hover mb-0 small">
-                        <thead class="table-light">
+                        <thead>
                             <tr>
                                 <th>Código</th>
                                 <th>Tipo</th>
@@ -234,20 +254,30 @@
                                 <th>Estado</th>
                                 <th>Descripción</th>
                                 <th>Fecha y hora</th>
+                                <th class="text-end">Acción</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($relatedIncidents as $inc)
                                 <tr>
-                                    <td class="fw-bold text-primary">{{ $inc->code }}</td>
+                                    <td class="fw-bold">
+                                        <a href="{{ route('admin.incidents.show', $inc) }}" class="text-primary text-decoration-none">
+                                            {{ $inc->code }}
+                                        </a>
+                                    </td>
                                     <td>{{ $inc->incidentType?->name ?? 'General' }}</td>
                                     <td><span class="badge bg-warning text-dark">{{ ucfirst($inc->urgency) }}</span></td>
-                                    <td><span class="badge bg-secondary">{{ ucfirst($inc->status) }}</span></td>
+                                    <td><span class="badge bg-secondary">{{ ucfirst(str_replace('_', ' ', $inc->status)) }}</span></td>
                                     <td>{{ Str::limit($inc->description, 60) }}</td>
                                     <td>{{ $inc->reported_at?->format('d/m/Y H:i') }}</td>
+                                    <td class="text-end">
+                                        <a href="{{ route('admin.incidents.show', $inc) }}" class="btn btn-xs btn-outline-primary py-0 px-2" title="Ver incidencia">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="6" class="text-center text-muted py-3">Sin incidencias registradas en esta zona o vehículo.</td></tr>
+                                <tr><td colspan="7" class="text-center text-muted py-3">Sin incidencias registradas en esta zona o vehículo.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -256,3 +286,74 @@
         </div>
     </div>
 @stop
+
+@push('js')
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        window._AdminLTE_Ready(() => {
+            const mapContainer = document.getElementById('operation-detail-map');
+            if (!mapContainer) return;
+
+            const map = L.map('operation-detail-map').setView([-6.7622, -79.8415], 14);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+
+            const polygonData = @json($zonePolygon ?? []);
+            const trajectoryPoints = @json($gpsTrajectory->map(fn($p) => [(float)$p->latitude, (float)$p->longitude])->values());
+            const boundsGroup = [];
+
+            // 1. Dibujar Polígono de la Zona (Fabiana)
+            if (Array.isArray(polygonData) && polygonData.length >= 3) {
+                const zoneLayer = L.polygon(polygonData, {
+                    color: '#012549',
+                    fillColor: '#3b82f6',
+                    fillOpacity: 0.18,
+                    weight: 2
+                }).addTo(map);
+                zoneLayer.bindTooltip("Zona: {{ $operation->zone }}", { sticky: true });
+                boundsGroup.push(zoneLayer);
+            }
+
+            // 2. Dibujar Trayectoria GPS (recorrido real)
+            if (Array.isArray(trajectoryPoints) && trajectoryPoints.length > 0) {
+                if (trajectoryPoints.length > 1) {
+                    const routeLayer = L.polyline(trajectoryPoints, {
+                        color: '#dc3545',
+                        weight: 4,
+                        opacity: 0.9,
+                        dashArray: '6, 6'
+                    }).addTo(map);
+                    boundsGroup.push(routeLayer);
+                }
+
+                // Marcador de Inicio
+                const startPoint = trajectoryPoints[0];
+                const startIcon = L.divIcon({
+                    html: '<div style="background:#28a745;color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.3);border:2px solid #fff;"><i class="bi bi-play-fill"></i></div>',
+                    iconSize: [28, 28],
+                    iconAnchor: [14, 14]
+                });
+                L.marker(startPoint, { icon: startIcon }).addTo(map).bindPopup('<strong>Inicio de Recorrido</strong>');
+
+                // Marcador de Fin o Última Posición
+                if (trajectoryPoints.length > 1) {
+                    const lastPoint = trajectoryPoints[trajectoryPoints.length - 1];
+                    const truckIcon = L.divIcon({
+                        html: '<div style="background:#012549;color:#fff;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.3);border:2px solid #fff;"><i class="bi bi-truck" style="font-size:14px;"></i></div>',
+                        iconSize: [32, 32],
+                        iconAnchor: [16, 16]
+                    });
+                    L.marker(lastPoint, { icon: truckIcon }).addTo(map).bindPopup('<strong>Posición Actual / Final</strong><br>{{ $operation->vehicle }}');
+                }
+            }
+
+            if (boundsGroup.length > 0) {
+                const group = L.featureGroup(boundsGroup);
+                map.fitBounds(group.getBounds(), { padding: [30, 30] });
+            }
+        });
+    </script>
+@endpush

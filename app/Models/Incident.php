@@ -19,11 +19,14 @@ class Incident extends Model
     protected $fillable = [
         'code',
         'incident_type_id',
+        'operation_id',
         'user_id',
         'urgency',
         'status',
         'zone',
+        'zone_id',
         'vehicle',
+        'vehicle_id',
         'description',
         'photo_path',
         'latitude',
@@ -68,6 +71,30 @@ class Incident extends Model
     public function incidentType(): BelongsTo
     {
         return $this->belongsTo(IncidentType::class);
+    }
+
+    /**
+     * Operación asociada a la incidencia.
+     */
+    public function operation(): BelongsTo
+    {
+        return $this->belongsTo(Operation::class);
+    }
+
+    /**
+     * Zona asociada (modelo de Fabiana).
+     */
+    public function zoneModel(): BelongsTo
+    {
+        return $this->belongsTo(Zone::class, 'zone_id');
+    }
+
+    /**
+     * Vehículo asociado (modelo de Franco).
+     */
+    public function vehicleModel(): BelongsTo
+    {
+        return $this->belongsTo(Vehicle::class, 'vehicle_id');
     }
 
     /**

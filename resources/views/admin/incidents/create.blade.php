@@ -2,16 +2,32 @@
 
 @section('title', 'Registrar Incidencia en Campo - Móvil')
 
+@section('css')
+    @parent
+    <style>
+        .mobile-inc-card {
+            background: var(--crud-surface) !important;
+            border: 1px solid var(--crud-border) !important;
+            color: var(--crud-text) !important;
+        }
+        .mobile-inc-subbox {
+            background: var(--crud-surface-muted) !important;
+            border: 1px solid var(--crud-border) !important;
+            color: var(--crud-text) !important;
+        }
+    </style>
+@stop
+
 @section('crud-content')
     <div class="container py-3" style="max-width: 600px;">
-        <div class="card shadow-sm border-0 rounded-4">
+        <div class="card shadow-sm rounded-4 mobile-inc-card">
             <div class="card-header bg-primary text-white py-3 rounded-top-4" style="background-color: #012549 !important;">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
                         <h5 class="mb-0 fw-bold"><i class="bi bi-shield-exclamation me-2"></i>Registrar Incidencia</h5>
                         <small class="text-white-50">Reporte rápido en campo</small>
                     </div>
-                    <a href="{{ route('admin.incidents.index') }}" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                    <a href="{{ request('from_tracking') && isset($activeOperation) ? route('admin.operations.tracking', $activeOperation) : route('admin.incidents.index') }}" class="btn btn-sm btn-outline-light rounded-pill px-3">
                         <i class="bi bi-arrow-left"></i> Volver
                     </a>
                 </div>
@@ -20,10 +36,34 @@
             <div class="card-body p-4">
                 <form action="{{ route('admin.incidents.store') }}" method="POST" enctype="multipart/form-data">
                     @csrf
+                    @if (request('from_tracking'))
+                        <input type="hidden" name="from_tracking" value="1">
+                    @endif
+
+                    {{-- Operación activa (Asociación automática según SCRUM N° 12) --}}
+                    <div class="mb-3">
+                        <label for="mobile-inc-operation" class="form-label fw-bold" style="color: var(--crud-text-strong);">
+                            Operación activa en curso
+                        </label>
+                        <select id="mobile-inc-operation" name="operation_id" class="form-select">
+                            <option value="">-- Sin operación específica --</option>
+                            @if (isset($activeOperations))
+                                @foreach ($activeOperations as $opItem)
+                                    <option value="{{ $opItem->id }}"
+                                        data-zone="{{ $opItem->zone }}"
+                                        data-vehicle="{{ $opItem->vehicle }}"
+                                        {{ (isset($activeOperation) && $activeOperation->id === $opItem->id) ? 'selected' : '' }}>
+                                        {{ $opItem->code }} — {{ $opItem->zone }} ({{ $opItem->vehicle }})
+                                    </option>
+                                @endforeach
+                            @endif
+                        </select>
+                        <div class="form-text">Zona, operación y vehículo se asocian automáticamente desde la operación activa.</div>
+                    </div>
 
                     {{-- Tipo de incidencia --}}
                     <div class="mb-3">
-                        <label for="mobile-inc-type" class="form-label fw-bold text-dark">
+                        <label for="mobile-inc-type" class="form-label fw-bold" style="color: var(--crud-text-strong);">
                             Tipo de incidencia <span class="text-danger">*</span>
                         </label>
                         <select id="mobile-inc-type" name="incident_type_id" class="form-select form-select-lg" required>
@@ -38,7 +78,7 @@
 
                     {{-- Nivel de Urgencia --}}
                     <div class="mb-3">
-                        <label for="mobile-inc-urgency" class="form-label fw-bold text-dark">
+                        <label for="mobile-inc-urgency" class="form-label fw-bold" style="color: var(--crud-text-strong);">
                             Nivel de urgencia <span class="text-danger">*</span>
                         </label>
                         <select id="mobile-inc-urgency" name="urgency" class="form-select form-select-lg" required>
@@ -53,17 +93,33 @@
                     <div class="row g-2 mb-3">
                         <div class="col-6">
                             <label class="form-label small fw-semibold text-muted">Zona / Sector</label>
-                            <input type="text" name="zone" class="form-control" placeholder="Zona de operación">
+                            <input type="text" id="mobile-inc-zone" name="zone" list="list-incident-zones" class="form-control"
+                                value="{{ request('zone', $activeOperation?->zone) }}" placeholder="Zona de operación">
+                            <datalist id="list-incident-zones">
+                                @if (isset($zones))
+                                    @foreach ($zones as $z)
+                                        <option value="{{ $z->name }}"></option>
+                                    @endforeach
+                                @endif
+                            </datalist>
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-semibold text-muted">Vehículo</label>
-                            <input type="text" name="vehicle" class="form-control" placeholder="Vehículo asignado">
+                            <input type="text" id="mobile-inc-vehicle" name="vehicle" list="list-incident-vehicles" class="form-control"
+                                value="{{ request('vehicle', $activeOperation?->vehicle) }}" placeholder="Vehículo asignado">
+                            <datalist id="list-incident-vehicles">
+                                @if (isset($vehicles))
+                                    @foreach ($vehicles as $v)
+                                        <option value="{{ $v->code }} ({{ $v->plate }})"></option>
+                                    @endforeach
+                                @endif
+                            </datalist>
                         </div>
                     </div>
 
                     {{-- Descripción --}}
                     <div class="mb-3">
-                        <label for="mobile-inc-desc" class="form-label fw-bold text-dark">
+                        <label for="mobile-inc-desc" class="form-label fw-bold" style="color: var(--crud-text-strong);">
                             Descripción de los hechos <span class="text-danger">*</span>
                         </label>
                         <textarea id="mobile-inc-desc" name="description" class="form-control" rows="4"
@@ -72,7 +128,7 @@
 
                     {{-- Foto de evidencia --}}
                     <div class="mb-3">
-                        <label for="mobile-inc-photo" class="form-label fw-bold text-dark">
+                        <label for="mobile-inc-photo" class="form-label fw-bold" style="color: var(--crud-text-strong);">
                             <i class="bi bi-camera me-1"></i> Fotografía de evidencia
                         </label>
                         <input type="file" id="mobile-inc-photo" name="photo" class="form-control" accept="image/*" capture="environment">
@@ -80,8 +136,8 @@
                     </div>
 
                     {{-- GPS automático --}}
-                    <div class="mb-4 p-3 bg-light rounded-3 border">
-                        <label class="form-label small fw-bold text-dark mb-1">
+                    <div class="mb-4 p-3 rounded-3 mobile-inc-subbox">
+                        <label class="form-label small fw-bold mb-1" style="color: var(--crud-text-strong);">
                             <i class="bi bi-geo-alt-fill text-danger me-1"></i> Ubicación GPS automática
                         </label>
                         <div class="input-group mb-1">
@@ -107,6 +163,20 @@
 @push('js')
     <script>
         window._AdminLTE_Ready(() => {
+            // Auto asociar zona y vehículo al cambiar operación activa
+            const opSel = document.getElementById('mobile-inc-operation');
+            const zoneInp = document.getElementById('mobile-inc-zone');
+            const vehInp = document.getElementById('mobile-inc-vehicle');
+            if (opSel) {
+                opSel.addEventListener('change', function() {
+                    const opt = this.options[this.selectedIndex];
+                    if (opt && opt.value) {
+                        if (zoneInp && opt.dataset.zone) zoneInp.value = opt.dataset.zone;
+                        if (vehInp && opt.dataset.vehicle) vehInp.value = opt.dataset.vehicle;
+                    }
+                });
+            }
+
             // Auto seleccionar urgencia sugerida
             const typeSel = document.getElementById('mobile-inc-type');
             const urgSel = document.getElementById('mobile-inc-urgency');

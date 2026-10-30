@@ -23,7 +23,7 @@ class VehicleImageController extends Controller
         if ($vehicle->images()->count() >= self::MAX_IMAGES_PER_VEHICLE) {
             return response()->json([
                 'success' => false,
-                'message' => 'Este vehículo ya tiene el máximo de ' . self::MAX_IMAGES_PER_VEHICLE . ' imágenes.',
+                'message' => 'Este vehículo ya tiene el máximo de '.self::MAX_IMAGES_PER_VEHICLE.' imágenes.',
             ], 422);
         }
 

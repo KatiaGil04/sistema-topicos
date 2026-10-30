@@ -8,6 +8,10 @@ use App\Models\Operation;
 use App\Models\OperationCrew;
 use App\Models\OperationGpsPoint;
 use App\Models\OperationSubstitution;
+use App\Models\Personnel;
+use App\Models\Shift;
+use App\Models\Vehicle;
+use App\Models\Zone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +24,7 @@ class OperationController extends Controller
      */
     public function index(Request $request): View
     {
-        $query = Operation::with(['activeCrews', 'substitutions', 'gpsPoints']);
+        $query = Operation::with(['activeCrews.personnel', 'substitutions', 'gpsPoints', 'vehicleModel', 'zoneModel']);
 
         if ($request->filled('date')) {
             $query->whereDate('date', $request->date);
@@ -32,24 +36,51 @@ class OperationController extends Controller
             $query->where('shift', 'like', "%{$request->shift}%");
         }
 
+        if ($request->filled('zone')) {
+            $query->where('zone', 'like', "%{$request->zone}%");
+        }
+
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
 
         $operations = $query->orderBy('scheduled_start_time')->get();
 
+        // Sincronizar asistencias con registros reales de Attendance si existen para la fecha
+        foreach ($operations as $op) {
+            if (in_array($op->status, [Operation::STATUS_SCHEDULED, Operation::STATUS_RESCHEDULED], true)) {
+                $op->syncCrewAttendances();
+            }
+        }
+
+        $operations->load('activeCrews.personnel');
+
         // Resumen
         $totalToday = $operations->count();
         $inProgress = $operations->where('status', Operation::STATUS_IN_PROGRESS)->count();
         $completed = $operations->where('status', Operation::STATUS_FINISHED)->count();
-        $pending = $operations->where('status', Operation::STATUS_SCHEDULED)->count();
+        $pending = $operations->whereIn('status', [Operation::STATUS_SCHEDULED, Operation::STATUS_RESCHEDULED])->count();
+
+        $availableShifts = Shift::where('status', 1)->orderBy('name')->get();
+        $availableZones = Zone::active()->orderBy('name')->get();
+        $targetDate = $request->input('date', today()->format('Y-m-d'));
+        $availablePersonnel = Personnel::active()
+            ->notOnVacationOn($targetDate)
+            ->with('personnelType')
+            ->orderBy('first_name')
+            ->get();
+        $availableVehicles = Vehicle::where('status', 1)->with('model')->orderBy('code')->get();
 
         return view('admin.operations.index', compact(
             'operations',
             'totalToday',
             'inProgress',
             'completed',
-            'pending'
+            'pending',
+            'availableShifts',
+            'availableZones',
+            'availablePersonnel',
+            'availableVehicles'
         ));
     }
 
@@ -84,14 +115,23 @@ class OperationController extends Controller
 
         $operation->load(['activeCrews', 'substitutions', 'gpsPoints']);
 
-        // Buscar incidencias reportadas en esta zona/vehículo
-        $relatedIncidents = Incident::where('vehicle', $operation->vehicle)
+        // Buscar incidencias reportadas en esta operación, zona o vehículo
+        $relatedIncidents = Incident::where('operation_id', $operation->id)
+            ->orWhere('vehicle', $operation->vehicle)
             ->orWhere('zone', $operation->zone)
             ->orderByDesc('reported_at')
             ->take(5)
             ->get();
 
-        return view('admin.operations.tracking', compact('operation', 'relatedIncidents'));
+        $targetDate = $operation->date?->format('Y-m-d') ?? today()->format('Y-m-d');
+        $availablePersonnel = Personnel::active()
+            ->notOnVacationOn($targetDate)
+            ->with('personnelType')
+            ->orderBy('first_name')
+            ->get();
+        $availableVehicles = Vehicle::where('status', 1)->with('model')->orderBy('code')->get();
+
+        return view('admin.operations.tracking', compact('operation', 'relatedIncidents', 'availablePersonnel', 'availableVehicles'));
     }
 
     /**
@@ -188,34 +228,66 @@ class OperationController extends Controller
         ]);
 
         if ($validated['type'] === 'personal') {
+            $outgoingCrew = OperationCrew::where('operation_id', $operation->id)
+                ->where('person_name', $validated['outgoing_resource'])
+                ->where('is_active', true)
+                ->first();
+
+            $roleToAssign = $request->input('role') ?: ($outgoingCrew?->role ?? 'Ayudante (Sustitución)');
+
             // Desactivar tripulante saliente
             OperationCrew::where('operation_id', $operation->id)
                 ->where('person_name', $validated['outgoing_resource'])
                 ->update(['is_active' => false]);
 
+            $incomingPerson = null;
+            if ($request->filled('incoming_personnel_id')) {
+                $incomingPerson = Personnel::find($request->input('incoming_personnel_id'));
+            }
+            if (! $incomingPerson) {
+                $cleanName = trim(explode('(', $validated['incoming_resource'])[0]);
+                $incomingPerson = Personnel::whereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", ["%{$cleanName}%"])->first();
+            }
+
             // Crear nuevo tripulante activo con asistencia
             OperationCrew::create([
                 'operation_id' => $operation->id,
-                'person_name' => $validated['incoming_resource'],
-                'role' => $request->input('role', 'Ayudante (Sustitución)'),
+                'personnel_id' => $incomingPerson?->id,
+                'person_name' => $incomingPerson ? "{$incomingPerson->first_name} {$incomingPerson->last_name}" : $validated['incoming_resource'],
+                'dni' => $incomingPerson?->dni,
+                'role' => $roleToAssign,
                 'attendance_status' => 'asistio',
                 'is_active' => true,
                 'notes' => 'Ingreso por sustitución: '.$validated['reason'],
             ]);
         } else {
-            // Sustitución de vehículo
+            $incomingVehicle = null;
+            if ($request->filled('incoming_vehicle_id')) {
+                $incomingVehicle = Vehicle::find($request->input('incoming_vehicle_id'));
+            }
+            if (! $incomingVehicle) {
+                $cleanCode = trim(explode('(', explode('-', $validated['incoming_resource'])[0])[0]);
+                $incomingVehicle = Vehicle::where('code', $cleanCode)->orWhere('plate', $cleanCode)->first();
+            }
+
+            // Sustitución de vehículo (y deja disponible la unidad en la operación)
             $operation->update([
                 'vehicle' => $validated['incoming_resource'],
+                'vehicle_id' => $incomingVehicle?->id ?? $operation->vehicle_id,
+                'vehicle_status' => 'disponible',
             ]);
         }
 
         // Registrar en bitácora de sustituciones
+        $changeReasonId = $request->filled('change_reason_id') ? (int) $request->input('change_reason_id') : null;
         OperationSubstitution::create([
             'operation_id' => $operation->id,
+            'change_reason_id' => $changeReasonId,
             'type' => $validated['type'],
             'outgoing_resource' => $validated['outgoing_resource'],
             'incoming_resource' => $validated['incoming_resource'],
             'reason' => $validated['reason'],
+            'description' => $validated['reason'],
             'authorized_by' => $validated['authorized_by'] ?? auth()->user()?->name ?? 'Supervisor de Operaciones',
             'substituted_at' => now(),
         ]);
@@ -239,14 +311,25 @@ class OperationController extends Controller
      */
     public function show(Operation $operation): View
     {
-        $operation->load(['crews', 'substitutions', 'gpsPoints']);
+        $operation->load(['crews', 'substitutions', 'gpsPoints', 'personnelGroup', 'shiftModel', 'zoneModel', 'vehicleModel']);
 
-        $relatedIncidents = Incident::where('vehicle', $operation->vehicle)
-            ->orWhere('zone', $operation->zone)
+        $relatedIncidents = Incident::with('incidentType')
+            ->where('operation_id', $operation->id)
+            ->orWhere(function ($q) use ($operation) {
+                $q->where('zone', $operation->zone)
+                    ->whereDate('reported_at', $operation->date ?? today());
+            })
+            ->orWhere(function ($q) use ($operation) {
+                $q->where('vehicle', $operation->vehicle)
+                    ->whereDate('reported_at', $operation->date ?? today());
+            })
             ->orderByDesc('reported_at')
             ->get();
 
-        return view('admin.operations.show', compact('operation', 'relatedIncidents'));
+        $zonePolygon = $operation->getZonePolygon();
+        $gpsTrajectory = $operation->gpsPoints()->orderBy('recorded_at')->get();
+
+        return view('admin.operations.show', compact('operation', 'relatedIncidents', 'zonePolygon', 'gpsTrajectory'));
     }
 
     /**
@@ -254,33 +337,92 @@ class OperationController extends Controller
      */
     public function monitoring(Request $request): View
     {
-        $activeOperations = Operation::with(['gpsPoints', 'activeCrews'])
-            ->where('status', Operation::STATUS_IN_PROGRESS)
-            ->get();
+        $query = Operation::with(['gpsPoints', 'activeCrews', 'zoneModel', 'shiftModel', 'vehicleModel']);
 
-        return view('admin.operations.monitoring', compact('activeOperations'));
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        } else {
+            $query->where('status', Operation::STATUS_IN_PROGRESS);
+        }
+
+        if ($request->filled('shift')) {
+            $query->where('shift', 'like', "%{$request->shift}%");
+        }
+
+        if ($request->filled('zone')) {
+            $query->where('zone', 'like', "%{$request->zone}%");
+        }
+
+        if ($request->filled('vehicle')) {
+            $query->where('vehicle', 'like', "%{$request->vehicle}%");
+        }
+
+        $activeOperations = $query->orderByDesc('real_start_time')->get();
+
+        $availableShifts = Shift::where('status', 1)->orderBy('name')->get();
+        $availableZones = Zone::active()->orderBy('name')->get();
+        $availableVehicles = Vehicle::where('status', 1)->orderBy('code')->get();
+
+        return view('admin.operations.monitoring', compact(
+            'activeOperations',
+            'availableShifts',
+            'availableZones',
+            'availableVehicles'
+        ));
     }
 
     /**
      * Polling de posiciones GPS cada 10-15s (Fila 6 / N° 5).
      */
-    public function gpsPolling(): JsonResponse
+    public function gpsPolling(Request $request): JsonResponse
     {
-        $operations = Operation::with(['gpsPoints' => fn ($q) => $q->latest('recorded_at')->take(1)])
-            ->where('status', Operation::STATUS_IN_PROGRESS)
-            ->get()
+        $query = Operation::with(['gpsPoints' => fn ($q) => $q->orderBy('recorded_at')]);
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        } else {
+            $query->where('status', Operation::STATUS_IN_PROGRESS);
+        }
+
+        if ($request->filled('shift')) {
+            $query->where('shift', 'like', "%{$request->shift}%");
+        }
+
+        if ($request->filled('zone')) {
+            $query->where('zone', 'like', "%{$request->zone}%");
+        }
+
+        if ($request->filled('vehicle')) {
+            $query->where('vehicle', 'like', "%{$request->vehicle}%");
+        }
+
+        $operations = $query->get()
             ->map(function ($op) {
-                $lastGps = $op->gpsPoints->first();
+                $lastGps = $op->gpsPoints->last();
+                $minutesSinceSignal = $lastGps?->recorded_at ? (int) $lastGps->recorded_at->diffInMinutes(now()) : null;
+                $trajectory = $op->gpsPoints->map(fn ($p) => [(float) $p->latitude, (float) $p->longitude])->values();
+
+                $activeIncidentsCount = Incident::where(function ($q) use ($op) {
+                    $q->where('operation_id', $op->id)
+                        ->orWhere('zone', $op->zone)
+                        ->orWhere('vehicle', $op->vehicle);
+                })->whereIn('status', ['abierta', 'en_atencion'])->count();
 
                 return [
                     'id' => $op->id,
                     'code' => $op->code,
                     'zone' => $op->zone,
+                    'shift' => $op->shift,
+                    'status' => $op->status,
                     'vehicle' => $op->vehicle,
                     'compacted_count' => $op->compacted_count,
                     'lat' => $lastGps?->latitude ?? -6.762200,
                     'lng' => $lastGps?->longitude ?? -79.841500,
                     'speed' => $lastGps?->speed ?? 0,
+                    'trajectory' => $trajectory,
+                    'active_incidents_count' => $activeIncidentsCount,
+                    'minutes_since_signal' => $minutesSinceSignal,
+                    'has_signal_warning' => $minutesSinceSignal !== null && $minutesSinceSignal >= 10,
                     'last_update' => $lastGps?->recorded_at?->diffForHumans() ?? 'Reciente',
                     'detail_url' => route('admin.operations.show', $op),
                 ];

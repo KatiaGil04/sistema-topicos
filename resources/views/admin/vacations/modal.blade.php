@@ -13,13 +13,13 @@
         <!-- Personal -->
         <div class="col-12">
             <label for="vacation-personnel-id" class="form-label">Personal <span class="text-danger">*</span></label>
-            <select id="vacation-personnel-id" name="personnel_id" required class="form-select">
+            <select id="vacation-personnel-id" name="personnel_id" required class="form-select select2" data-placeholder="Seleccione el personal...">
                 <option value="">Seleccione el personal...</option>
                 @foreach($personnelList as $p)
                     <option value="{{ $p->id }}">{{ $p->first_name }} {{ $p->last_name }} - {{ $p->dni }}</option>
                 @endforeach
             </select>
-            <small class="text-muted">Solo personal nombrado o con contrato permanente activo.</small>
+            <small class="text-muted d-block mt-1">Solo personal nombrado o con contrato permanente activo.</small>
         </div>
 
         <!-- Fechas -->

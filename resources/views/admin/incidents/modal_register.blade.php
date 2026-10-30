@@ -40,17 +40,45 @@
                         </div>
                     </div>
 
+                    <div class="mb-3">
+                        <label for="inc-operation" class="form-label">Operación asociada (opcional)</label>
+                        <select id="inc-operation" name="operation_id" class="form-select">
+                            <option value="">-- Sin operación específica --</option>
+                            @if (isset($activeOperations))
+                                @foreach ($activeOperations as $opItem)
+                                    <option value="{{ $opItem->id }}" data-zone="{{ $opItem->zone }}" data-vehicle="{{ $opItem->vehicle }}">
+                                        {{ $opItem->code }} — {{ $opItem->zone }} ({{ $opItem->vehicle }})
+                                    </option>
+                                @endforeach
+                            @endif
+                        </select>
+                    </div>
+
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label for="inc-zone" class="form-label">Zona o Sector</label>
-                            <input type="text" id="inc-zone" name="zone" class="form-control"
+                            <input type="text" id="inc-zone" name="zone" list="modal-inc-zones" class="form-control"
                                 placeholder="Ej: Zona Norte - Sector 2">
+                            <datalist id="modal-inc-zones">
+                                @if (isset($zones))
+                                    @foreach ($zones as $zName)
+                                        <option value="{{ $zName }}"></option>
+                                    @endforeach
+                                @endif
+                            </datalist>
                         </div>
 
                         <div class="col-md-6 mb-3">
                             <label for="inc-vehicle" class="form-label">Vehículo asignado</label>
-                            <input type="text" id="inc-vehicle" name="vehicle" class="form-control"
+                            <input type="text" id="inc-vehicle" name="vehicle" list="modal-inc-vehicles" class="form-control"
                                 placeholder="Ej: Compactador #03 (GH-402)">
+                            <datalist id="modal-inc-vehicles">
+                                @if (isset($vehicles))
+                                    @foreach ($vehicles as $vName)
+                                        <option value="{{ $vName }}"></option>
+                                    @endforeach
+                                @endif
+                            </datalist>
                         </div>
                     </div>
 
@@ -111,6 +139,20 @@
 @push('js')
     <script>
         window._AdminLTE_Ready(() => {
+            // Auto rellenar zona y vehículo al elegir operación activa
+            const opSelect = document.getElementById('inc-operation');
+            const zoneInput = document.getElementById('inc-zone');
+            const vehicleInput = document.getElementById('inc-vehicle');
+            if (opSelect) {
+                opSelect.addEventListener('change', function() {
+                    const opt = this.options[this.selectedIndex];
+                    if (opt && opt.value) {
+                        if (zoneInput && opt.dataset.zone) zoneInput.value = opt.dataset.zone;
+                        if (vehicleInput && opt.dataset.vehicle) vehicleInput.value = opt.dataset.vehicle;
+                    }
+                });
+            }
+
             // Auto seleccionar urgencia sugerida al cambiar el tipo
             const typeSelect = document.getElementById('inc-type');
             const urgencySelect = document.getElementById('inc-urgency');
