@@ -220,9 +220,23 @@
                             <span>Turno</span>
                             <select name="shift" class="form-select">
                                 <option value="">Todos los turnos</option>
-                                <option value="Mañana" {{ request('shift') === 'Mañana' ? 'selected' : '' }}>Mañana</option>
-                                <option value="Tarde" {{ request('shift') === 'Tarde' ? 'selected' : '' }}>Tarde</option>
-                                <option value="Noche" {{ request('shift') === 'Noche' ? 'selected' : '' }}>Noche</option>
+                                @foreach ($availableShifts as $shiftItem)
+                                    <option value="{{ $shiftItem->name }}" {{ request('shift') === $shiftItem->name ? 'selected' : '' }}>
+                                        {{ $shiftItem->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </label>
+
+                        <label class="crud-filter-field">
+                            <span>Zona</span>
+                            <select name="zone" class="form-select">
+                                <option value="">Todas las zonas</option>
+                                @foreach ($availableZones as $zoneItem)
+                                    <option value="{{ $zoneItem->name }}" {{ request('zone') === $zoneItem->name ? 'selected' : '' }}>
+                                        {{ $zoneItem->name }}
+                                    </option>
+                                @endforeach
                             </select>
                         </label>
 
@@ -234,6 +248,7 @@
                                 <option value="REPROGRAMADO" {{ request('status') === 'REPROGRAMADO' ? 'selected' : '' }}>REPROGRAMADO</option>
                                 <option value="EN_RECORRIDO" {{ request('status') === 'EN_RECORRIDO' ? 'selected' : '' }}>EN RECORRIDO</option>
                                 <option value="FINALIZADA" {{ request('status') === 'FINALIZADA' ? 'selected' : '' }}>FINALIZADA</option>
+                                <option value="CANCELADA" {{ request('status') === 'CANCELADA' ? 'selected' : '' }}>CANCELADA</option>
                             </select>
                         </label>
 
@@ -344,7 +359,7 @@
                                             data-bs-toggle="modal" data-bs-target="#modal-substitute"
                                             data-code="{{ $op->code }}"
                                             data-vehicle="{{ $op->vehicle }}"
-                                            data-crews="{{ json_encode($op->activeCrews->pluck('person_name')->values()) }}"
+                                            data-crews="{{ json_encode($op->activeCrews->map(fn($c) => ['name' => $c->person_name, 'role' => $c->role])->values()) }}"
                                             data-action="{{ route('admin.operations.substitute', $op) }}"
                                             title="Sustituir personal o vehículo">
                                             <i class="bi bi-arrow-left-right fs-5"></i>

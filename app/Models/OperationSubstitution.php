@@ -12,6 +12,7 @@ class OperationSubstitution extends Model
      */
     protected $fillable = [
         'operation_id',
+        'change_reason_id',
         'type',
         'outgoing_resource',
         'incoming_resource',
@@ -34,5 +35,10 @@ class OperationSubstitution extends Model
     public function operation(): BelongsTo
     {
         return $this->belongsTo(Operation::class);
+    }
+
+    public function changeReason(): BelongsTo
+    {
+        return $this->belongsTo(ChangeReason::class, 'change_reason_id');
     }
 }

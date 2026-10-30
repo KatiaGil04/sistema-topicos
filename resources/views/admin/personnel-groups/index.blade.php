@@ -99,14 +99,14 @@
                         data: 'name',
                         name: 'name',
                         render: function(data) {
-                            return `<span class="fw-bold text-dark">${data}</span>`;
+                            return `<span class="fw-bold" style="color: var(--crud-text-strong);">${data}</span>`;
                         }
                     },
                     {
                         data: 'shift_name',
                         name: 'shift_name',
                         render: function(data) {
-                            return `<span class="badge bg-light text-dark border">${data || '-'}</span>`;
+                            return `<span class="badge bg-secondary-subtle text-secondary-emphasis border">${data || '-'}</span>`;
                         }
                     },
                     {

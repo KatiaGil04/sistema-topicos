@@ -33,16 +33,21 @@
                                         <option value="">Seleccione un nuevo turno</option>
                                     </select>
                                 </div>
+                                @php
+                                    $dbReasons = \App\Models\ChangeReason::active()->orderBy('name')->get();
+                                @endphp
                                 <div class="mb-2">
                                     <label class="form-label small fw-bold schedule-text-muted mb-1">Motivo predefinido</label>
                                     <select id="mod-shift-reason-preset" class="form-select form-select-sm">
                                         <option value="">Seleccione un motivo</option>
-                                        <option value="Imprevistos">Imprevistos</option>
-                                        <option value="Obras en la vía pública">Obras en la vía pública</option>
-                                        <option value="Emergencia climática / sanitaria">Emergencia climática / sanitaria</option>
-                                        <option value="Disponibilidad técnica">Disponibilidad técnica</option>
-                                        <option value="Requerimiento de supervisión">Requerimiento de supervisión</option>
-                                        <option value="Otro">Otro</option>
+                                        @forelse ($dbReasons as $r)
+                                            <option value="{{ $r->name }}">{{ $r->name }}</option>
+                                        @empty
+                                            <option value="Imprevistos">Imprevistos</option>
+                                            <option value="Reprogramación">Reprogramación</option>
+                                            <option value="Obras en la vía pública">Obras en la vía pública</option>
+                                            <option value="Otro">Otro</option>
+                                        @endforelse
                                     </select>
                                 </div>
                                 <div class="mb-3">
@@ -81,12 +86,14 @@
                                     <label class="form-label small fw-bold schedule-text-muted mb-1">Motivo predefinido</label>
                                     <select id="mod-vehicle-reason-preset" class="form-select form-select-sm">
                                         <option value="">Seleccione un motivo</option>
-                                        <option value="Mantenimiento preventivo">Mantenimiento preventivo</option>
-                                        <option value="Avería mecánica">Avería mecánica</option>
-                                        <option value="Capacidad insuficiente">Capacidad insuficiente</option>
-                                        <option value="Imprevistos">Imprevistos</option>
-                                        <option value="Sustitución operativa">Sustitución operativa</option>
-                                        <option value="Otro">Otro</option>
+                                        @forelse ($dbReasons as $r)
+                                            <option value="{{ $r->name }}">{{ $r->name }}</option>
+                                        @empty
+                                            <option value="Mantenimiento preventivo">Mantenimiento preventivo</option>
+                                            <option value="Avería mecánica">Avería mecánica</option>
+                                            <option value="Imprevistos">Imprevistos</option>
+                                            <option value="Otro">Otro</option>
+                                        @endforelse
                                     </select>
                                 </div>
                                 <div class="mb-3">
@@ -127,13 +134,14 @@
                                     <label class="form-label small fw-bold schedule-text-muted mb-1">Motivo predefinido</label>
                                     <select id="mod-personnel-reason-preset" class="form-select form-select-sm">
                                         <option value="">Seleccione un motivo</option>
-                                        <option value="Descanso médico">Descanso médico</option>
-                                        <option value="Permiso justificado">Permiso justificado</option>
-                                        <option value="Vacaciones">Vacaciones</option>
-                                        <option value="Ausencia injustificada">Ausencia injustificada</option>
-                                        <option value="Imprevistos">Imprevistos</option>
-                                        <option value="Reasignación operativa">Reasignación operativa</option>
-                                        <option value="Otro">Otro</option>
+                                        @forelse ($dbReasons as $r)
+                                            <option value="{{ $r->name }}">{{ $r->name }}</option>
+                                        @empty
+                                            <option value="Descanso médico">Descanso médico</option>
+                                            <option value="Vacaciones">Vacaciones</option>
+                                            <option value="Imprevistos">Imprevistos</option>
+                                            <option value="Otro">Otro</option>
+                                        @endforelse
                                     </select>
                                 </div>
                                 <div class="mb-3">

@@ -239,14 +239,14 @@
         </div>
 
         {{-- Incidencias Relacionadas --}}
-        <div class="card border-0 shadow-sm rounded-3 mb-3">
-            <div class="card-header bg-light py-2 border-bottom">
-                <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-exclamation-triangle me-1"></i> Incidencias Registradas en esta Operación / Zona</h6>
+        <div class="card op-detail-card shadow-sm rounded-3 mb-3">
+            <div class="card-header py-2">
+                <h6 class="mb-0 fw-bold" style="color: var(--crud-text-strong);"><i class="bi bi-exclamation-triangle me-1"></i> Incidencias Registradas en esta Operación / Zona</h6>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-hover mb-0 small">
-                        <thead class="table-light">
+                        <thead>
                             <tr>
                                 <th>Código</th>
                                 <th>Tipo</th>
@@ -254,20 +254,30 @@
                                 <th>Estado</th>
                                 <th>Descripción</th>
                                 <th>Fecha y hora</th>
+                                <th class="text-end">Acción</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($relatedIncidents as $inc)
                                 <tr>
-                                    <td class="fw-bold text-primary">{{ $inc->code }}</td>
+                                    <td class="fw-bold">
+                                        <a href="{{ route('admin.incidents.show', $inc) }}" class="text-primary text-decoration-none">
+                                            {{ $inc->code }}
+                                        </a>
+                                    </td>
                                     <td>{{ $inc->incidentType?->name ?? 'General' }}</td>
                                     <td><span class="badge bg-warning text-dark">{{ ucfirst($inc->urgency) }}</span></td>
-                                    <td><span class="badge bg-secondary">{{ ucfirst($inc->status) }}</span></td>
+                                    <td><span class="badge bg-secondary">{{ ucfirst(str_replace('_', ' ', $inc->status)) }}</span></td>
                                     <td>{{ Str::limit($inc->description, 60) }}</td>
                                     <td>{{ $inc->reported_at?->format('d/m/Y H:i') }}</td>
+                                    <td class="text-end">
+                                        <a href="{{ route('admin.incidents.show', $inc) }}" class="btn btn-xs btn-outline-primary py-0 px-2" title="Ver incidencia">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="6" class="text-center text-muted py-3">Sin incidencias registradas en esta zona o vehículo.</td></tr>
+                                <tr><td colspan="7" class="text-center text-muted py-3">Sin incidencias registradas en esta zona o vehículo.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

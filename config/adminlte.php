@@ -916,6 +916,12 @@ return [
             'icon' => 'bi bi-calendar4',
             'submenu' => [
                 [
+                    'text' => 'Dashboard de programaciones',
+                    'route' => 'admin.schedules.dashboard',
+                    'icon' => 'bi bi-speedometer2',
+                    'active' => ['admin/schedules/dashboard*'],
+                ],
+                [
                     'text' => 'Feriados',
                     'route' => 'admin.holidays.index',
                     'icon' => 'bi bi-calendar-event',
@@ -938,6 +944,24 @@ return [
                     'route' => 'admin.schedules.massive',
                     'icon' => 'bi bi-calendar2-range',
                     'active' => ['admin/schedules/massive*'],
+                ],
+            ],
+        ],
+        [
+            'text' => 'Gestión de cambios',
+            'icon' => 'bi bi-arrow-left-right',
+            'submenu' => [
+                [
+                    'text' => 'Motivos',
+                    'route' => 'admin.change-reasons.index',
+                    'icon' => 'bi bi-card-list',
+                    'active' => ['admin/change-reasons*'],
+                ],
+                [
+                    'text' => 'Cambios',
+                    'route' => 'admin.schedule-changes.index',
+                    'icon' => 'bi bi-arrow-repeat',
+                    'active' => ['admin/schedule-changes*'],
                 ],
             ],
         ],

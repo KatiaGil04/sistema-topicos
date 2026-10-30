@@ -143,9 +143,52 @@ class Operation extends Model
     }
 
     /**
+     * Incidencias vinculadas directamente a esta operación.
+     */
+    public function incidents(): HasMany
+    {
+        return $this->hasMany(Incident::class)->orderByDesc('reported_at');
+    }
+
+    /**
+     * Sincroniza el estado de asistencia de la tripulación con la tabla real Attendances (de Alexis)
+     * cuando existen registros de marcación para la fecha de la operación.
+     */
+    public function syncCrewAttendances(): void
+    {
+        $opDate = $this->date?->format('Y-m-d') ?? today()->format('Y-m-d');
+        $crews = $this->activeCrews()->get();
+
+        foreach ($crews as $crew) {
+            $person = $crew->personnel;
+            if (! $person && $crew->dni) {
+                $person = Personnel::where('dni', $crew->dni)->first();
+            }
+
+            if (! $person) {
+                continue;
+            }
+
+            $attendance = Attendance::where('personnel_id', $person->id)
+                ->whereDate('date', $opDate)
+                ->first();
+
+            if ($attendance) {
+                $newStatus = (int) $attendance->status === Attendance::STATUS_PRESENT ? 'asistio' : 'falto';
+                if ($crew->attendance_status !== $newStatus || $crew->personnel_id !== $person->id) {
+                    $crew->update([
+                        'personnel_id' => $person->id,
+                        'attendance_status' => $newStatus,
+                    ]);
+                }
+            }
+        }
+    }
+
+    /**
      * Valida si la operación cumple los requisitos para INICIAR según SCRUM.
      * Regla: INICIAR solo si programación vigente y no cancelada, vehículo disponible,
-     * tripulación completa y con asistencia confirmada.
+     * personal vigente y sin conflictos (vacaciones), tripulación completa y con asistencia confirmada.
      *
      * @param  list<string>  $reasons
      */
@@ -159,6 +202,8 @@ class Operation extends Model
 
         if ($this->vehicle_status !== 'disponible') {
             $reasons[] = "El vehículo ({$this->vehicle}) no está disponible (en mantenimiento o averiado).";
+        } elseif ($this->vehicle_id && $this->vehicleModel && ! $this->vehicleModel->isActive()) {
+            $reasons[] = "El vehículo ({$this->vehicle}) se encuentra desactivado en el catálogo de flota.";
         }
 
         $activeCrews = $this->activeCrews;
@@ -172,11 +217,21 @@ class Operation extends Model
                 $reasons[] = 'Falta asignar un conductor a la tripulación.';
             }
 
-            // Verificar semáforo de asistencia
-            $missingAttendance = $activeCrews->filter(fn ($c) => $c->attendance_status !== 'asistio');
-            if ($missingAttendance->isNotEmpty()) {
-                foreach ($missingAttendance as $member) {
+            $opDate = $this->date?->format('Y-m-d') ?? today()->format('Y-m-d');
+
+            foreach ($activeCrews as $member) {
+                if ($member->attendance_status !== 'asistio') {
                     $reasons[] = "El tripulante {$member->person_name} ({$member->role}) no tiene asistencia confirmada (Estado: {$member->attendance_status}).";
+                }
+
+                $person = $member->personnel ?? ($member->dni ? Personnel::where('dni', $member->dni)->first() : null);
+                if ($person) {
+                    if (! $person->isActive()) {
+                        $reasons[] = "El tripulante {$member->person_name} se encuentra inactivo en el módulo de Personal.";
+                    }
+                    if ($person->isOnVacationOn($opDate)) {
+                        $reasons[] = "El tripulante {$member->person_name} tiene vacaciones aprobadas vigentes en la fecha de operación.";
+                    }
                 }
             }
         }
@@ -229,6 +284,10 @@ class Operation extends Model
      */
     public function getZonePolygon(): ?array
     {
+        if ($this->zone_id && $this->zoneModel) {
+            return $this->zoneModel->coordinates;
+        }
+
         $cleanName = trim(str_replace(['- JLO', 'Sector', 'Urb.'], '', (string) $this->zone));
 
         $zone = Zone::where('name', $this->zone)

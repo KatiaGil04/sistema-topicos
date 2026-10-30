@@ -71,6 +71,22 @@
             100% { transform: scale(1); opacity: 1; }
         }
 
+        /* Evitar que .leaflet-container a sobrescriba el color blanco del botón en los popups */
+        .leaflet-container a.btn-popup-detail {
+            background-color: var(--crud-primary, #012549) !important;
+            border-color: var(--crud-primary, #012549) !important;
+            color: #ffffff !important;
+            font-weight: 600;
+            text-decoration: none !important;
+        }
+
+        .leaflet-container a.btn-popup-detail:hover,
+        .leaflet-container a.btn-popup-detail:focus {
+            background-color: var(--crud-primary-hover, #0a416b) !important;
+            border-color: var(--crud-primary-hover, #0a416b) !important;
+            color: #ffffff !important;
+        }
+
         @media (max-width: 991.98px) {
             .monitoring-layout {
                 flex-direction: column;
@@ -99,15 +115,59 @@
     <div class="monitoring-layout">
         {{-- Panel Lateral de Filtros y Operaciones Activas --}}
         <div class="monitoring-sidebar p-3">
-            <div class="mb-3">
-                <label class="form-label small fw-bold text-uppercase mb-1" style="color: var(--crud-text-muted);">Buscar vehículo o zona</label>
-                <input type="text" id="map-search" class="form-control form-control-sm" placeholder="Filtrar en mapa..."
+            <div class="mb-2">
+                <label class="form-label small fw-bold text-uppercase mb-1" style="color: var(--crud-text-muted);">Filtros de supervisión</label>
+                <input type="text" id="map-search" class="form-control form-control-sm mb-2" placeholder="Buscar código, vehículo o zona..."
                     style="background-color: var(--crud-input-bg); border-color: var(--crud-border); color: var(--crud-text);">
+
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <select id="map-filter-shift" class="form-select form-select-sm" style="background-color: var(--crud-input-bg); border-color: var(--crud-border); color: var(--crud-text);">
+                            <option value="">Todos los turnos</option>
+                            @if (isset($availableShifts))
+                                @foreach ($availableShifts as $shiftItem)
+                                    <option value="{{ $shiftItem->name }}" {{ request('shift') === $shiftItem->name ? 'selected' : '' }}>{{ $shiftItem->name }}</option>
+                                @endforeach
+                            @endif
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <select id="map-filter-status" class="form-select form-select-sm" style="background-color: var(--crud-input-bg); border-color: var(--crud-border); color: var(--crud-text);">
+                            <option value="">En Recorrido (Activas)</option>
+                            <option value="PROGRAMADA" {{ request('status') === 'PROGRAMADA' ? 'selected' : '' }}>Programadas</option>
+                            <option value="REPROGRAMADO" {{ request('status') === 'REPROGRAMADO' ? 'selected' : '' }}>Reprogramadas</option>
+                            <option value="FINALIZADA" {{ request('status') === 'FINALIZADA' ? 'selected' : '' }}>Finalizadas</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <select id="map-filter-zone" class="form-select form-select-sm" style="background-color: var(--crud-input-bg); border-color: var(--crud-border); color: var(--crud-text);">
+                            <option value="">Todas las zonas</option>
+                            @if (isset($availableZones))
+                                @foreach ($availableZones as $zoneItem)
+                                    <option value="{{ $zoneItem->name }}" {{ request('zone') === $zoneItem->name ? 'selected' : '' }}>{{ $zoneItem->name }}</option>
+                                @endforeach
+                            @endif
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <select id="map-filter-vehicle" class="form-select form-select-sm" style="background-color: var(--crud-input-bg); border-color: var(--crud-border); color: var(--crud-text);">
+                            <option value="">Todos los vehículos</option>
+                            @if (isset($availableVehicles))
+                                @foreach ($availableVehicles as $vehItem)
+                                    <option value="{{ $vehItem->code }}" {{ request('vehicle') === $vehItem->code ? 'selected' : '' }}>{{ $vehItem->code }}</option>
+                                @endforeach
+                            @endif
+                        </select>
+                    </div>
+                </div>
             </div>
 
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <h6 class="fw-bold mb-0 small text-uppercase" style="color: var(--crud-text-strong);">
-                    Unidades en Recorrido (<span id="active-count">{{ $activeOperations->count() }}</span>)
+                    Unidades en Supervisión (<span id="active-count">{{ $activeOperations->count() }}</span>)
                 </h6>
                 <span class="badge bg-success-subtle text-success border border-success d-inline-flex align-items-center" style="font-size: 0.7rem;">
                     <span class="live-dot"></span> Polling 10s
@@ -126,6 +186,8 @@
                     <div class="op-active-card js-card-op"
                         data-id="{{ $op->id }}"
                         data-code="{{ $op->code }}"
+                        data-shift="{{ $op->shift }}"
+                        data-status="{{ $op->status }}"
                         data-vehicle="{{ $op->vehicle }}"
                         data-zone="{{ $op->zone }}"
                         data-lat="{{ $lastGps?->latitude ?? -6.7622 }}"
@@ -136,28 +198,27 @@
                         data-detail="{{ route('admin.operations.show', $op) }}">
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <span class="fw-bold" style="color: var(--crud-focus);">{{ $op->code }}</span>
-                            <span class="badge bg-primary-subtle text-primary small">{{ $op->compacted_count }} compactadas</span>
+                            <span class="badge bg-primary-subtle text-primary small js-compacted-badge">{{ $op->compacted_count }} compactadas</span>
                         </div>
                         <div class="small fw-semibold" style="color: var(--crud-text-strong);"><i class="bi bi-truck text-muted me-1"></i>{{ $op->vehicle }}</div>
-                        <div class="small mb-2" style="color: var(--crud-text-muted);"><i class="bi bi-geo-alt text-danger me-1"></i>{{ $op->zone }}</div>
+                        <div class="small mb-1" style="color: var(--crud-text-muted);"><i class="bi bi-geo-alt text-danger me-1"></i>{{ $op->zone }}</div>
+                        <div class="small mb-2" style="color: var(--crud-text-muted);"><i class="bi bi-clock text-primary me-1"></i>{{ $op->shift }}</div>
 
-                        @if ($hasSignalWarning)
-                            <div class="mb-2">
-                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle small px-2 py-1">
-                                    <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i> Sin señal hace {{ $minsWithoutSignal }} min
-                                </span>
-                            </div>
-                        @endif
+                        <div class="js-signal-warning-box mb-2" @if(!$hasSignalWarning) hidden @endif>
+                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle small px-2 py-1">
+                                <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i> <span class="js-signal-text">Sin señal hace {{ $minsWithoutSignal ?? 10 }} min</span>
+                            </span>
+                        </div>
 
                         <div class="d-flex justify-content-between align-items-center small pt-1" style="border-top: 1px solid var(--crud-border); color: var(--crud-text-muted);">
-                            <span><i class="bi bi-clock me-1"></i>Desde: {{ $op->real_start_time?->format('H:i') ?? '--:--' }}</span>
+                            <span><i class="bi bi-clock me-1"></i>Desde: {{ $op->real_start_time?->format('H:i') ?? ($op->scheduled_start_time ?? '--:--') }}</span>
                             <a href="{{ route('admin.operations.show', $op) }}" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size: 0.75rem;">
                                 Detalle <i class="bi bi-chevron-right"></i>
                             </a>
                         </div>
                     </div>
                 @empty
-                    <div class="text-center p-4 text-muted bg-white rounded border">
+                    <div class="text-center p-4 rounded" style="background: var(--crud-surface); border: 1px solid var(--crud-border); color: var(--crud-text-muted);">
                         <i class="bi bi-info-circle fs-3 d-block mb-2 text-secondary"></i>
                         No hay operaciones en recorrido actualmente.
                         <div class="mt-2">
@@ -280,7 +341,7 @@
                             <div style="font-size: 12px; color: #475569; margin-bottom: 2px;"><strong>Vehículo:</strong> ${vehicle}</div>
                             <div style="font-size: 12px; color: #475569; margin-bottom: 2px;"><strong>Zona:</strong> ${zone}</div>
                             <div style="font-size: 12px; color: #004085; font-weight: 600; margin-bottom: 8px;"><strong>Compactadas:</strong> ${compacted}</div>
-                            <a href="${detailUrl}" class="btn btn-sm btn-primary w-100" style="font-size: 12px; padding: 3px 8px;">Ver detalle</a>
+                            <a href="${detailUrl}" class="btn btn-sm btn-primary btn-popup-detail w-100" style="font-size: 12px; padding: 4px 8px; color: #ffffff !important;">Ver detalle</a>
                         </div>
                     `);
 
@@ -297,6 +358,66 @@
                 }
             });
 
+            // Filtrado reactivo en el panel lateral y mapa (búsqueda, turno, zona, vehículo)
+            const searchInput = document.getElementById('map-search');
+            const shiftFilter = document.getElementById('map-filter-shift');
+            const zoneFilter = document.getElementById('map-filter-zone');
+            const vehicleFilter = document.getElementById('map-filter-vehicle');
+            const statusFilter = document.getElementById('map-filter-status');
+            const activeCountSpan = document.getElementById('active-count');
+
+            function applySidebarFilters() {
+                const q = (searchInput?.value || '').toLowerCase().trim();
+                const fShift = (shiftFilter?.value || '').toLowerCase();
+                const fZone = (zoneFilter?.value || '').toLowerCase();
+                const fVehicle = (vehicleFilter?.value || '').toLowerCase();
+
+                let visibleCount = 0;
+                cards.forEach(card => {
+                    const code = (card.dataset.code || '').toLowerCase();
+                    const vehicle = (card.dataset.vehicle || '').toLowerCase();
+                    const zone = (card.dataset.zone || '').toLowerCase();
+                    const shift = (card.dataset.shift || '').toLowerCase();
+                    const id = card.dataset.id;
+
+                    const matchSearch = !q || code.includes(q) || vehicle.includes(q) || zone.includes(q);
+                    const matchShift = !fShift || shift.includes(fShift);
+                    const matchZone = !fZone || zone.includes(fZone);
+                    const matchVehicle = !fVehicle || vehicle.includes(fVehicle);
+
+                    const show = matchSearch && matchShift && matchZone && matchVehicle;
+                    card.hidden = !show;
+
+                    if (markers[id]) {
+                        if (show) {
+                            if (!map.hasLayer(markers[id])) markers[id].addTo(map);
+                        } else {
+                            if (map.hasLayer(markers[id])) map.removeLayer(markers[id]);
+                        }
+                    }
+
+                    if (show) visibleCount++;
+                });
+
+                if (activeCountSpan) activeCountSpan.textContent = visibleCount;
+            }
+
+            if (searchInput) searchInput.addEventListener('input', applySidebarFilters);
+            if (shiftFilter) shiftFilter.addEventListener('change', applySidebarFilters);
+            if (zoneFilter) zoneFilter.addEventListener('change', applySidebarFilters);
+            if (vehicleFilter) vehicleFilter.addEventListener('change', applySidebarFilters);
+            if (statusFilter) {
+                statusFilter.addEventListener('change', function() {
+                    const url = new URL(window.location.href);
+                    if (this.value) {
+                        url.searchParams.set('status', this.value);
+                    } else {
+                        url.searchParams.delete('status');
+                    }
+                    window.location.href = url.toString();
+                });
+            }
+
             // Polling periódico cada 10 segundos según SCRUM
             function pollGPS() {
                 fetch(pollingUrl)
@@ -306,6 +427,26 @@
                             data.operations.forEach(op => {
                                 if (markers[op.id]) {
                                     markers[op.id].setLatLng([op.lat, op.lng]);
+                                }
+                                const card = document.querySelector(`.js-card-op[data-id="${op.id}"]`);
+                                if (card) {
+                                    card.dataset.lat = op.lat;
+                                    card.dataset.lng = op.lng;
+                                    card.dataset.compacted = op.compacted_count;
+                                    if (op.trajectory) {
+                                        card.dataset.gps = JSON.stringify(op.trajectory);
+                                    }
+                                    const badge = card.querySelector('.js-compacted-badge');
+                                    if (badge) badge.textContent = `${op.compacted_count} compactadas`;
+
+                                    const warnBox = card.querySelector('.js-signal-warning-box');
+                                    const warnText = card.querySelector('.js-signal-text');
+                                    if (warnBox) {
+                                        warnBox.hidden = !op.has_signal_warning;
+                                        if (warnText && op.minutes_since_signal !== null) {
+                                            warnText.textContent = `Sin señal hace ${op.minutes_since_signal} min`;
+                                        }
+                                    }
                                 }
                             });
                         }

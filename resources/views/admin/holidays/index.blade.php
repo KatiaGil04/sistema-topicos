@@ -173,14 +173,14 @@
                         data: 'date_formatted',
                         name: 'date',
                         render: function(data, type, row) {
-                            return `<div class="fw-bold text-dark">${data}</div>`;
+                            return `<div class="fw-bold" style="color: var(--crud-text-strong);">${data}</div>`;
                         }
                     },
                     {
                         data: 'name',
                         name: 'name',
                         render: function(data, type, row) {
-                            let badge = row.is_official ? '<span class="badge bg-light text-secondary border ms-2">Oficial</span>' : '';
+                            let badge = row.is_official ? '<span class="badge bg-secondary-subtle text-secondary-emphasis border ms-2">Oficial</span>' : '';
                             return `<span>${data}</span>${badge}`;
                         }
                     },

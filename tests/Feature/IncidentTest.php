@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Incident;
 use App\Models\IncidentType;
+use App\Models\Operation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -173,5 +174,37 @@ class IncidentTest extends TestCase
             ->assertOk()
             ->assertSee($incident->code)
             ->assertSee('Cuadrilla enviada al lugar');
+    }
+
+    public function test_can_register_incident_linked_to_operation_and_fetch_json_detail_with_histories(): void
+    {
+        $type = IncidentType::factory()->create(['name' => 'Falla Hidráulica']);
+        $op = Operation::create([
+            'code' => 'OP-INC-LINK',
+            'date' => today(),
+            'shift' => 'Mañana',
+            'zone' => 'Zona Industrial',
+            'route_name' => 'Ruta Industrial',
+            'vehicle' => 'VEH-009 - EFG-999',
+            'status' => Operation::STATUS_IN_PROGRESS,
+        ]);
+
+        $this->post(route('admin.incidents.store'), [
+            'operation_id' => $op->id,
+            'incident_type_id' => $type->id,
+            'urgency' => 'alta',
+            'description' => 'Fuga en manguera de compactación durante recorrido',
+            'from_tracking' => '1',
+        ])->assertRedirect(route('admin.operations.tracking', $op));
+
+        $incident = Incident::where('operation_id', $op->id)->firstOrFail();
+        $this->assertSame('Zona Industrial', $incident->zone);
+        $this->assertSame('VEH-009 - EFG-999', $incident->vehicle);
+
+        $this->getJson(route('admin.incidents.show', $incident))
+            ->assertOk()
+            ->assertJsonPath('code', $incident->code)
+            ->assertJsonPath('operation_code', 'OP-INC-LINK')
+            ->assertJsonCount(1, 'histories');
     }
 }

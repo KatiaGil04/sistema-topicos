@@ -84,7 +84,10 @@
                 </div>
             </div>
 
-            <div class="modal-footer py-2 px-4 justify-content-end">
+            <div class="modal-footer py-2 px-4 justify-content-between">
+                <a href="#" id="det-op-full-link" class="btn btn-outline-primary px-3">
+                    <i class="bi bi-file-earmark-bar-graph me-1"></i> Ver Detalle Completo (Planificado vs Ejecutado)
+                </a>
                 <button type="button" class="btn btn-danger px-4" data-bs-dismiss="modal">
                     <i class="bi bi-x me-1"></i> Cerrar
                 </button>

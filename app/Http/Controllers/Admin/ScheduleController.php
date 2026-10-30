@@ -112,6 +112,9 @@ class ScheduleController extends Controller
                 $shiftName = $op->shiftModel?->name ?? (explode(' (', (string) $op->shift)[0] ?? $op->shift);
 
                 $actionsHtml = '<div class="d-flex justify-content-end gap-1">'.
+                    '<a href="'.route('admin.operations.show', $op).'" class="btn btn-sm btn-outline-secondary" title="Ver Detalle de Operación (Planificado vs Ejecutado)">'.
+                        '<i class="bi bi-file-earmark-bar-graph"></i>'.
+                    '</a>'.
                     '<button type="button" class="btn btn-sm btn-outline-info btn-view-group" data-id="'.$op->id.'" title="Detalles del Grupo">'.
                         '<i class="bi bi-eye"></i>'.
                     '</button>'.
@@ -598,6 +601,7 @@ class ScheduleController extends Controller
                     if ($driver) {
                         OperationCrew::create([
                             'operation_id' => $operation->id,
+                            'personnel_id' => $driver->id,
                             'person_name' => "{$driver->first_name} {$driver->last_name}",
                             'dni' => $driver->dni,
                             'role' => 'Conductor',
@@ -609,6 +613,7 @@ class ScheduleController extends Controller
                     if ($asst1) {
                         OperationCrew::create([
                             'operation_id' => $operation->id,
+                            'personnel_id' => $asst1->id,
                             'person_name' => "{$asst1->first_name} {$asst1->last_name}",
                             'dni' => $asst1->dni,
                             'role' => 'Ayudante',
@@ -620,6 +625,7 @@ class ScheduleController extends Controller
                     if ($asst2) {
                         OperationCrew::create([
                             'operation_id' => $operation->id,
+                            'personnel_id' => $asst2->id,
                             'person_name' => "{$asst2->first_name} {$asst2->last_name}",
                             'dni' => $asst2->dni,
                             'role' => 'Ayudante',
@@ -678,6 +684,7 @@ class ScheduleController extends Controller
                 'shift' => $operation->shift,
                 'vehicle' => $operation->vehicle,
                 'group_name' => $operation->personnelGroup?->name ?? 'Grupo Operativo',
+                'detail_url' => route('admin.operations.show', $operation),
             ],
             'crews' => $crews,
             'history' => $history,
@@ -819,6 +826,7 @@ class ScheduleController extends Controller
 
                         OperationCrew::create([
                             'operation_id' => $operation->id,
+                            'personnel_id' => $newPersonnel->id,
                             'person_name' => "{$newPersonnel->first_name} {$newPersonnel->last_name}",
                             'dni' => $newPersonnel->dni,
                             'role' => $role,

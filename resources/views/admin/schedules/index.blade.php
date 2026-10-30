@@ -249,10 +249,13 @@
                     url: `{{ url('admin/schedules') }}/${opId}/group-details`,
                     type: 'GET',
                     success: function(res) {
-                        $('#det-group-title').text(res.group_name);
+                        $('#det-group-title').text(res.operation.group_name || 'Grupo Operativo');
                         $('#det-op-code').text(res.operation.code);
                         $('#det-op-date').text(res.operation.date);
                         $('#det-op-zone-shift').text(`${res.operation.zone} - ${res.operation.shift}`);
+                        if (res.operation.detail_url) {
+                            $('#det-op-full-link').attr('href', res.operation.detail_url);
+                        }
 
                         const statusBadge = res.operation.status === 'REPROGRAMADO'
                             ? '<span class="badge bg-warning text-dark"><i class="bi bi-arrow-repeat me-1"></i>Reprogramado</span>'

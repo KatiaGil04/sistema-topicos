@@ -160,13 +160,13 @@
     <div class="chart-panel-card">
         <div class="row align-items-center">
             <div class="col-md-6 mb-3 mb-md-0 border-end-md">
-                <h6 class="fw-bold text-dark mb-2"><i class="bi bi-pie-chart me-1"></i> Distribución por Estado</h6>
+                <h6 class="fw-bold mb-2" style="color: var(--crud-text-strong);"><i class="bi bi-pie-chart me-1"></i> Distribución por Estado</h6>
                 <div style="max-height: 160px; display: flex; justify-content: center;">
                     <canvas id="chartStatus" style="max-height: 160px; max-width: 320px;"></canvas>
                 </div>
             </div>
             <div class="col-md-6">
-                <h6 class="fw-bold text-dark mb-2"><i class="bi bi-bar-chart me-1"></i> Incidencias por Nivel de Urgencia</h6>
+                <h6 class="fw-bold mb-2" style="color: var(--crud-text-strong);"><i class="bi bi-bar-chart me-1"></i> Incidencias por Nivel de Urgencia</h6>
                 <div style="max-height: 160px; display: flex; justify-content: center;">
                     <canvas id="chartUrgency" style="max-height: 160px; max-width: 320px;"></canvas>
                 </div>
@@ -268,6 +268,26 @@
                         </label>
 
                         <label class="crud-filter-field">
+                            <span>Zona</span>
+                            <select id="incident-filter-zone" name="zone" class="form-select">
+                                <option value="">Todas las zonas</option>
+                                @foreach ($zones as $zName)
+                                    <option value="{{ $zName }}" {{ request('zone') === $zName ? 'selected' : '' }}>{{ $zName }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+
+                        <label class="crud-filter-field">
+                            <span>Vehículo</span>
+                            <select id="incident-filter-vehicle" name="vehicle" class="form-select">
+                                <option value="">Todos los vehículos</option>
+                                @foreach ($vehicles as $vName)
+                                    <option value="{{ $vName }}" {{ request('vehicle') === $vName ? 'selected' : '' }}>{{ $vName }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+
+                        <label class="crud-filter-field">
                             <span>Desde</span>
                             <input type="date" name="date_from" value="{{ request('date_from') }}" class="form-control">
                         </label>
@@ -284,7 +304,7 @@
                             <a href="{{ route('admin.incidents.index') }}" class="btn btn-outline-secondary crud-filter-clear">
                                 <i class="bi bi-arrow-counterclockwise"></i> Limpiar
                             </a>
-                            <a href="{{ route('admin.incidents.export') }}" class="btn btn-outline-success" title="Exportar a CSV / Excel">
+                            <a href="{{ route('admin.incidents.export', request()->query()) }}" class="btn btn-outline-success" title="Exportar a CSV / Excel">
                                 <i class="bi bi-file-earmark-excel"></i> Exportar
                             </a>
                         </div>
@@ -360,15 +380,22 @@
                                         data-status-label="{{ $statusLabels[$incident->status] ?? ucfirst($incident->status) }}"
                                         data-zone="{{ $incident->zone ?? 'No especificada' }}"
                                         data-vehicle="{{ $incident->vehicle ?? 'No especificado' }}"
+                                        data-operation-code="{{ $incident->operation?->code ?? '' }}"
+                                        data-operation-url="{{ $incident->operation ? route('admin.operations.show', $incident->operation) : '' }}"
+                                        data-reporter="{{ $incident->user?->name ?? 'Operador de campo' }}"
                                         data-reported-at="{{ $incident->reported_at?->format('d/m/Y H:i') }}"
                                         data-description="{{ $incident->description }}"
                                         data-photo="{{ $incident->photo_path ? asset('storage/' . $incident->photo_path) : '' }}"
                                         data-lat="{{ $incident->latitude }}"
                                         data-lng="{{ $incident->longitude }}"
+                                        data-show-url="{{ route('admin.incidents.show', $incident) }}"
                                         data-update-url="{{ route('admin.incidents.update-status', $incident) }}"
                                         title="Ver detalle y trazabilidad">
                                         <i class="bi bi-eye"></i>
                                     </button>
+                                    <a href="{{ route('admin.incidents.show', $incident) }}" class="crud-action crud-action-edit" title="Abrir ficha completa de incidencia">
+                                        <i class="bi bi-box-arrow-up-right"></i>
+                                    </a>
                                 </div>
                             </td>
                         </tr>
