@@ -1,7 +1,7 @@
 {{-- Modal 1: Nuevo Cambio Masivo (Avance 06 - Fila 44) --}}
-<div class="modal fade crud-modal" id="massive-change-modal" tabindex="-1" aria-labelledby="massiveChangeModalLabel" aria-hidden="true">
+<div class="modal fade" id="massive-change-modal" tabindex="-1" aria-labelledby="massiveChangeModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
+        <div class="modal-content crud-modal">
             <form id="massive-change-form" action="{{ route('admin.schedule-changes.store-massive') }}" method="POST">
                 @csrf
                 <div class="modal-header">
@@ -100,9 +100,9 @@
 </div>
 
 {{-- Modal 2: Confirmación "Resumen de la operación" (Avance 06 - Pág. 4) --}}
-<div class="modal fade crud-modal" id="massive-change-summary-modal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+<div class="modal fade" id="massive-change-summary-modal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
+        <div class="modal-content crud-modal">
             <div class="modal-header flex-column align-items-center text-center py-3">
                 <h5 class="modal-title fw-bold mb-0">Resumen de la operación</h5>
                 <small class="text-white-50">Revise cuidadosamente los detalles antes de proceder</small>

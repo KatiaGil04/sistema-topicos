@@ -1,7 +1,7 @@
 {{-- Modal 3: Detalles del Cambio #ID (Avance 06 - 2.b.3, Pág. 4) --}}
-<div class="modal fade crud-modal" id="change-detail-modal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="change-detail-modal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
+        <div class="modal-content crud-modal">
             <div class="modal-header d-flex justify-content-between align-items-center py-3">
                 <div>
                     <h5 class="modal-title fw-bold mb-0">

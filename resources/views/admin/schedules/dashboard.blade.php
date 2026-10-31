@@ -338,9 +338,9 @@
     </div>
 
     {{-- Modal: Editor de Programación (Avance 06 - Fila 41, Pág. 1) --}}
-    <div class="modal fade crud-modal" id="dashboard-editor-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade" id="dashboard-editor-modal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-            <div class="modal-content">
+            <div class="modal-content crud-modal">
                 <form id="dashboard-editor-form" method="POST" action="">
                     @csrf
                     <div class="modal-header">
