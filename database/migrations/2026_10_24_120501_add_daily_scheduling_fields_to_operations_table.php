@@ -12,10 +12,18 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('operations', function (Blueprint $table) {
-            $table->foreignId('personnel_group_id')->nullable()->constrained()->restrictOnDelete();
-            $table->foreignId('driver_id')->nullable()->constrained('personnels')->nullOnDelete();
-            $table->foreignId('assistant_one_id')->nullable()->constrained('personnels')->nullOnDelete();
-            $table->foreignId('assistant_two_id')->nullable()->constrained('personnels')->nullOnDelete();
+            if (! Schema::hasColumn('operations', 'personnel_group_id')) {
+                $table->foreignId('personnel_group_id')->nullable()->constrained()->restrictOnDelete();
+            }
+            if (! Schema::hasColumn('operations', 'driver_id')) {
+                $table->foreignId('driver_id')->nullable()->constrained('personnels')->nullOnDelete();
+            }
+            if (! Schema::hasColumn('operations', 'assistant_one_id')) {
+                $table->foreignId('assistant_one_id')->nullable()->constrained('personnels')->nullOnDelete();
+            }
+            if (! Schema::hasColumn('operations', 'assistant_two_id')) {
+                $table->foreignId('assistant_two_id')->nullable()->constrained('personnels')->nullOnDelete();
+            }
         });
     }
 
@@ -25,10 +33,11 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('operations', function (Blueprint $table) {
-            $table->dropConstrainedForeignId('assistant_two_id');
-            $table->dropConstrainedForeignId('assistant_one_id');
-            $table->dropConstrainedForeignId('driver_id');
-            $table->dropConstrainedForeignId('personnel_group_id');
+            foreach (['assistant_two_id', 'assistant_one_id', 'driver_id', 'personnel_group_id'] as $column) {
+                if (Schema::hasColumn('operations', $column)) {
+                    $table->dropConstrainedForeignId($column);
+                }
+            }
         });
     }
 };

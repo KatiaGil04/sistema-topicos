@@ -11,18 +11,20 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Esquema unificado (versión de Hugo, Avance 04): shift/zone/vehicle como llaves foráneas,
+        // assistant1_id/assistant2_id, work_days y status. La migración 2026_10_24_025218 queda
+        // como respaldo y no hace nada si la tabla ya existe.
         Schema::create('personnel_groups', function (Blueprint $table) {
             $table->id();
-            $table->string('name', 100)->unique();
-            $table->string('zone', 100);
-            $table->string('shift', 50);
-            $table->string('route_name', 150);
-            $table->string('vehicle', 100);
-            $table->foreignId('driver_id')->constrained('personnels')->restrictOnDelete();
-            $table->foreignId('assistant_one_id')->constrained('personnels')->restrictOnDelete();
-            $table->foreignId('assistant_two_id')->nullable()->constrained('personnels')->restrictOnDelete();
-            $table->json('weekdays');
-            $table->boolean('is_active')->default(true);
+            $table->string('name', 100);
+            $table->foreignId('shift_id')->constrained('shifts')->cascadeOnDelete();
+            $table->foreignId('zone_id')->constrained('zones')->cascadeOnDelete();
+            $table->foreignId('vehicle_id')->constrained('vehicles')->cascadeOnDelete();
+            $table->foreignId('driver_id')->constrained('personnels')->cascadeOnDelete();
+            $table->foreignId('assistant1_id')->constrained('personnels')->cascadeOnDelete();
+            $table->foreignId('assistant2_id')->nullable()->constrained('personnels')->nullOnDelete();
+            $table->json('work_days');
+            $table->tinyInteger('status')->default(1);
             $table->timestamps();
         });
     }
