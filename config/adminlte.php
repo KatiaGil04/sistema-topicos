@@ -151,7 +151,7 @@ return [
     //         'height' => 60,
     //     ],
     // ],
-    
+
     'preloader' => [
         'enabled' => true,
         'mode' => 'fullscreen',
@@ -159,11 +159,10 @@ return [
             'path' => 'imagenes/logo2.png',
             'alt' => 'Chiclayo Limpia',
             'effect' => 'animation__shake',
-            'width' =>  80,
+            'width' => 80,
             'height' => 80,
         ],
     ],
-
 
     /*
     |--------------------------------------------------------------------------
@@ -842,12 +841,45 @@ return [
         ],
         [
             'text' => 'Gestión de personal',
-            'url' => '#',
             'icon' => 'bi bi-person',
+            'submenu' => [
+                [
+                    'text' => 'Tipos de personal',
+                    'route' => 'admin.personnel-types.index',
+                    'icon' => 'bi bi-people',
+                ],
+                [
+                    'text' => 'Personal',
+                    'route' => 'admin.personnel.index',
+                    'icon' => 'bi bi-person-badge',
+                ],
+                [
+                    'text' => 'Tipos de contrato',
+                    'route' => 'admin.contract-types.index',
+                    'icon' => 'bi bi-file-earmark-text',
+                ],
+                [
+                    'text' => 'Contratos',
+                    'route' => 'admin.contracts.index',
+                    'icon' => 'bi bi-file-text',
+                ],
+                [
+                    'text' => 'Asistencias',
+                    'route' => 'admin.attendances.index',
+                    'icon' => 'bi bi-clock-history',
+                ],
+                [
+                    'text' => 'Vacaciones',
+                    'route' => 'admin.vacations.index',
+                    'icon' => 'bi bi-sun',
+                ],
+            ],
         ],
         [
             'text' => 'Gestión de zonas',
-            'url' => '#',
+            'route' => 'admin.zones.index',
+            // Resalta el menú también en /admin/zones/create, /{id} y /{id}/edit.
+            'active' => ['admin/zones*'],
             'icon' => 'bi bi-map',
         ],
         [
@@ -870,13 +902,68 @@ return [
         ],
         [
             'text' => 'Gestión de turnos',
-            'url' => '#',
             'icon' => 'bi bi-calendar4',
+            'submenu' => [
+                [
+                    'text' => 'Turnos',
+                    'route' => 'admin.shifts.index',
+                    'icon' => 'bi bi-clock',
+                ],
+            ],
         ],
         [
             'text' => 'Programación',
-            'url' => '#',
             'icon' => 'bi bi-calendar4',
+            'submenu' => [
+                [
+                    'text' => 'Dashboard de programaciones',
+                    'route' => 'admin.schedules.dashboard',
+                    'icon' => 'bi bi-speedometer2',
+                    'active' => ['admin/schedules/dashboard*'],
+                ],
+                [
+                    'text' => 'Feriados',
+                    'route' => 'admin.holidays.index',
+                    'icon' => 'bi bi-calendar-event',
+                    'active' => ['admin/holidays*'],
+                ],
+                [
+                    'text' => 'Grupos de personal',
+                    'route' => 'admin.personnel-groups.index',
+                    'icon' => 'bi bi-people',
+                    'active' => ['admin/personnel-groups*'],
+                ],
+                [
+                    'text' => 'Programaciones',
+                    'route' => 'admin.schedules.index',
+                    'icon' => 'bi bi-calendar-check',
+                    'active' => ['admin/schedules', 'admin/schedules/*'],
+                ],
+                [
+                    'text' => 'Programación masiva',
+                    'route' => 'admin.schedules.massive',
+                    'icon' => 'bi bi-calendar2-range',
+                    'active' => ['admin/schedules/massive*'],
+                ],
+            ],
+        ],
+        [
+            'text' => 'Gestión de cambios',
+            'icon' => 'bi bi-arrow-left-right',
+            'submenu' => [
+                [
+                    'text' => 'Motivos',
+                    'route' => 'admin.change-reasons.index',
+                    'icon' => 'bi bi-card-list',
+                    'active' => ['admin/change-reasons*'],
+                ],
+                [
+                    'text' => 'Cambios',
+                    'route' => 'admin.schedule-changes.index',
+                    'icon' => 'bi bi-arrow-repeat',
+                    'active' => ['admin/schedule-changes*'],
+                ],
+            ],
         ],
         [
             'text' => 'Gestión de Incidencias',
@@ -939,7 +1026,9 @@ return [
 
     'plugins' => [
         'Jquery' => [
-            'active' => false,
+            // Activo en todo el panel: DataTables (abajo) también lo está y depende de jQuery.
+            // Con false, las páginas que no declaran plugins.Jquery mostraban "jQuery is not defined".
+            'active' => true,
             'files' => [
                 [
                     'type' => 'js',
@@ -1026,19 +1115,21 @@ return [
                     'location' => '//cdnjs.cloudflare.com/ajax/libs/select2/4.1.0-rc.0/js/select2.min.js',
                 ],
                 [
+                    'type' => 'js',
+                    'asset' => false,
+                    'location' => '//cdnjs.cloudflare.com/ajax/libs/select2/4.1.0-rc.0/js/i18n/es.min.js',
+                ],
+                [
                     'type' => 'css',
                     'asset' => false,
                     'location' => '//cdnjs.cloudflare.com/ajax/libs/select2/4.1.0-rc.0/css/select2.min.css',
                 ],
 
-                // The AdminLTE v4 compatibility theme for Select2. Replace it
-                // by the 'adminlte-select2.rtl.min.css' file on RTL mode.
-
+                // The AdminLTE v4 compatibility theme for Select2.
                 [
                     'type' => 'css',
-                    'asset' => false,
-                    'location' => '//cdn.jsdelivr.net/npm/admin-lte@{version}/dist/css/adminlte-select2.min.css',
-                    'rtl' => '//cdn.jsdelivr.net/npm/admin-lte@{version}/dist/css/adminlte-select2.rtl.min.css',
+                    'asset' => true,
+                    'location' => 'vendor/adminlte/dist/css/adminlte-select2.min.css',
                 ],
             ],
         ],

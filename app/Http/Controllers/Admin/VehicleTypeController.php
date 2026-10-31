@@ -99,6 +99,7 @@ class VehicleTypeController extends Controller
         }
 
         $vehicleType->delete();
+
         return $this->respond($request, 'Tipo de vehículo eliminado correctamente.', null);
     }
 

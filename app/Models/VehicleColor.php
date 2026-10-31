@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class VehicleColor extends Model
 {
     public const STATUS_ACTIVE = 1;
+
     public const STATUS_INACTIVE = 0;
 
     protected $table = 'vehiclecolors';

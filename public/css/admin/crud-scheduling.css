@@ -1,0 +1,323 @@
+#group-modal .crud-modal-dialog {
+    --bs-modal-width: 58rem;
+}
+
+#single-modal .crud-modal-dialog {
+    --bs-modal-width: 70rem;
+}
+
+#mass-modal .crud-modal-dialog {
+    --bs-modal-width: 95vw;
+    max-width: 1400px;
+    height: calc(100vh - 2rem);
+    margin: 1rem auto;
+}
+
+#mass-modal .modal-content {
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+#mass-modal .modal-body {
+    overflow-y: auto !important;
+    max-height: calc(100vh - 12rem);
+    padding-right: 0.75rem;
+}
+
+#reschedule-modal .crud-modal-dialog {
+    --bs-modal-width: 92vw;
+    max-width: 1250px;
+}
+
+#details-modal .crud-modal-dialog {
+    --bs-modal-width: 85vw;
+    max-width: 1050px;
+}
+
+.mass-holiday-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: #fff;
+    border: 1px solid var(--crud-border, #e2e8f0);
+    padding: 0.2rem 0.55rem;
+    border-radius: 9999px;
+    font-size: 0.78rem;
+    margin: 2px 4px 2px 0;
+    transition: all 0.15s ease-in-out;
+    cursor: pointer;
+    user-select: none;
+}
+
+.mass-holiday-item:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+}
+
+.mass-holiday-item input[type="checkbox"] {
+    cursor: pointer;
+    margin: 0;
+}
+
+.mass-holiday-item.is-excluded {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
+[data-bs-theme='dark'] .mass-holiday-item {
+    background: #1e293b;
+    border-color: #334155;
+    color: #cbd5e1;
+}
+
+[data-bs-theme='dark'] .mass-holiday-item.is-excluded {
+    background: #451a1a;
+    border-color: #7f1d1d;
+    color: #fca5a5;
+}
+
+#schedules-table_wrapper .crud-actions {
+    flex-wrap: nowrap;
+}
+
+/* Status Badges */
+.crud-status-scheduled {
+    background-color: var(--crud-status-active-bg, #dff1e5);
+    color: var(--crud-status-active-text, #14532d);
+    font-weight: 600;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+}
+
+.crud-status-rescheduled {
+    background-color: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+    font-weight: 600;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+}
+
+.crud-status-finished {
+    background-color: var(--crud-status-inactive-bg, #f8dede);
+    color: var(--crud-status-inactive-text, #7f1d1d);
+    font-weight: 600;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+}
+
+[data-bs-theme='dark'] .crud-status-rescheduled {
+    background-color: #453011;
+    color: #fcd34d;
+    border-color: #78350f;
+}
+
+.crud-status-finished {
+    background-color: #198754;
+    color: #fff;
+    font-weight: 600;
+    padding: 0.35em 0.65em;
+    border-radius: 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+/* Mass Scheduling Cards */
+.mass-card {
+    border: 1px solid #ced4da;
+    border-radius: 0.5rem;
+    background: #fff;
+    transition: box-shadow 0.2s, border-color 0.2s;
+    overflow: hidden;
+}
+
+.mass-card:hover {
+    border-color: #0d6efd;
+    box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.08);
+}
+
+.mass-card-header {
+    background: #f8f9fa;
+    padding: 0.65rem 1rem;
+    font-weight: 600;
+    border-bottom: 1px solid #e9ecef;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.mass-card-body {
+    padding: 0.85rem 1rem;
+    font-size: 0.9rem;
+}
+
+.mass-card-body .form-label {
+    font-size: 0.825rem;
+    font-weight: 600;
+    margin-bottom: 0.2rem;
+}
+
+.crew-feedback-pill {
+    font-size: 0.75rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 1rem;
+    margin-top: 0.25rem;
+    display: block;
+    line-height: 1.2;
+}
+
+.crew-feedback-ok {
+    color: #198754;
+    background-color: #d1e7dd;
+    border: 1px solid #badbcc;
+}
+
+.crew-feedback-error {
+    color: #dc3545;
+    background-color: #f8d7da;
+    border: 1px solid #f5c2c7;
+}
+
+.crew-feedback-neutral {
+    color: #6c757d;
+    background-color: #e9ecef;
+}
+
+/* General Validation Box */
+.val-general-box {
+    border: 2px solid #dc3545;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    background-color: #fff;
+}
+
+.val-general-header {
+    background-color: #f8d7da;
+    color: #842029;
+    padding: 0.75rem 1rem;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.val-general-body {
+    padding: 1rem;
+}
+
+/* Reschedule Modal Cards */
+.reschedule-card-shift {
+    border: 1px solid #0d6efd;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    height: 100%;
+}
+
+.reschedule-card-shift .card-header {
+    background-color: #0d6efd;
+    color: #fff;
+    font-weight: 600;
+    padding: 0.65rem 1rem;
+}
+
+.reschedule-card-vehicle {
+    border: 1px solid #ffc107;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    height: 100%;
+}
+
+.reschedule-card-vehicle .card-header {
+    background-color: #ffc107;
+    color: #212529;
+    font-weight: 600;
+    padding: 0.65rem 1rem;
+}
+
+.reschedule-card-personnel {
+    border: 1px solid #198754;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    height: 100%;
+}
+
+.reschedule-card-personnel .card-header {
+    background-color: #198754;
+    color: #fff;
+    font-weight: 600;
+    padding: 0.65rem 1rem;
+}
+
+.field-status-badge {
+    margin-top: 0.4rem;
+    font-size: 0.8rem;
+    padding: 0.35rem 0.6rem;
+    border-radius: 0.35rem;
+    display: none;
+}
+
+.field-status-badge.show {
+    display: inline-block;
+}
+
+/* Details Modal */
+.details-section-header {
+    padding: 0.6rem 1rem;
+    font-weight: 600;
+    border-radius: 0.35rem 0.35rem 0 0;
+}
+
+.details-header-crews {
+    background-color: #198754;
+    color: #fff;
+}
+
+.details-header-changes {
+    background-color: #0d6efd;
+    color: #fff;
+}
+
+.crew-role-badge {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-weight: 600;
+}
+
+.crew-role-driver {
+    background-color: #0d6efd;
+    color: #fff;
+}
+
+.crew-role-assistant {
+    background-color: #198754;
+    color: #fff;
+}
+
+.person-avatar {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background-color: #e9ecef;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    color: #495057;
+    margin-right: 0.5rem;
+}
