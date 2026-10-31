@@ -25,6 +25,11 @@ class Holiday extends Model
         $this->attributes['date'] = Carbon::parse($value)->toDateString();
     }
 
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true);
+    }
+
     public function scopeActiveOn(Builder $query, Carbon|string $date): Builder
     {
         return $query->whereDate('date', $date)->where('is_active', true);

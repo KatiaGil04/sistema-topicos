@@ -158,6 +158,8 @@ Route::middleware([
             ->only(['index', 'store', 'update', 'destroy']);
 
         // Grupos de personal (Avance 04)
+        Route::patch('personnel-groups/{personnel_group}/toggle-status', [PersonnelGroupController::class, 'toggleStatus'])
+            ->name('personnel-groups.toggle-status');
         Route::resource('personnel-groups', PersonnelGroupController::class)
             ->only(['index', 'store', 'update', 'destroy']);
 

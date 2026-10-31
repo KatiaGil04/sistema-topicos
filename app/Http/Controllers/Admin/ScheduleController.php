@@ -463,7 +463,7 @@ class ScheduleController extends Controller
 
         $holidaysFound = $holidays->map(fn ($h) => [
             'date' => $h->date->format('d/m/Y'),
-            'name' => $h->name,
+            'name' => $h->description,
         ])->toArray();
 
         return response()->json([

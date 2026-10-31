@@ -9,121 +9,199 @@ use App\Models\PersonnelType;
 use App\Models\Shift;
 use App\Models\Vehicle;
 use App\Models\Zone;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PersonnelGroupController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View|JsonResponse
     {
-        return view('admin.personnel-groups.index', [
-            'groups' => PersonnelGroup::with(['driver', 'assistantOne', 'assistantTwo'])->orderBy('name')->get(),
-            'people' => Personnel::active()->whereHas('personnelType', fn ($types) => $types->active()->where('name', '!=', PersonnelType::DRIVER_NAME))->orderBy('first_name')->get(),
-            'drivers' => Personnel::active()->whereHas('personnelType', fn ($types) => $types->active()->where('name', PersonnelType::DRIVER_NAME))->orderBy('first_name')->get(),
-            'zones' => Zone::active()->orderBy('name')->get(['name']),
-            'shifts' => Shift::active()->orderBy('name')->get(['name', 'start_time', 'end_time']),
-            'vehicles' => Vehicle::active()->orderBy('name')->get(['code', 'name', 'plate', 'occupant_capacity']),
+        if ($request->wantsJson() || $request->ajax()) {
+            $groups = PersonnelGroup::with(['shift', 'zone', 'vehicle', 'driver', 'assistant1', 'assistant2'])
+                ->orderByDesc('id')
+                ->get();
+
+            $data = $groups->map(fn (PersonnelGroup $g) => [
+                'id' => $g->id,
+                'name' => $g->name,
+                'shift_id' => $g->shift_id,
+                'shift_name' => $g->shift?->name,
+                'zone_id' => $g->zone_id,
+                'zone_name' => $g->zone?->name,
+                'vehicle_id' => $g->vehicle_id,
+                'vehicle_code' => $g->vehicle?->code,
+                'vehicle_plate' => $g->vehicle?->plate,
+                'vehicle_name' => $g->vehicle ? "{$g->vehicle->plate} - {$g->vehicle->name}" : '',
+                'driver_id' => $g->driver_id,
+                'driver_name' => $g->driver ? "{$g->driver->first_name} {$g->driver->last_name}" : '',
+                'driver_dni' => $g->driver?->dni,
+                'assistant1_id' => $g->assistant1_id,
+                'assistant1_name' => $g->assistant1 ? "{$g->assistant1->first_name} {$g->assistant1->last_name}" : '',
+                'assistant1_dni' => $g->assistant1?->dni,
+                'assistant2_id' => $g->assistant2_id,
+                'assistant2_name' => $g->assistant2 ? "{$g->assistant2->first_name} {$g->assistant2->last_name}" : '',
+                'assistant2_dni' => $g->assistant2?->dni,
+                'assistants_text' => $g->assistantsText(),
+                'work_days' => $g->work_days ?? [],
+                'status' => $g->status,
+                'status_label' => $g->statusLabel(),
+                'created_at' => $g->created_at?->format('d/m/Y'),
+                'created_at_sort' => $g->created_at?->format('Y-m-d H:i:s'),
+            ]);
+
+            return response()->json(['data' => $data]);
+        }
+
+        $shifts = Shift::active()->orderBy('name')->get();
+        $zones = Zone::active()->orderBy('name')->get();
+        $vehicles = Vehicle::where('status', Vehicle::STATUS_ACTIVE)->orderBy('code')->get();
+
+        $drivers = Personnel::active()
+            ->whereHas('personnelType', fn ($q) => $q->where('name', PersonnelType::DRIVER_NAME))
+            ->orderBy('first_name')
+            ->get();
+
+        $assistants = Personnel::active()
+            ->whereHas('personnelType', fn ($q) => $q->where('name', 'Ayudante'))
+            ->orderBy('first_name')
+            ->get();
+
+        return view('admin.personnel-groups.index', compact(
+            'shifts',
+            'zones',
+            'vehicles',
+            'drivers',
+            'assistants'
+        ));
+    }
+
+    public function store(Request $request): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'shift_id' => ['required', 'exists:shifts,id'],
+            'zone_id' => ['required', 'exists:zones,id'],
+            'vehicle_id' => ['required', 'exists:vehicles,id'],
+            'driver_id' => ['required', 'exists:personnels,id'],
+            'assistant1_id' => ['required', 'exists:personnels,id', 'different:driver_id'],
+            'assistant2_id' => ['nullable', 'exists:personnels,id', 'different:driver_id', 'different:assistant1_id'],
+            'work_days' => ['required', 'array', 'min:1'],
+            'work_days.*' => ['string'],
+            'status' => ['required', 'in:0,1'],
+        ], [
+            'name.required' => 'El nombre del grupo es obligatorio.',
+            'shift_id.required' => 'Debe seleccionar un turno.',
+            'zone_id.required' => 'Debe seleccionar una zona.',
+            'vehicle_id.required' => 'Debe seleccionar un vehículo.',
+            'driver_id.required' => 'Debe seleccionar un conductor.',
+            'assistant1_id.required' => 'Debe seleccionar al menos el Ayudante 1.',
+            'assistant1_id.different' => 'El Ayudante 1 debe ser diferente al Conductor.',
+            'assistant2_id.different' => 'El Ayudante 2 debe ser diferente al Conductor y al Ayudante 1.',
+            'work_days.required' => 'Debe seleccionar al menos un día de trabajo.',
+        ]);
+
+        $group = PersonnelGroup::create([
+            'name' => $validated['name'],
+            'shift_id' => $validated['shift_id'],
+            'zone_id' => $validated['zone_id'],
+            'vehicle_id' => $validated['vehicle_id'],
+            'driver_id' => $validated['driver_id'],
+            'assistant1_id' => $validated['assistant1_id'],
+            'assistant2_id' => $validated['assistant2_id'] ?? null,
+            'work_days' => $validated['work_days'],
+            'status' => (int) $validated['status'],
+        ]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Grupo de personal registrado exitosamente.',
+                'group' => $group,
+            ]);
+        }
+
+        return redirect()->route('admin.personnel-groups.index')
+            ->with('success', 'Grupo de personal registrado exitosamente.');
+    }
+
+    public function update(Request $request, PersonnelGroup $personnelGroup): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'shift_id' => ['required', 'exists:shifts,id'],
+            'zone_id' => ['required', 'exists:zones,id'],
+            'vehicle_id' => ['required', 'exists:vehicles,id'],
+            'driver_id' => ['required', 'exists:personnels,id'],
+            'assistant1_id' => ['required', 'exists:personnels,id', 'different:driver_id'],
+            'assistant2_id' => ['nullable', 'exists:personnels,id', 'different:driver_id', 'different:assistant1_id'],
+            'work_days' => ['required', 'array', 'min:1'],
+            'work_days.*' => ['string'],
+            'status' => ['required', 'in:0,1'],
+        ], [
+            'name.required' => 'El nombre del grupo es obligatorio.',
+            'shift_id.required' => 'Debe seleccionar un turno.',
+            'zone_id.required' => 'Debe seleccionar una zona.',
+            'vehicle_id.required' => 'Debe seleccionar un vehículo.',
+            'driver_id.required' => 'Debe seleccionar un conductor.',
+            'assistant1_id.required' => 'Debe seleccionar al menos el Ayudante 1.',
+            'assistant1_id.different' => 'El Ayudante 1 debe ser diferente al Conductor.',
+            'assistant2_id.different' => 'El Ayudante 2 debe ser diferente al Conductor y al Ayudante 1.',
+            'work_days.required' => 'Debe seleccionar al menos un día de trabajo.',
+        ]);
+
+        $personnelGroup->update([
+            'name' => $validated['name'],
+            'shift_id' => $validated['shift_id'],
+            'zone_id' => $validated['zone_id'],
+            'vehicle_id' => $validated['vehicle_id'],
+            'driver_id' => $validated['driver_id'],
+            'assistant1_id' => $validated['assistant1_id'],
+            'assistant2_id' => $validated['assistant2_id'] ?? null,
+            'work_days' => $validated['work_days'],
+            'status' => (int) $validated['status'],
+        ]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Grupo de personal actualizado exitosamente.',
+                'group' => $personnelGroup,
+            ]);
+        }
+
+        return redirect()->route('admin.personnel-groups.index')
+            ->with('success', 'Grupo de personal actualizado exitosamente.');
+    }
+
+    public function toggleStatus(PersonnelGroup $personnelGroup): JsonResponse
+    {
+        $personnelGroup->status = $personnelGroup->status === PersonnelGroup::STATUS_ACTIVE
+            ? PersonnelGroup::STATUS_INACTIVE
+            : PersonnelGroup::STATUS_ACTIVE;
+        $personnelGroup->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Estado del grupo actualizado correctamente.',
+            'status' => $personnelGroup->status,
+            'status_label' => $personnelGroup->statusLabel(),
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function destroy(PersonnelGroup $personnelGroup): JsonResponse|RedirectResponse
     {
-        PersonnelGroup::create($this->validated($request));
-
-        return to_route('admin.personnel-groups.index')->with('success', 'Grupo de personal registrado.');
-    }
-
-    public function update(Request $request, PersonnelGroup $personnelGroup): RedirectResponse
-    {
-        $personnelGroup->update($this->validated($request, $personnelGroup));
-
-        return to_route('admin.personnel-groups.index')->with('success', 'Grupo de personal actualizado.');
-    }
-
-    public function destroy(PersonnelGroup $personnelGroup): RedirectResponse
-    {
-        if ($personnelGroup->schedules()->exists() || $personnelGroup->operations()->exists()) {
-            $personnelGroup->update(['is_active' => false]);
-
-            return to_route('admin.personnel-groups.index')->with('success', 'Grupo archivado. Sus recorridos generados se conservaron.');
-        }
-
         $personnelGroup->delete();
 
-        return to_route('admin.personnel-groups.index')->with('success', 'Grupo de personal eliminado.');
-    }
-
-    /** @return array<string, mixed> */
-    private function validated(Request $request, ?PersonnelGroup $group = null): array
-    {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:100', Rule::unique('personnel_groups', 'name')->ignore($group?->id)],
-            'zone' => ['required', 'string', 'max:100', Rule::exists('zones', 'name')->where('status', Zone::STATUS_ACTIVE)],
-            'shift' => ['required', 'string', 'max:50', Rule::exists('shifts', 'name')->where('status', Shift::STATUS_ACTIVE)],
-            'vehicle' => ['required', 'string', 'max:100', Rule::exists('vehicles', 'code')->where('status', Vehicle::STATUS_ACTIVE)],
-            'driver_id' => ['required', 'integer', Rule::exists('personnels', 'id')->where('status', Personnel::STATUS_ACTIVE)],
-            'assistant_one_id' => ['required', 'integer', Rule::exists('personnels', 'id')->where('status', Personnel::STATUS_ACTIVE), 'different:driver_id'],
-            'assistant_two_id' => ['required', 'integer', Rule::exists('personnels', 'id')->where('status', Personnel::STATUS_ACTIVE), 'different:driver_id', 'different:assistant_one_id'],
-            'weekdays' => ['required', 'array', 'min:1'],
-            'weekdays.*' => ['required', 'integer', 'between:0,6', 'distinct'],
-            'is_active' => ['sometimes', 'boolean'],
-        ], [
-            'zone.exists' => 'Seleccione una zona activa.',
-            'shift.exists' => 'Seleccione un turno activo.',
-            'vehicle.exists' => 'Seleccione un vehículo activo.',
-            'driver_id.required' => 'Seleccione un conductor.',
-            'driver_id.exists' => 'Seleccione un conductor activo.',
-            'assistant_one_id.required' => 'Seleccione el ayudante 1.',
-            'assistant_one_id.exists' => 'Seleccione un ayudante 1 activo.',
-            'assistant_two_id.required' => 'Seleccione el ayudante 2.',
-            'assistant_two_id.exists' => 'Seleccione un ayudante 2 activo.',
-            'assistant_one_id.different' => 'El ayudante 1 debe ser diferente del conductor.',
-            'assistant_two_id.different' => 'El ayudante 2 debe ser diferente del conductor y del ayudante 1.',
-        ]);
-        $data['weekdays'] = array_values(array_map('intval', $data['weekdays']));
-        sort($data['weekdays']);
-        $data['is_active'] = $group ? (bool) ($data['is_active'] ?? $group->is_active) : true;
-        $data['route_name'] = $group?->route_name && $group->route_name !== $group->name
-            ? $group->route_name
-            : $data['name'];
-
-        $selected = Personnel::with('personnelType')->whereIn('id', array_filter([$data['driver_id'], $data['assistant_one_id'], $data['assistant_two_id'] ?? null]))->get()->keyBy('id');
-        if ($selected->count() !== count(array_filter([$data['driver_id'], $data['assistant_one_id'], $data['assistant_two_id'] ?? null]))
-            || $selected->contains(fn (Personnel $person) => ! $person->isActive())) {
-            throw ValidationException::withMessages(['driver_id' => 'Todos los integrantes deben estar activos.']);
-        }
-        if ($selected[$data['driver_id']]->personnelType?->name !== PersonnelType::DRIVER_NAME
-            || ! $selected[$data['driver_id']]->personnelType->isActive()) {
-            throw ValidationException::withMessages(['driver_id' => 'Seleccione una persona registrada como conductor.']);
-        }
-        foreach (['assistant_one_id' => 'ayudante 1', 'assistant_two_id' => 'ayudante 2'] as $field => $label) {
-            $type = $selected[$data[$field]]->personnelType;
-            if (! $type?->isActive() || $type->name === PersonnelType::DRIVER_NAME) {
-                throw ValidationException::withMessages([$field => "Seleccione un {$label} activo que no sea conductor."]);
-            }
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Grupo de personal eliminado correctamente.',
+            ]);
         }
 
-        $capacity = Vehicle::where('code', $data['vehicle'])->value('occupant_capacity');
-        $crewSize = 3;
-        if ($capacity < $crewSize) {
-            throw ValidationException::withMessages(['vehicle' => "El vehículo admite {$capacity} personas y el grupo tiene {$crewSize} integrantes."]);
-        }
-
-        if ($data['is_active']) {
-            $peers = PersonnelGroup::where('zone', $data['zone'])->where('shift', $data['shift'])
-                ->where('is_active', true)
-                ->when($group, fn ($query) => $query->whereKeyNot($group->id))
-                ->get(['name', 'weekdays']);
-            foreach ($peers as $peer) {
-                if (array_intersect($data['weekdays'], $peer->weekdays)) {
-                    throw ValidationException::withMessages(['weekdays' => "El grupo {$peer->name} ya tiene asignada esta zona y turno en uno o más de los días elegidos."]);
-                }
-            }
-        }
-
-        return $data;
+        return redirect()->route('admin.personnel-groups.index')
+            ->with('success', 'Grupo de personal eliminado correctamente.');
     }
 }
