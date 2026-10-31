@@ -4,15 +4,14 @@ namespace Tests\Feature;
 
 use App\Models\Brand;
 use App\Models\BrandModel;
-use App\Models\Contract;
 use App\Models\Holiday;
 use App\Models\Operation;
+use App\Models\OperationCrew;
 use App\Models\Personnel;
 use App\Models\PersonnelGroup;
 use App\Models\PersonnelType;
 use App\Models\Shift;
 use App\Models\User;
-use App\Models\Vacation;
 use App\Models\Vehicle;
 use App\Models\VehicleColor;
 use App\Models\VehicleType;
@@ -24,525 +23,406 @@ class ScheduleTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function group(string $name = 'Grupo Norte', string $zone = 'Zona Norte', string $vehicle = 'Camión 1'): PersonnelGroup
+    protected function createVehicle(string $code = 'VEH-001', string $plate = 'CLO-001'): Vehicle
     {
-        $driverType = PersonnelType::factory()->create(['name' => PersonnelType::DRIVER_NAME]);
-        $assistantType = PersonnelType::factory()->create(['name' => 'Ayudante']);
-        $driver = Personnel::factory()->create(['personnel_type_id' => $driverType->id]);
-        $assistant = Personnel::factory()->create(['personnel_type_id' => $assistantType->id]);
-        foreach ([$driver, $assistant] as $person) {
-            Contract::factory()->create([
-                'personnel_id' => $person->id,
-                'start_date' => '2026-01-01',
-                'end_date' => '2026-12-31',
-            ]);
-        }
-        Zone::factory()->create(['name' => $zone]);
-        Shift::factory()->create(['name' => 'Mañana']);
-        $this->registeredVehicle(code: $vehicle);
-
-        return PersonnelGroup::factory()->create([
-            'name' => $name,
-            'zone' => $zone,
-            'vehicle' => $vehicle,
-            'driver_id' => $driver->id,
-            'assistant_one_id' => $assistant->id,
-            'weekdays' => [1, 3, 5],
-        ]);
-    }
-
-    private function input(PersonnelGroup $group): array
-    {
-        return [
-            'mode' => 'single',
-            'start_date' => '2026-11-02',
-            'end_date' => '2026-11-06',
-            'group_id' => $group->id,
-            'driver_id' => $group->driver_id,
-            'assistant_one_id' => $group->assistant_one_id,
-            'weekdays' => ['1', '3', '5'],
-        ];
-    }
-
-    private function registeredVehicle(string $code = 'CAM-01', int $capacity = 3): Vehicle
-    {
-        $brand = Brand::create(['name' => 'Marca de prueba']);
-        $model = BrandModel::create(['brand_id' => $brand->id, 'name' => 'Modelo de prueba', 'code' => 'MOD-01']);
-        $type = VehicleType::create(['name' => 'Camión']);
-        $color = VehicleColor::create(['name' => 'Verde', 'rgb_code' => '#008000']);
+        $type = VehicleType::firstOrCreate(['name' => 'Compactadora'], ['status' => 1]);
+        $brand = Brand::firstOrCreate(['name' => 'Volvo'], ['status' => 1]);
+        $model = BrandModel::firstOrCreate(
+            ['code' => 'MOD-FH'],
+            ['brand_id' => $brand->id, 'name' => 'FH', 'status' => 1]
+        );
+        $color = VehicleColor::firstOrCreate(['name' => 'Blanco'], ['rgb_code' => '#FFFFFF', 'status' => 1]);
 
         return Vehicle::create([
-            'code' => $code, 'name' => 'Camión de prueba', 'plate' => 'ABC-123',
-            'type_id' => $type->id, 'brand_id' => $brand->id, 'model_id' => $model->id, 'color_id' => $color->id,
-            'year' => 2025, 'load_capacity' => 5, 'fuel_capacity_l' => 100,
-            'compaction_capacity_tn' => 2, 'occupant_capacity' => $capacity,
+            'code' => $code,
+            'type_id' => $type->id,
+            'brand_id' => $brand->id,
+            'model_id' => $model->id,
+            'color_id' => $color->id,
+            'name' => "Vehículo {$code}",
+            'plate' => $plate,
+            'year' => 2022,
+            'load_capacity' => 10,
+            'fuel_capacity_l' => 100,
+            'compaction_capacity_tn' => 8,
+            'occupant_capacity' => 3,
+            'status' => 1,
         ]);
     }
 
-    public function test_guest_cannot_use_scheduling(): void
+    protected function createPersonnel(string $dni, string $firstName, string $lastName, string $role): Personnel
     {
-        $this->get(route('admin.schedules.index'))->assertRedirect(route('login'));
-        $this->postJson(route('admin.schedules.validate'), [])->assertUnauthorized();
-    }
+        $type = PersonnelType::firstOrCreate(['name' => $role], ['status' => 1]);
 
-    public function test_individual_schedule_requires_validation_then_creates_daily_routes_and_history(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        $input = $this->input($group);
-
-        $this->post(route('admin.schedules.store'), $input)->assertSessionHasErrors('availability');
-        $validation = $this->postJson(route('admin.schedules.validate'), $input)->assertOk()->json();
-        $this->post(route('admin.schedules.store'), $input + ['validation_token' => $validation['token']])
-            ->assertRedirect(route('admin.schedules.index'));
-
-        $this->assertDatabaseCount('schedules', 0);
-        $this->assertSame(3, Operation::where('personnel_group_id', $group->id)->count());
-        $operation = Operation::whereDate('date', '2026-11-02')->firstOrFail();
-        $this->assertNull($operation->schedule_id);
-        $this->assertSame(2, $operation->crews()->count());
-        $this->assertDatabaseHas('schedule_changes', ['operation_id' => $operation->id, 'action' => 'creada']);
-        $this->get(route('admin.schedules.index'))->assertSee('Zona Norte');
-        $this->get(route('admin.schedules.history', $operation))->assertSee('Creada');
-    }
-
-    public function test_reversed_date_range_is_rejected_in_spanish_for_individual_and_mass_scheduling(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        $message = 'La fecha de fin debe ser igual o posterior a la fecha de inicio.';
-
-        $this->postJson(route('admin.schedules.validate'), array_merge($this->input($group), [
-            'start_date' => '2026-11-06', 'end_date' => '2026-11-02',
-        ]))->assertUnprocessable()->assertJsonPath('errors.end_date.0', $message);
-
-        $this->postJson(route('admin.schedules.validate'), [
-            'mode' => 'mass', 'start_date' => '2026-11-06', 'end_date' => '2026-11-02',
-            'group_ids' => [$group->id],
-        ])->assertUnprocessable()->assertJsonPath('errors.end_date.0', $message);
-
-        $this->assertDatabaseCount('operations', 0);
-    }
-
-    public function test_changes_or_new_conflicts_after_validation_prevent_saving(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        $input = $this->input($group);
-        $token = $this->postJson(route('admin.schedules.validate'), $input)->assertOk()->json('token');
-
-        $this->post(route('admin.schedules.store'), array_merge($input, ['end_date' => '2026-11-07', 'validation_token' => $token]))
-            ->assertSessionHasErrors('availability');
-        $this->postJson(route('admin.schedules.validate'), $input)->assertOk();
-        Operation::create([
-            'date' => '2026-11-04', 'shift' => $group->shift, 'zone' => $group->zone,
-            'route_name' => 'Ruta ya ocupada', 'vehicle' => 'Otro vehículo',
+        return Personnel::create([
+            'dni' => $dni,
+            'personnel_type_id' => $type->id,
+            'first_name' => $firstName,
+            'last_name' => $lastName,
+            'birth_date' => '1990-01-01',
+            'phone' => '987654321',
+            'email' => "{$dni}@example.com",
+            'password' => 'secret123',
+            'address' => 'Calle Principal 123',
+            'status' => Personnel::STATUS_ACTIVE,
         ]);
-        $token = session('schedule_validation.token');
-
-        $this->post(route('admin.schedules.store'), $input + ['validation_token' => $token])->assertSessionHasErrors('availability');
-        $this->assertDatabaseCount('schedules', 0);
-        $this->assertDatabaseCount('operations', 1);
     }
 
-    public function test_vacations_contracts_and_existing_route_conflicts_are_reported(): void
+    protected function createGroupFixture(): PersonnelGroup
     {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        $input = $this->input($group);
-        Vacation::factory()->approved()->create([
-            'personnel_id' => $group->driver_id,
-            'start_date' => '2026-11-02',
-            'end_date' => '2026-11-04',
-        ]);
-        Contract::where('personnel_id', $group->assistant_one_id)->update(['status' => 0]);
-        Operation::create([
-            'date' => '2026-11-06', 'shift' => 'Mañana', 'zone' => 'Zona Norte',
-            'route_name' => 'Otra ruta', 'vehicle' => 'Camión 9',
+        $shift = Shift::create([
+            'name' => 'Mañana',
+            'start_time' => '06:00:00',
+            'end_time' => '14:00:00',
+            'status' => Shift::STATUS_ACTIVE,
         ]);
 
-        $response = $this->postJson(route('admin.schedules.validate'), $input)->assertUnprocessable();
-        $messages = implode(' ', $response->json('errors'));
-        $this->assertStringContainsString('vacaciones aprobadas', $messages);
-        $this->assertStringContainsString('contrato vigente', $messages);
-        $this->assertStringContainsString('zona o el vehículo', $messages);
-    }
-
-    public function test_mass_scheduling_detects_conflicts_between_groups_and_creates_both_when_clear(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $first = $this->group();
-        $second = $this->group('Grupo Sur', 'Zona Sur', 'Camión 2');
-        $mass = ['mode' => 'mass', 'start_date' => '2026-11-02', 'end_date' => '2026-11-06', 'group_ids' => [$first->id, $second->id]];
-
-        $token = $this->postJson(route('admin.schedules.validate'), $mass)->assertOk()->json('token');
-        $this->post(route('admin.schedules.bulk'), $mass + ['validation_token' => $token])->assertRedirect(route('admin.schedules.index'));
-        $this->assertDatabaseCount('schedules', 0);
-        $this->assertDatabaseCount('operations', 6);
-    }
-
-    public function test_mass_validation_rejects_shared_staff_and_saving_does_not_bypass_it(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $first = $this->group();
-        $second = $this->group('Grupo Alterno', 'Zona Sur', 'Camión 2');
-        $second->update(['driver_id' => $first->driver_id]);
-        $mass = ['mode' => 'mass', 'start_date' => '2026-11-02', 'end_date' => '2026-11-06', 'group_ids' => [$first->id, $second->id]];
-
-        $this->postJson(route('admin.schedules.validate'), $mass)
-            ->assertUnprocessable()
-            ->assertSee('comparten personal');
-        $this->post(route('admin.schedules.bulk'), $mass)->assertSessionHasErrors('availability');
-        $this->assertDatabaseCount('schedules', 0);
-        $this->assertDatabaseCount('operations', 0);
-    }
-
-    public function test_active_holidays_are_skipped_and_inactive_holidays_still_generate_a_route(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        $holiday = Holiday::factory()->create(['date' => '2026-11-04', 'is_active' => true]);
-
-        $input = $this->input($group);
-        $this->postJson(route('admin.schedules.validate'), $input)
-            ->assertOk()->assertJsonPath('days', 2)
-            ->assertJsonPath('skipped_holidays.0', '2026-11-04');
-
-        $holiday->update(['is_active' => false]);
-        $this->postJson(route('admin.schedules.validate'), $input)
-            ->assertOk()->assertJsonPath('days', 3);
-
-        $holiday->update(['is_active' => true]);
-        $token = $this->postJson(route('admin.schedules.validate'), $input)
-            ->assertOk()->json('token');
-
-        $this->post(route('admin.schedules.store'), $input + ['validation_token' => $token])
-            ->assertRedirect(route('admin.schedules.index'));
-        $this->assertDatabaseMissing('operations', ['date' => '2026-11-04 00:00:00']);
-        $this->assertDatabaseCount('operations', 2);
-    }
-
-    public function test_validation_reports_when_every_selected_day_is_an_active_holiday(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        Holiday::factory()->create(['date' => '2026-11-04', 'is_active' => true]);
-        $input = array_merge($this->input($group), [
-            'start_date' => '2026-11-04', 'end_date' => '2026-11-04', 'weekdays' => ['3'],
+        $zone = Zone::factory()->create([
+            'name' => 'Zona de prueba',
         ]);
 
-        $response = $this->postJson(route('admin.schedules.validate'), $input)
-            ->assertUnprocessable();
-        $this->assertStringContainsString('no hay días de trabajo', $response->json('errors.0'));
-        $this->assertDatabaseCount('operations', 0);
+        $vehicle = $this->createVehicle();
+        $driver = $this->createPersonnel('10293847', 'Miguel', 'Díaz Vidarte', PersonnelType::DRIVER_NAME);
+        $asst1 = $this->createPersonnel('20394857', 'Miguel', 'Gómez', 'Ayudante');
+        $asst2 = $this->createPersonnel('30495867', 'Fernando', 'Ramírez', 'Ayudante');
+
+        return PersonnelGroup::create([
+            'name' => 'GRUPO A',
+            'shift_id' => $shift->id,
+            'zone_id' => $zone->id,
+            'vehicle_id' => $vehicle->id,
+            'driver_id' => $driver->id,
+            'assistant1_id' => $asst1->id,
+            'assistant2_id' => $asst2->id,
+            'work_days' => ['lunes', 'miercoles', 'viernes', 'domingo'],
+            'status' => PersonnelGroup::STATUS_ACTIVE,
+        ]);
     }
 
-    public function test_each_generated_day_can_be_edited_closed_or_deleted_independently(): void
+    public function test_unauthenticated_user_cannot_access_schedules(): void
     {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        $input = $this->input($group);
-        $token = $this->postJson(route('admin.schedules.validate'), $input)->assertOk()->json('token');
-        $this->post(route('admin.schedules.store'), $input + ['validation_token' => $token]);
-        $operation = Operation::whereDate('date', '2026-11-02')->firstOrFail();
-        $other = Operation::whereDate('date', '2026-11-04')->firstOrFail();
-
-        $revised = array_merge($input, ['start_date' => '2026-11-03', 'end_date' => '2026-11-03', 'weekdays' => ['2']]);
-        $token = $this->postJson(route('admin.schedules.validate-update', $operation), $revised)->assertOk()->json('token');
-        $this->put(route('admin.schedules.update', $operation), $revised + ['validation_token' => $token])->assertRedirect(route('admin.schedules.index'));
-        $this->assertSame(3, Operation::where('personnel_group_id', $group->id)->count());
-        $this->assertSame('2026-11-03', $operation->fresh()->date->toDateString());
-        $this->assertSame('2026-11-04', $other->fresh()->date->toDateString());
-        $this->assertDatabaseHas('schedule_changes', ['operation_id' => $operation->id, 'action' => 'modificada']);
-
-        $this->post(route('admin.schedules.finish', $operation))->assertRedirect(route('admin.schedules.index'));
-        $this->assertSame(Operation::STATUS_FINISHED, $operation->fresh()->status);
-        $this->assertSame(Operation::STATUS_SCHEDULED, $other->fresh()->status);
-        $this->delete(route('admin.schedules.destroy', $operation))->assertSessionHas('error');
-        $this->delete(route('admin.schedules.destroy', $other))->assertRedirect(route('admin.schedules.index'));
-        $this->assertModelMissing($other);
+        $response = $this->get(route('admin.schedules.index'));
+        $response->assertRedirect(route('login'));
     }
 
-    public function test_group_can_be_registered_for_scheduling(): void
+    public function test_authenticated_user_can_view_schedules_index_and_json(): void
     {
-        $this->actingAs(User::factory()->create());
-        $driverType = PersonnelType::factory()->create(['name' => PersonnelType::DRIVER_NAME]);
-        $assistantType = PersonnelType::factory()->create(['name' => 'Ayudante']);
-        $driver = Personnel::factory()->create(['personnel_type_id' => $driverType->id]);
-        $assistant = Personnel::factory()->create(['personnel_type_id' => $assistantType->id]);
-        $secondAssistant = Personnel::factory()->create(['personnel_type_id' => $assistantType->id]);
-        Zone::factory()->create(['name' => 'Zona Centro']);
-        Shift::factory()->create(['name' => 'Mañana']);
-        $vehicle = $this->registeredVehicle();
+        $user = User::factory()->create();
+        $group = $this->createGroupFixture();
 
-        $this->post(route('admin.personnel-groups.store'), [
-            'name' => 'Grupo A', 'zone' => 'Zona Centro', 'shift' => 'Mañana',
-            'route_name' => 'Ruta no solicitada', 'vehicle' => $vehicle->code,
-            'driver_id' => $driver->id, 'assistant_one_id' => $assistant->id,
-            'assistant_two_id' => $secondAssistant->id,
-            'weekdays' => ['1', '3'], 'is_active' => '0',
-        ])->assertRedirect(route('admin.personnel-groups.index'));
+        $op = Operation::create([
+            'personnel_group_id' => $group->id,
+            'code' => 'OP-2026-0001',
+            'date' => '2026-05-04',
+            'shift' => 'Mañana (06:00 - 14:00)',
+            'shift_id' => $group->shift_id,
+            'zone' => 'Zona de prueba',
+            'zone_id' => $group->zone_id,
+            'route_name' => 'Recorrido Zona de prueba',
+            'vehicle' => 'VEH-001 - CLO-001',
+            'vehicle_id' => $group->vehicle_id,
+            'status' => Operation::STATUS_SCHEDULED,
+        ]);
 
-        $this->assertDatabaseHas('personnel_groups', ['name' => 'Grupo A', 'route_name' => 'Grupo A', 'is_active' => 1]);
-        $this->get(route('admin.personnel-groups.index'))->assertSee('Grupo A');
+        OperationCrew::create([
+            'operation_id' => $op->id,
+            'person_name' => 'Miguel Díaz Vidarte',
+            'role' => 'Conductor',
+            'attendance_status' => 'asistio',
+            'is_active' => true,
+        ]);
+
+        $responseHtml = $this->actingAs($user)->get(route('admin.schedules.index'));
+        $responseHtml->assertOk();
+        $responseHtml->assertViewIs('admin.schedules.index');
+
+        $responseJson = $this->actingAs($user)->getJson(route('admin.schedules.index'));
+        $responseJson->assertOk();
+        $responseJson->assertJsonStructure(['data' => [['id', 'code', 'date', 'status', 'zone', 'shift', 'driver', 'assistants', 'actions']]]);
+        $this->assertEquals('OP-2026-0001', $responseJson->json('data.0.code'));
     }
 
-    public function test_group_template_can_be_edited_and_deleted(): void
+    public function test_can_view_massive_schedule_page(): void
     {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        Zone::factory()->create(['name' => 'Zona Nueva']);
-        Shift::factory()->create(['name' => 'Tarde']);
-        $vehicle = $this->registeredVehicle();
-        $secondAssistant = Personnel::factory()->create(['personnel_type_id' => $group->assistantOne->personnel_type_id]);
+        $user = User::factory()->create();
+        $this->createGroupFixture();
+
+        $response = $this->actingAs($user)->get(route('admin.schedules.massive'));
+        $response->assertOk();
+        $response->assertViewIs('admin.schedules.massive');
+        $response->assertSee('Programación Masiva');
+        $response->assertSee('GRUPO A');
+    }
+
+    public function test_can_validate_massive_schedule_availability_and_detect_holidays(): void
+    {
+        $user = User::factory()->create();
+        $group = $this->createGroupFixture();
+
+        Holiday::create([
+            'date' => '2026-05-01',
+            'description' => 'Día del Trabajo',
+            'is_active' => true,
+        ]);
+
         $payload = [
-            'name' => 'Grupo actualizado', 'zone' => 'Zona Nueva', 'shift' => 'Tarde',
-            'vehicle' => $vehicle->code, 'driver_id' => $group->driver_id,
-            'assistant_one_id' => $group->assistant_one_id, 'assistant_two_id' => $secondAssistant->id,
-            'weekdays' => ['2', '4'],
+            'start_date' => '2026-05-01',
+            'end_date' => '2026-05-07',
+            'con_descanso_feriados' => 1,
+            'groups' => [
+                $group->id => [
+                    'group_id' => $group->id,
+                    'driver_id' => $group->driver_id,
+                    'assistant1_id' => $group->assistant1_id,
+                    'assistant2_id' => $group->assistant2_id,
+                ],
+            ],
         ];
 
-        $this->put(route('admin.personnel-groups.update', $group), $payload)
-            ->assertRedirect(route('admin.personnel-groups.index'));
-        $this->assertDatabaseHas('personnel_groups', ['id' => $group->id, 'name' => 'Grupo actualizado', 'zone' => 'Zona Nueva']);
-
-        $this->delete(route('admin.personnel-groups.destroy', $group))
-            ->assertRedirect(route('admin.personnel-groups.index'));
-        $this->assertModelMissing($group);
-    }
-
-    public function test_group_template_rejects_overlapping_zone_shift_and_weekdays(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        $vehicle = $this->registeredVehicle();
-        $secondAssistant = Personnel::factory()->create(['personnel_type_id' => $group->assistantOne->personnel_type_id]);
-
-        $this->post(route('admin.personnel-groups.store'), [
-            'name' => 'Otro grupo', 'zone' => $group->zone, 'shift' => $group->shift,
-            'vehicle' => $vehicle->code, 'driver_id' => $group->driver_id,
-            'assistant_one_id' => $group->assistant_one_id, 'assistant_two_id' => $secondAssistant->id,
-            'weekdays' => ['1', '4'],
-        ])->assertSessionHasErrors('weekdays');
-
-        $this->assertDatabaseCount('personnel_groups', 1);
-    }
-
-    public function test_group_rejects_repeated_assistants_with_a_spanish_message(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-
-        $this->post(route('admin.personnel-groups.store'), [
-            'name' => 'Otro grupo', 'zone' => $group->zone, 'shift' => $group->shift,
-            'vehicle' => $group->vehicle, 'driver_id' => $group->driver_id,
-            'assistant_one_id' => $group->assistant_one_id,
-            'assistant_two_id' => $group->assistant_one_id,
-            'weekdays' => ['2'],
-        ])->assertSessionHasErrors([
-            'assistant_two_id' => 'El ayudante 2 debe ser diferente del conductor y del ayudante 1.',
+        $response = $this->actingAs($user)->postJson(route('admin.schedules.validate-massive'), $payload);
+        $response->assertOk();
+        $response->assertJsonStructure([
+            'is_valid',
+            'holidays_found',
+            'groups_validation',
+            'summary' => ['errors_count', 'warnings_count', 'error_list', 'warning_list'],
         ]);
 
-        $this->assertDatabaseCount('personnel_groups', 1);
+        $this->assertCount(1, $response->json('holidays_found'));
+        $this->assertEquals('Día del Trabajo', $response->json('holidays_found.0.name'));
     }
 
-    public function test_group_rejects_a_driver_as_an_assistant(): void
+    public function test_can_generate_massive_schedules_and_skip_holidays(): void
     {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        $otherDriver = Personnel::factory()->create(['personnel_type_id' => $group->driver->personnel_type_id]);
+        $user = User::factory()->create();
+        $group = $this->createGroupFixture();
 
-        $this->post(route('admin.personnel-groups.store'), [
-            'name' => 'Otro grupo', 'zone' => $group->zone, 'shift' => $group->shift,
-            'vehicle' => $group->vehicle, 'driver_id' => $group->driver_id,
-            'assistant_one_id' => $group->assistant_one_id,
-            'assistant_two_id' => $otherDriver->id,
-            'weekdays' => ['2'],
-        ])->assertSessionHasErrors([
-            'assistant_two_id' => 'Seleccione un ayudante 2 activo que no sea conductor.',
+        // 2026-05-01 es Viernes (día de trabajo de GRUPO A). Si es feriado y tiene descanso, debe excluirse.
+        Holiday::create([
+            'date' => '2026-05-01',
+            'description' => 'Día del Trabajo',
+            'is_active' => true,
+        ]);
+
+        $payload = [
+            'start_date' => '2026-05-01',
+            'end_date' => '2026-05-07',
+            'con_descanso_feriados' => '1',
+            'groups' => [
+                [
+                    'group_id' => $group->id,
+                    'driver_id' => $group->driver_id,
+                    'assistant1_id' => $group->assistant1_id,
+                    'assistant2_id' => $group->assistant2_id,
+                ],
+            ],
+        ];
+
+        $response = $this->actingAs($user)->post(route('admin.schedules.store-massive'), $payload);
+        $response->assertRedirect(route('admin.schedules.index'));
+        $response->assertSessionHas('success');
+
+        // El feriado 2026-05-01 no debió programarse
+        $this->assertFalse(Operation::whereDate('date', '2026-05-01')->where('personnel_group_id', $group->id)->exists());
+
+        // Domingo 2026-05-03 y Lunes 2026-05-04 sí debieron programarse
+        $this->assertTrue(Operation::whereDate('date', '2026-05-03')->where('personnel_group_id', $group->id)->where('status', Operation::STATUS_SCHEDULED)->exists());
+        $this->assertTrue(Operation::whereDate('date', '2026-05-04')->where('personnel_group_id', $group->id)->where('status', Operation::STATUS_SCHEDULED)->exists());
+
+        $operation = Operation::whereDate('date', '2026-05-04')->first();
+        $this->assertNotNull($operation);
+        $this->assertCount(3, $operation->crews);
+    }
+
+    public function test_can_get_group_details_and_modify_data(): void
+    {
+        $user = User::factory()->create();
+        $group = $this->createGroupFixture();
+
+        $op = Operation::create([
+            'personnel_group_id' => $group->id,
+            'date' => '2026-05-04',
+            'shift' => 'Mañana',
+            'shift_id' => $group->shift_id,
+            'zone' => 'Zona de prueba',
+            'zone_id' => $group->zone_id,
+            'route_name' => 'Recorrido 1',
+            'vehicle' => 'VEH-001',
+            'vehicle_id' => $group->vehicle_id,
+            'status' => Operation::STATUS_SCHEDULED,
+        ]);
+
+        OperationCrew::create([
+            'operation_id' => $op->id,
+            'person_name' => 'Miguel Díaz Vidarte',
+            'role' => 'Conductor',
+            'attendance_status' => 'asistio',
+            'is_active' => true,
+        ]);
+
+        // Detalles del grupo
+        $resDetails = $this->actingAs($user)->getJson(route('admin.schedules.group-details', $op));
+        $resDetails->assertOk();
+        $resDetails->assertJsonFragment(['group_name' => 'GRUPO A']);
+        $resDetails->assertJsonFragment(['person_name' => 'Miguel Díaz Vidarte']);
+
+        // Datos para modificar
+        $resModify = $this->actingAs($user)->getJson(route('admin.schedules.modify-data', $op));
+        $resModify->assertOk();
+        $resModify->assertJsonStructure([
+            'operation',
+            'current_crews',
+            'shifts',
+            'vehicles',
+            'drivers',
+            'assistants',
         ]);
     }
 
-    public function test_group_rejects_an_inactive_assistant(): void
+    public function test_can_modify_schedule_turn_vehicle_and_personnel_and_status_changes_to_reprogramado(): void
     {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        $inactiveAssistant = Personnel::factory()->create([
-            'personnel_type_id' => $group->assistantOne->personnel_type_id,
-            'status' => Personnel::STATUS_INACTIVE,
+        $user = User::factory()->create(['name' => 'Supervisor Hugo']);
+        $group = $this->createGroupFixture();
+
+        $newShift = Shift::create([
+            'name' => 'Noche',
+            'start_time' => '18:00:00',
+            'end_time' => '22:00:00',
+            'status' => Shift::STATUS_ACTIVE,
         ]);
 
-        $this->post(route('admin.personnel-groups.store'), [
-            'name' => 'Otro grupo', 'zone' => $group->zone, 'shift' => $group->shift,
-            'vehicle' => $group->vehicle, 'driver_id' => $group->driver_id,
-            'assistant_one_id' => $group->assistant_one_id,
-            'assistant_two_id' => $inactiveAssistant->id,
-            'weekdays' => ['2'],
-        ])->assertSessionHasErrors([
-            'assistant_two_id' => 'Seleccione un ayudante 2 activo.',
+        $newVehicle = $this->createVehicle('VEH-002', 'CLO-002');
+        $newDriver = $this->createPersonnel('44556677', 'Carlos', 'Soto', PersonnelType::DRIVER_NAME);
+
+        $op = Operation::create([
+            'personnel_group_id' => $group->id,
+            'date' => '2026-05-04',
+            'shift' => 'Mañana (06:00:00 - 14:00:00)',
+            'shift_id' => $group->shift_id,
+            'zone' => 'Zona de prueba',
+            'zone_id' => $group->zone_id,
+            'route_name' => 'Recorrido 1',
+            'vehicle' => 'Vehículo 03 - CLO-004',
+            'vehicle_id' => $group->vehicle_id,
+            'status' => Operation::STATUS_SCHEDULED,
+        ]);
+
+        OperationCrew::create([
+            'operation_id' => $op->id,
+            'person_name' => 'Miguel Díaz Vidarte',
+            'role' => 'Conductor',
+            'attendance_status' => 'asistio',
+            'is_active' => true,
+        ]);
+
+        $payload = [
+            'changes' => [
+                [
+                    'type' => 'Turno',
+                    'old_value' => 'Mañana (06:00:00 - 14:00:00)',
+                    'new_id' => $newShift->id,
+                    'new_value' => 'Noche (18:00:00 - 22:00:00)',
+                    'reason' => 'Imprevistos',
+                    'description' => 'Habrá obras por la mañana que impedirán que ingresen las unidades',
+                ],
+                [
+                    'type' => 'Vehículo',
+                    'old_value' => 'Vehículo 03 - CLO-004',
+                    'new_id' => $newVehicle->id,
+                    'new_value' => 'Vehículo 02 - CLO-002',
+                    'reason' => 'Imprevistos',
+                    'description' => 'Avería imprevista',
+                ],
+                [
+                    'type' => 'Personal',
+                    'old_value' => 'Miguel Díaz Vidarte',
+                    'new_id' => $newDriver->id,
+                    'new_value' => 'Carlos Soto',
+                    'reason' => 'Descanso médico',
+                    'description' => 'Sustitución justificada',
+                ],
+            ],
+        ];
+
+        $response = $this->actingAs($user)->postJson(route('admin.schedules.modify', $op), $payload);
+        $response->assertOk();
+        $response->assertJson([
+            'success' => true,
+            'status' => Operation::STATUS_RESCHEDULED,
+            'status_label' => 'Reprogramado',
+        ]);
+
+        $op->refresh();
+
+        // 1. Estado debe ser REPROGRAMADO
+        $this->assertEquals(Operation::STATUS_RESCHEDULED, $op->status);
+
+        // 2. Turno y vehículo deben haberse actualizado
+        $this->assertEquals($newShift->id, $op->shift_id);
+        $this->assertEquals($newVehicle->id, $op->vehicle_id);
+
+        // 3. Conductor nuevo activo y conductor anterior desactivado
+        $this->assertDatabaseHas('operation_crews', [
+            'operation_id' => $op->id,
+            'person_name' => 'Carlos Soto',
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('operation_crews', [
+            'operation_id' => $op->id,
+            'person_name' => 'Miguel Díaz Vidarte',
+            'is_active' => false,
+        ]);
+
+        // 4. Historial registrado en substitutions
+        $this->assertDatabaseHas('operation_substitutions', [
+            'operation_id' => $op->id,
+            'type' => 'Turno',
+            'incoming_resource' => 'Noche (18:00:00 - 22:00:00)',
+            'reason' => 'Imprevistos',
+        ]);
+        $this->assertDatabaseHas('operation_substitutions', [
+            'operation_id' => $op->id,
+            'type' => 'Vehículo',
+            'reason' => 'Imprevistos',
+        ]);
+        $this->assertDatabaseHas('operation_substitutions', [
+            'operation_id' => $op->id,
+            'type' => 'Personal',
+            'reason' => 'Descanso médico',
         ]);
     }
 
-    public function test_group_and_schedule_selectors_exclude_inactive_people_vehicles_and_zones(): void
+    public function test_reprogrammed_schedule_can_be_started_in_operations(): void
     {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        $inactiveAssistant = Personnel::factory()->create([
-            'personnel_type_id' => $group->assistantOne->personnel_type_id,
-            'status' => Personnel::STATUS_INACTIVE,
-        ]);
-        $inactiveZone = Zone::factory()->create(['name' => 'Zona inactiva', 'status' => Zone::STATUS_INACTIVE]);
-        $inactiveVehicle = $this->registeredVehicle(code: 'VEH-INACTIVO');
-        $inactiveVehicle->update(['status' => Vehicle::STATUS_INACTIVE]);
+        $user = User::factory()->create();
+        $group = $this->createGroupFixture();
 
-        $this->get(route('admin.personnel-groups.index'))
-            ->assertViewHas('people', fn ($people) => $people->contains('id', $group->assistant_one_id)
-                && ! $people->contains('id', $group->driver_id)
-                && ! $people->contains('id', $inactiveAssistant->id))
-            ->assertViewHas('zones', fn ($zones) => ! $zones->contains('name', $inactiveZone->name))
-            ->assertViewHas('vehicles', fn ($vehicles) => ! $vehicles->contains('code', $inactiveVehicle->code));
-
-        $this->get(route('admin.schedules.index'))
-            ->assertViewHas('groups', fn ($groups) => $groups->contains('id', $group->id))
-            ->assertViewHas('people', fn ($people) => ! $people->contains('id', $group->driver_id)
-                && ! $people->contains('id', $inactiveAssistant->id))
-            ->assertViewHas('availableZones', fn ($zones) => ! $zones->contains('name', $inactiveZone->name))
-            ->assertViewHas('availableVehicles', fn ($vehicles) => ! $vehicles->contains('code', $inactiveVehicle->code));
-
-        $group->driver->update(['status' => Personnel::STATUS_INACTIVE]);
-        $this->get(route('admin.schedules.index'))
-            ->assertViewHas('groups', fn ($groups) => ! $groups->contains('id', $group->id));
-    }
-
-    public function test_schedule_validation_rejects_a_driver_as_an_assistant(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        $otherDriver = Personnel::factory()->create(['personnel_type_id' => $group->driver->personnel_type_id]);
-
-        $this->postJson(route('admin.schedules.validate'), array_merge($this->input($group), [
-            'assistant_two_id' => $otherDriver->id,
-        ]))->assertUnprocessable()->assertSee('ayudante 2 debe estar activo y no ser conductor');
-    }
-
-    public function test_schedule_validation_rejects_an_inactive_group(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        $group->update(['is_active' => false]);
-
-        $this->postJson(route('admin.schedules.validate'), $this->input($group))
-            ->assertUnprocessable()->assertJsonValidationErrors('group_id');
-    }
-
-    public function test_deleting_a_used_group_archives_the_template_and_preserves_daily_routes(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        $input = $this->input($group);
-        $token = $this->postJson(route('admin.schedules.validate'), $input)->assertOk()->json('token');
-        $this->post(route('admin.schedules.store'), $input + ['validation_token' => $token])
-            ->assertRedirect(route('admin.schedules.index'));
-
-        $this->delete(route('admin.personnel-groups.destroy', $group))
-            ->assertRedirect(route('admin.personnel-groups.index'));
-
-        $this->assertModelExists($group);
-        $this->assertFalse($group->fresh()->is_active);
-        $this->assertSame(3, Operation::where('personnel_group_id', $group->id)->count());
-    }
-
-    public function test_schedule_can_override_template_vehicle_zone_and_shift_per_generated_day(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        Zone::factory()->create(['name' => 'Zona Nueva']);
-        Shift::factory()->create(['name' => 'Tarde']);
-        $vehicle = $this->registeredVehicle();
-        $input = array_merge($this->input($group), [
-            'zone' => 'Zona Nueva', 'shift' => 'Tarde', 'vehicle' => $vehicle->code,
-            'route_name' => 'Ruta modificada',
+        $op = Operation::create([
+            'personnel_group_id' => $group->id,
+            'date' => today(),
+            'shift' => 'Mañana',
+            'zone' => 'Zona de prueba',
+            'route_name' => 'Recorrido 1',
+            'vehicle' => 'VEH-001',
+            'vehicle_status' => 'disponible',
+            'status' => Operation::STATUS_RESCHEDULED, // REPROGRAMADO
         ]);
 
-        $token = $this->postJson(route('admin.schedules.validate'), $input)->assertOk()->json('token');
-        $this->post(route('admin.schedules.store'), $input + ['validation_token' => $token])
-            ->assertRedirect(route('admin.schedules.index'));
-
-        $this->assertSame(3, Operation::where('zone', 'Zona Nueva')->where('shift', 'Tarde')
-            ->where('vehicle', $vehicle->code)->where('route_name', 'Ruta modificada')->count());
-        $group->update(['zone' => 'Otra zona']);
-        $this->assertSame(3, Operation::where('zone', 'Zona Nueva')->count());
-    }
-
-    public function test_clearing_optional_second_assistant_changes_the_generated_crew(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        $secondAssistant = Personnel::factory()->create(['personnel_type_id' => $group->assistantOne->personnel_type_id]);
-        $group->update(['assistant_two_id' => $secondAssistant->id]);
-        $input = array_merge($this->input($group), ['assistant_two_id' => null]);
-
-        $token = $this->postJson(route('admin.schedules.validate'), $input)->assertOk()->json('token');
-        $this->post(route('admin.schedules.store'), $input + ['validation_token' => $token])
-            ->assertRedirect(route('admin.schedules.index'));
-
-        $this->assertSame(2, Operation::whereNotNull('personnel_group_id')->firstOrFail()->crews()->count());
-    }
-
-    public function test_changed_vehicle_must_have_capacity_for_the_selected_crew(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        $secondAssistant = Personnel::factory()->create(['personnel_type_id' => $group->assistantOne->personnel_type_id]);
-        Contract::factory()->create([
-            'personnel_id' => $secondAssistant->id,
-            'start_date' => '2026-01-01', 'end_date' => '2026-12-31',
-        ]);
-        $group->update(['assistant_two_id' => $secondAssistant->id]);
-        $vehicle = $this->registeredVehicle(capacity: 2);
-        $input = array_merge($this->input($group), [
-            'assistant_two_id' => $secondAssistant->id, 'vehicle' => $vehicle->code,
+        OperationCrew::create([
+            'operation_id' => $op->id,
+            'person_name' => 'Miguel Díaz Vidarte',
+            'role' => 'Conductor',
+            'attendance_status' => 'asistio',
+            'is_active' => true,
         ]);
 
-        $this->postJson(route('admin.schedules.validate'), $input)
-            ->assertUnprocessable()->assertSee('no tiene capacidad');
+        $reasons = [];
+        $this->assertTrue($op->canStart($reasons));
 
-        $this->assertDatabaseCount('schedules', 0);
-    }
+        $response = $this->actingAs($user)->post(route('admin.operations.start', $op));
+        $response->assertRedirect(route('admin.operations.tracking', $op));
 
-    public function test_unregistered_template_vehicle_cannot_generate_daily_routes(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        $group->update(['vehicle' => 'VEHÍCULO INEXISTENTE']);
-
-        $response = $this->postJson(route('admin.schedules.validate'), $this->input($group))
-            ->assertUnprocessable();
-
-        $this->assertStringContainsString('no está registrado', $response->json('errors.0'));
-        $this->assertDatabaseCount('operations', 0);
-    }
-
-    public function test_inactive_zone_or_shift_cannot_generate_daily_routes(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-        Zone::where('name', $group->zone)->update(['status' => Zone::STATUS_INACTIVE]);
-        Shift::where('name', $group->shift)->update(['status' => Shift::STATUS_INACTIVE]);
-
-        $response = $this->postJson(route('admin.schedules.validate'), $this->input($group))
-            ->assertUnprocessable();
-        $messages = implode(' ', $response->json('errors'));
-        $this->assertStringContainsString('la zona', $messages);
-        $this->assertStringContainsString('el turno', $messages);
-    }
-
-    public function test_individual_schedule_requires_at_least_one_selected_weekday(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $group = $this->group();
-
-        $this->postJson(route('admin.schedules.validate'), array_merge($this->input($group), ['weekdays' => []]))
-            ->assertUnprocessable()->assertJsonValidationErrors('weekdays');
+        $op->refresh();
+        $this->assertEquals(Operation::STATUS_IN_PROGRESS, $op->status);
     }
 }

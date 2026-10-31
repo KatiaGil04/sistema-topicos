@@ -158,19 +158,25 @@ class ContractSeeder extends Seeder
                 continue;
             }
 
-            Contract::updateOrCreate(
-                [
+            // whereDate en lugar de updateOrCreate: en SQLite las fechas se guardan como
+            // "2026-01-01 00:00:00" y una comparación exacta con "2026-01-01" no encuentra
+            // el registro, así que el seeder duplicaba contratos cada vez que se ejecutaba.
+            $contract = Contract::query()
+                ->where('personnel_id', $person->id)
+                ->where('contract_type_id', $contractData['contract_type_id'])
+                ->whereDate('start_date', $contractData['start_date'])
+                ->first() ?? new Contract([
                     'personnel_id' => $person->id,
-                    'start_date' => $contractData['start_date'],
                     'contract_type_id' => $contractData['contract_type_id'],
-                ],
-                [
-                    'end_date' => $contractData['end_date'],
-                    'salary' => $contractData['salary'],
-                    'trial_period' => $contractData['trial_period'],
-                    'status' => $contractData['status'],
-                ]
-            );
+                    'start_date' => $contractData['start_date'],
+                ]);
+
+            $contract->fill([
+                'end_date' => $contractData['end_date'],
+                'salary' => $contractData['salary'],
+                'trial_period' => $contractData['trial_period'],
+                'status' => $contractData['status'],
+            ])->save();
         }
     }
 }
