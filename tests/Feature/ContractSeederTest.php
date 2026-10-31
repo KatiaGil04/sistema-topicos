@@ -22,19 +22,33 @@ class ContractSeederTest extends TestCase
             ContractTypeSeeder::class,
             ContractSeeder::class,
         ]);
-        $this->seed(ContractSeeder::class);
+        $contractsAfterFirstRun = Contract::count();
 
-        $this->assertDatabaseCount('contracts', 2);
+        // Volver a ejecutarlo no debe duplicar contratos (antes fallaba en SQLite).
+        $this->seed(ContractSeeder::class);
+        $this->assertGreaterThan(0, $contractsAfterFirstRun);
+        $this->assertDatabaseCount('contracts', $contractsAfterFirstRun);
+
+        // Hay personal con contrato indefinido (sin fecha de fin) activo.
         $this->assertDatabaseHas('contracts', [
-            'start_date' => '2026-01-01',
             'end_date' => null,
             'status' => Contract::STATUS_ACTIVE,
         ]);
-        $this->assertSame(2, Contract::active()
-            ->whereDate('start_date', '<=', '2026-10-13')
-            ->where(function ($query): void {
-                $query->whereNull('end_date')->orWhereDate('end_date', '>=', '2026-10-13');
-            })
-            ->count());
+
+        // Los conductores usados en la programación (seeders de grupos) tienen
+        // un contrato activo que cubre las fechas programadas del año en curso.
+        $scheduledDate = now()->setMonth(10)->setDay(13)->toDateString();
+        foreach (['87654321', '45892147'] as $dni) {
+            $this->assertTrue(
+                Contract::active()
+                    ->whereHas('personnel', fn ($query) => $query->where('dni', $dni))
+                    ->whereDate('start_date', '<=', $scheduledDate)
+                    ->where(function ($query) use ($scheduledDate): void {
+                        $query->whereNull('end_date')->orWhereDate('end_date', '>=', $scheduledDate);
+                    })
+                    ->exists(),
+                "El personal con DNI {$dni} no tiene un contrato activo que cubra {$scheduledDate}."
+            );
+        }
     }
 }

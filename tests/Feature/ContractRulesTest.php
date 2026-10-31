@@ -100,7 +100,9 @@ class ContractRulesTest extends TestCase
         $personnel = Personnel::factory()->create();
         Contract::factory()->for($personnel)->create([
             'start_date' => today()->subMonths(5)->toDateString(),
-            'end_date' => today()->subMonths(Contract::REHIRE_WAITING_MONTHS)->toDateString(),
+            // NoOverflow: el 31 de un mes, subMonths(1) "desborda" al día 1 del mes actual
+            // (ej. 31/10 - 1 mes = 01/10) y la prueba fallaba solo esos días.
+            'end_date' => today()->subMonthsNoOverflow(Contract::REHIRE_WAITING_MONTHS)->toDateString(),
             'status' => Contract::STATUS_INACTIVE,
         ]);
 
