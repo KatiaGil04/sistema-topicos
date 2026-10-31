@@ -116,6 +116,7 @@ class BrandModelController extends Controller
         }
 
         $brandModel->delete();
+
         return $this->respond($request, 'Modelo eliminado correctamente.', null);
     }
 

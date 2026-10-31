@@ -17,16 +17,33 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        if (! User::where('email', 'test@example.com')->exists()) {
+            User::factory()->create([
+                'name' => 'Test User',
+                'email' => 'test@example.com',
+            ]);
+        }
 
         $this->call(VehicleTypeSeeder::class);
         $this->call(VehicleColorSeeder::class);
         $this->call(BrandSeeder::class);
-        // BrandModelSeeder no existe todavía: siembra algunos modelos manualmente
-        // desde /admin/brand-models antes de correr VehicleSeeder, o coméntalo si falla.
+        $this->call(IncidentTypeSeeder::class);
+        $this->call(OperationSeeder::class);
+        $this->call(BrandModelSeeder::class);
         $this->call(VehicleSeeder::class);
+        $this->call(PersonnelTypeSeeder::class);
+        $this->call(PersonnelSeeder::class);
+        $this->call(ContractTypeSeeder::class);
+        $this->call(ContractSeeder::class);
+        $this->call(ShiftSeeder::class);
+        $this->call(AttendanceSeeder::class);
+        $this->call(VacationSeeder::class);
+        $this->call(DistrictSeeder::class);
+        $this->call(SectorSeeder::class);
+        $this->call(ZoneSeeder::class);
+        $this->call(HolidaySeeder::class);
+        $this->call(PersonnelGroupSeeder::class);
+        $this->call(ChangeReasonSeeder::class);
+        $this->call(ScheduleSeeder::class);
     }
 }

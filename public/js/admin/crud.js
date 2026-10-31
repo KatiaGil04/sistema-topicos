@@ -21,6 +21,10 @@
  * Confirmación: <form data-confirm data-confirm-title data-confirm-text data-confirm-button>
  *   también se envía por fetch; úsalo para activar/desactivar o eliminar sin recargar.
  *
+ * Formularios de página completa (crear/editar fuera de un modal, ej. Zonas con su mapa):
+ *   <form data-crud-page data-redirect="/ruta/listado"> se envía igual que el modal (fetch + errores
+ *   bajo cada campo con 422) y, al guardar, muestra el SweetAlert de éxito y vuelve a data-redirect.
+ *
  * Listados: AdminCrud.initListing({...}) arma un DataTable con fuente AJAX (ver documentación
  * en la función) para que crear/editar/activar sólo repinten esa tabla, nunca la página entera.
  *
@@ -66,9 +70,17 @@
         );
     }
 
+    function getDeepValue(obj, path) {
+        if (!obj || !path) return undefined;
+        return path.split('.').reduce((acc, part) => (acc && acc[part] !== undefined ? acc[part] : undefined), obj);
+    }
+
     function clearErrors(form) {
         form.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
-        form.querySelectorAll('.invalid-feedback[data-server-error]').forEach((el) => (el.textContent = ''));
+        form.querySelectorAll('.invalid-feedback[data-server-error]').forEach((el) => {
+            el.textContent = '';
+            el.style.display = '';
+        });
     }
 
     function paintErrors(form, errors) {
@@ -76,14 +88,18 @@
             const input = form.elements.namedItem(field);
             if (!input) return;
             input.classList.add('is-invalid');
-            let feedback = input.closest('.mb-3, .mb-1')?.querySelector('.invalid-feedback');
+            let feedback = input.closest('.mb-3, .mb-1, .col-12, .col-md-6')?.querySelector('.invalid-feedback');
             if (!feedback) {
                 feedback = document.createElement('div');
                 feedback.className = 'invalid-feedback';
-                input.insertAdjacentElement('afterend', feedback);
+                const target = input.nextElementSibling?.classList.contains('select2-container')
+                    ? input.nextElementSibling
+                    : input;
+                target.insertAdjacentElement('afterend', feedback);
             }
             feedback.dataset.serverError = '1';
             feedback.textContent = Array.isArray(messages) ? messages[0] : messages;
+            feedback.style.display = 'block';
         });
     }
 
@@ -101,6 +117,25 @@
                 el.value = record[el.name] ?? '';
             }
             el.disabled = isView;
+        });
+
+        // Sincronizar Select2 u otros selects personalizados
+        if (window.jQuery) {
+            window.jQuery(form).find('select').each(function () {
+                const $s = window.jQuery(this);
+                if ($s.hasClass('select2-hidden-accessible')) {
+                    $s.prop('disabled', isView).trigger('change.select2');
+                }
+            });
+        }
+
+        // Bloques que no aplican al crear (ej. estado): se ocultan y sus campos no se envían.
+        form.querySelectorAll('[data-crud-hide-on-create]').forEach((block) => {
+            const isCreate = !isView && !isEdit;
+            block.hidden = isCreate;
+            block.querySelectorAll('input, select, textarea').forEach((el) => {
+                el.disabled = isCreate || isView;
+            });
         });
 
         form.action = action || d.storeAction;
@@ -127,12 +162,34 @@
         if (details) {
             details.hidden = !isView;
             details.querySelectorAll('[data-detail]').forEach((el) => {
-                el.textContent = record[el.dataset.detail] || '-';
+                const val = getDeepValue(record, el.dataset.detail);
+                el.textContent = (val !== undefined && val !== null && val !== '') ? val : '-';
             });
         }
     }
 
+    function initSelect2InModal(modal) {
+        if (!window.jQuery || !window.jQuery.fn.select2) return;
+        window.jQuery(modal).find('select.select2, select[data-select2]').each(function () {
+            const $select = window.jQuery(this);
+            if ($select.hasClass('select2-hidden-accessible')) return;
+
+            $select.select2({
+                dropdownParent: window.jQuery(modal),
+                width: '100%',
+                placeholder: $select.data('placeholder') || $select.find('option:first').text() || 'Seleccione...',
+                allowClear: Boolean($select.data('allow-clear')),
+                language: {
+                    noResults: () => 'No se encontraron resultados',
+                    searching: () => 'Buscando...'
+                }
+            });
+        });
+    }
+
     function initModal(modal) {
+        initSelect2InModal(modal);
+
         modal.addEventListener('show.bs.modal', (event) => {
             const trigger = event.relatedTarget;
             let record = {};
@@ -150,10 +207,24 @@
         });
 
         modal.addEventListener('shown.bs.modal', () => {
+            initSelect2InModal(modal);
+
             const first = modal.querySelector(
                 'input:not([type="hidden"]):not(:disabled), textarea:not(:disabled), select:not(:disabled)'
             );
-            if (first) first.focus();
+            if (first) {
+                if (window.jQuery && window.jQuery(first).hasClass('select2-hidden-accessible')) {
+                    window.jQuery(first).data('select2')?.$container?.find('.select2-selection').focus();
+                } else {
+                    first.focus();
+                }
+            }
+        });
+
+        modal.addEventListener('hidden.bs.modal', () => {
+            if (window.jQuery && window.jQuery.fn.select2) {
+                window.jQuery(modal).find('select.select2-hidden-accessible').select2('close');
+            }
         });
     }
 
@@ -244,6 +315,56 @@
         });
     });
 
+    document.addEventListener('submit', (event) => {
+        const form = event.target.closest('form[data-crud-page]');
+        if (!form) return;
+        event.preventDefault();
+        submitPageForm(form);
+    });
+
+    async function submitPageForm(form) {
+        const submit = form.querySelector('button[type="submit"]');
+
+        clearErrors(form);
+        if (submit) submit.disabled = true;
+
+        try {
+            const res = await fetch(form.action, {
+                method: 'POST', // el _method del formulario (PUT al editar) lo interpreta Laravel.
+                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+                body: new FormData(form),
+            });
+
+            const payload = await res.json().catch(() => ({}));
+
+            if (res.status === 422) {
+                paintErrors(form, payload.errors);
+                form.querySelector('.is-invalid:not([type="hidden"])')?.focus();
+                return;
+            }
+
+            if (!res.ok || payload.success === false) {
+                swalError(payload.message);
+                return;
+            }
+
+            form.dispatchEvent(new CustomEvent('crud:saved', { detail: payload.data }));
+
+            if (window.Swal) {
+                await window.Swal.fire({
+                    title: 'Proceso exitoso',
+                    text: payload.message || 'Guardado correctamente.',
+                    icon: 'success',
+                });
+            }
+            if (form.dataset.redirect) window.location.href = form.dataset.redirect;
+        } catch (err) {
+            swalError('No se pudo conectar con el servidor.');
+        } finally {
+            if (submit) submit.disabled = false;
+        }
+    }
+
     async function submitConfirmForm(form) {
         const formData = new FormData(form);
         try {
@@ -272,19 +393,28 @@
         document.querySelectorAll('[data-crud-modal]').forEach(initModal);
     });
 
+    document.addEventListener('change', (e) => {
+        if (e.target && e.target.classList && e.target.classList.contains('is-invalid')) {
+            e.target.classList.remove('is-invalid');
+            const feedback = e.target.closest('.mb-3, .mb-1, .col-12, .col-md-6')?.querySelector('.invalid-feedback[data-server-error]');
+            if (feedback) {
+                feedback.textContent = '';
+                feedback.style.display = '';
+            }
+        }
+    });
+
     // ---------------------------------------------------------------------
-    // Listados: DataTable con fuente AJAX + filtros, reutilizable por módulo
+    // Listados: DataTable con datos AJAX o filas existentes + filtros reutilizables
     // ---------------------------------------------------------------------
 
     function initListing(opts) {
         if (!window.jQuery) return null;
         const $ = window.jQuery;
 
-        const table = $(opts.table).DataTable({
+        const config = {
             processing: true,
             serverSide: false,
-            ajax: { url: opts.ajaxUrl, dataSrc: 'data' },
-            columns: opts.columns,
             order: opts.order || [[0, 'asc']],
             pageLength: opts.pageLength || 5,
             lengthMenu: opts.lengthMenu || [5, 10, 25, 50],
@@ -307,7 +437,13 @@
                 },
                 opts.language || {}
             ),
-        });
+        };
+        if (opts.ajaxUrl) {
+            config.ajax = { url: opts.ajaxUrl, dataSrc: 'data' };
+            config.columns = opts.columns;
+        }
+
+        const table = $(opts.table).DataTable(config);
 
         if (opts.globalFilter) {
             $(opts.globalFilter).on('input', function () {
@@ -361,6 +497,10 @@
         const statusValue = record[cfg.activeField || 'status'];
         const isActive = cfg.activeValue !== undefined ? statusValue === cfg.activeValue : isActiveValue(statusValue);
         const label = cfg.entityLabel ? cfg.entityLabel(record) : '';
+        // Hooks opcionales por registro (ej. tipos protegidos): devolver false oculta el botón.
+        const canEdit = cfg.canEdit ? cfg.canEdit(record) : true;
+        const canToggle = cfg.canToggle ? cfg.canToggle(record) : true;
+        const canDelete = cfg.deleteRoute && (cfg.canDelete ? cfg.canDelete(record) : true);
         const toggleTitle = isActive
             ? cfg.deactivateTitle || '¿Desactivar este registro?'
             : cfg.activateTitle || '¿Activar este registro?';
@@ -368,21 +508,35 @@
             ? cfg.deactivateText || 'No aparecerá en nuevos registros, pero se conserva en el historial.'
             : cfg.activateText || 'Volverá a estar disponible para nuevos registros.';
 
-        return `
-            <div class="crud-actions">
-                ${cfg.extraActions || ''}
-                <button type="button" class="crud-action crud-action-view" data-bs-toggle="modal"
+        // Con viewUrl / editUrl (módulos de página completa, ej. Zonas) ver y editar son enlaces en vez de abrir el modal.
+        const viewButton = cfg.viewUrl
+            ? `<a href="${escapeAttr(cfg.viewUrl(record.id))}" class="crud-action crud-action-view"
+                    title="Ver detalle" aria-label="Ver detalle de ${escapeAttr(label)}">
+                    <i class="bi bi-eye"></i>
+                </a>`
+            : `<button type="button" class="crud-action crud-action-view" data-bs-toggle="modal"
                     data-bs-target="${cfg.modal}" data-crud-mode="view" data-record="${recordJson}"
                     title="Ver detalle" aria-label="Ver detalle de ${escapeAttr(label)}">
                     <i class="bi bi-eye"></i>
-                </button>
-                <button type="button" class="crud-action crud-action-edit" data-bs-toggle="modal"
+                </button>`;
+        const editButton = cfg.editUrl
+            ? `<a href="${escapeAttr(cfg.editUrl(record.id))}" class="crud-action crud-action-edit"
+                    title="Editar" aria-label="Editar ${escapeAttr(label)}">
+                    <i class="bi bi-pencil"></i>
+                </a>`
+            : `<button type="button" class="crud-action crud-action-edit" data-bs-toggle="modal"
                     data-bs-target="${cfg.modal}" data-crud-mode="edit" data-record="${recordJson}"
                     data-action="${escapeAttr(cfg.editRoute(record.id))}"
                     title="Editar" aria-label="Editar ${escapeAttr(label)}">
                     <i class="bi bi-pencil"></i>
-                </button>
-                <form action="${escapeAttr(cfg.toggleRoute(record.id))}" method="POST" class="d-inline"
+                </button>`;
+
+        return `
+            <div class="crud-actions">
+                ${cfg.extraActions || ''}
+                ${viewButton}
+                ${canEdit ? editButton : ''}
+                ${canToggle ? `<form action="${escapeAttr(cfg.toggleRoute(record.id))}" method="POST" class="d-inline"
                     data-confirm data-confirm-title="${escapeAttr(toggleTitle)}"
                     data-confirm-text="${escapeAttr(toggleText)}"
                     data-confirm-button="${isActive ? 'Sí, desactivar' : 'Sí, activar'}">
@@ -393,8 +547,8 @@
                         aria-label="${isActive ? 'Desactivar' : 'Activar'} ${escapeAttr(label)}">
                         <i class="bi ${isActive ? 'bi-toggle-on' : 'bi-toggle-off'}"></i>
                     </button>
-                </form>
-                ${cfg.deleteRoute ? `
+                </form>` : ''}
+                ${canDelete ? `
                 <form action="${escapeAttr(cfg.deleteRoute(record.id))}" method="POST" class="d-inline"
                     data-confirm data-confirm-title="${escapeAttr(cfg.deleteTitle || '¿Eliminar este registro?')}"
                     data-confirm-text="${escapeAttr(cfg.deleteText || 'Se eliminará de forma permanente y no se podrá recuperar. Si solo quieres ocultarlo, usa desactivar.')}"

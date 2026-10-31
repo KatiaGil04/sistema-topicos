@@ -2,14 +2,30 @@
 
 namespace Tests\Feature;
 
+use App\Models\Attendance;
 use App\Models\Operation;
 use App\Models\OperationCrew;
+use App\Models\Personnel;
+use App\Models\PersonnelType;
+use App\Models\Shift;
+use App\Models\User;
+use App\Models\Vacation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class OperationTest extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * Las rutas del panel exigen sesión iniciada.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create());
+    }
 
     public function test_can_list_today_operations_with_attendance_semaphore(): void
     {
@@ -232,5 +248,193 @@ class OperationTest extends TestCase
                 '*' => ['id', 'code', 'zone', 'vehicle', 'lat', 'lng'],
             ],
         ]);
+    }
+
+    private function operationWithStatus(string $status): Operation
+    {
+        return Operation::create([
+            'code' => 'OP-'.$status,
+            'date' => today(),
+            'shift' => 'Mañana',
+            'zone' => 'Zona 1',
+            'route_name' => 'Ruta 1',
+            'vehicle' => 'Camión #01',
+            'status' => $status,
+            'compacted_count' => 3,
+        ]);
+    }
+
+    public function test_cannot_finish_an_operation_that_never_started(): void
+    {
+        $op = $this->operationWithStatus(Operation::STATUS_SCHEDULED);
+
+        $this->post(route('admin.operations.finish', $op))
+            ->assertRedirect(route('admin.operations.show', $op))
+            ->assertSessionHas('error');
+
+        $this->assertSame(Operation::STATUS_SCHEDULED, $op->fresh()->status);
+        $this->assertNull($op->fresh()->real_end_time);
+    }
+
+    public function test_a_finished_operation_rejects_gps_and_compacted_updates(): void
+    {
+        $op = $this->operationWithStatus(Operation::STATUS_FINISHED);
+
+        $this->postJson(route('admin.operations.gps', $op), ['latitude' => -6.76, 'longitude' => -79.84])
+            ->assertUnprocessable()->assertJsonPath('success', false);
+        $this->postJson(route('admin.operations.compacted', $op), ['delta' => 1])
+            ->assertUnprocessable()->assertJsonPath('success', false);
+
+        $this->assertDatabaseCount('operation_gps_points', 0);
+        $this->assertSame(3, $op->fresh()->compacted_count);
+    }
+
+    public function test_tracking_screen_is_only_available_while_the_route_is_in_progress(): void
+    {
+        $op = $this->operationWithStatus(Operation::STATUS_FINISHED);
+
+        $this->get(route('admin.operations.tracking', $op))
+            ->assertRedirect(route('admin.operations.show', $op));
+    }
+
+    public function test_cannot_register_substitutions_on_a_finished_operation(): void
+    {
+        $op = $this->operationWithStatus(Operation::STATUS_FINISHED);
+
+        $this->post(route('admin.operations.substitute', $op), [
+            'type' => 'vehiculo',
+            'outgoing_resource' => 'Camión #01',
+            'incoming_resource' => 'Camión #02',
+            'reason' => 'Avería',
+        ])->assertSessionHas('error');
+
+        $this->assertSame('Camión #01', $op->fresh()->vehicle);
+        $this->assertDatabaseCount('operation_substitutions', 0);
+    }
+
+    public function test_syncs_crew_attendance_from_attendance_module_and_blocks_start_when_on_vacation(): void
+    {
+        $type = PersonnelType::firstOrCreate(['name' => 'Conductor'], ['status' => 1]);
+        $shift = Shift::firstOrCreate(
+            ['name' => 'Mañana'],
+            ['code' => 'TUR-M', 'start_time' => '06:00', 'end_time' => '14:00', 'status' => 1]
+        );
+
+        $driver = Personnel::create([
+            'dni' => '44556677',
+            'personnel_type_id' => $type->id,
+            'first_name' => 'Roberto',
+            'last_name' => 'Gómez',
+            'birth_date' => '1988-05-10',
+            'phone' => '999888777',
+            'email' => 'roberto@example.com',
+            'password' => 'secret123',
+            'address' => 'Av. Principal 100',
+            'status' => Personnel::STATUS_ACTIVE,
+        ]);
+
+        $helper = Personnel::create([
+            'dni' => '77665544',
+            'personnel_type_id' => $type->id,
+            'first_name' => 'Luis',
+            'last_name' => 'Paredes',
+            'birth_date' => '1992-03-15',
+            'phone' => '999888666',
+            'email' => 'luis@example.com',
+            'password' => 'secret123',
+            'address' => 'Av. Secundaria 200',
+            'status' => Personnel::STATUS_ACTIVE,
+        ]);
+
+        Attendance::create([
+            'personnel_id' => $driver->id,
+            'shift_id' => $shift->id,
+            'date' => today(),
+            'time' => '05:50:00',
+            'type' => Attendance::TYPE_ENTRY,
+            'status' => Attendance::STATUS_PRESENT,
+        ]);
+
+        Attendance::create([
+            'personnel_id' => $helper->id,
+            'shift_id' => $shift->id,
+            'date' => today(),
+            'time' => '05:52:00',
+            'type' => Attendance::TYPE_ENTRY,
+            'status' => Attendance::STATUS_PRESENT,
+        ]);
+
+        $op = Operation::create([
+            'code' => 'OP-SYNC-VAC',
+            'date' => today(),
+            'shift' => 'Mañana',
+            'zone' => 'Zona Norte',
+            'route_name' => 'Ruta Norte',
+            'vehicle' => 'Camión #01',
+            'vehicle_status' => 'disponible',
+            'status' => Operation::STATUS_SCHEDULED,
+        ]);
+
+        $crewDriver = OperationCrew::create([
+            'operation_id' => $op->id,
+            'personnel_id' => $driver->id,
+            'person_name' => 'Roberto Gómez',
+            'dni' => '44556677',
+            'role' => 'Conductor',
+            'attendance_status' => 'pendiente',
+        ]);
+
+        $crewHelper = OperationCrew::create([
+            'operation_id' => $op->id,
+            'personnel_id' => $helper->id,
+            'person_name' => 'Luis Paredes',
+            'dni' => '77665544',
+            'role' => 'Ayudante 1',
+            'attendance_status' => 'pendiente',
+        ]);
+
+        $this->get(route('admin.operations.index'))->assertOk();
+
+        $this->assertSame('asistio', $crewDriver->fresh()->attendance_status);
+        $this->assertSame('asistio', $crewHelper->fresh()->attendance_status);
+
+        Vacation::create([
+            'personnel_id' => $helper->id,
+            'days_requested' => 5,
+            'start_date' => today()->subDay(),
+            'end_date' => today()->addDays(3),
+            'status' => Vacation::STATUS_APPROVED,
+        ]);
+
+        $this->post(route('admin.operations.start', $op))
+            ->assertRedirect(route('admin.operations.index'))
+            ->assertSessionHas('start_errors');
+
+        $this->assertSame(Operation::STATUS_SCHEDULED, $op->fresh()->status);
+    }
+
+    public function test_substituting_damaged_vehicle_sets_operation_vehicle_status_to_available(): void
+    {
+        $op = Operation::create([
+            'code' => 'OP-VEH-SUB',
+            'date' => today(),
+            'shift' => 'Mañana',
+            'zone' => 'Zona Sur',
+            'route_name' => 'Ruta Sur',
+            'vehicle' => 'Camión #02 (Averiado)',
+            'vehicle_status' => 'en_mantenimiento',
+            'status' => Operation::STATUS_SCHEDULED,
+        ]);
+
+        $this->post(route('admin.operations.substitute', $op), [
+            'type' => 'vehiculo',
+            'outgoing_resource' => 'Camión #02 (Averiado)',
+            'incoming_resource' => 'Camión Retén #09',
+            'reason' => 'Falla en sistema hidráulico',
+            'authorized_by' => 'Hugo Delgado',
+        ])->assertSessionHas('success');
+
+        $this->assertSame('Camión Retén #09', $op->fresh()->vehicle);
+        $this->assertSame('disponible', $op->fresh()->vehicle_status);
     }
 }

@@ -26,12 +26,18 @@
                             <dt class="col-sm-5 text-muted">Fecha y hora:</dt>
                             <dd class="col-sm-7" id="detail-reported-at">-</dd>
 
+                            <dt class="col-sm-5 text-muted">Reportado por:</dt>
+                            <dd class="col-sm-7" id="detail-reporter">-</dd>
+
                             <dt class="col-sm-5 text-muted">Estado actual:</dt>
                             <dd class="col-sm-7" id="detail-status">-</dd>
                         </dl>
                     </div>
                     <div class="col-md-6">
                         <dl class="row mb-0">
+                            <dt class="col-sm-5 text-muted">Operación:</dt>
+                            <dd class="col-sm-7" id="detail-operation">-</dd>
+
                             <dt class="col-sm-5 text-muted">Zona / Sector:</dt>
                             <dd class="col-sm-7" id="detail-zone">-</dd>
 
@@ -45,21 +51,43 @@
                 </div>
 
                 <div class="mb-3">
-                    <h6 class="fw-bold text-dark mb-1">Descripción reportada:</h6>
-                    <div class="p-3 bg-light rounded border text-muted" id="detail-description">-</div>
+                    <h6 class="fw-bold mb-1" style="color: var(--crud-text-strong);">Descripción reportada:</h6>
+                    <div class="p-3 rounded border" style="background: var(--crud-surface-muted); border-color: var(--crud-border) !important; color: var(--crud-text);" id="detail-description">-</div>
                 </div>
 
                 <div class="mb-3" id="detail-photo-container" hidden>
-                    <h6 class="fw-bold text-dark mb-1">Fotografía de evidencia:</h6>
-                    <div class="text-center p-2 bg-light rounded border">
+                    <h6 class="fw-bold mb-1" style="color: var(--crud-text-strong);">Fotografía de evidencia:</h6>
+                    <div class="text-center p-2 rounded border" style="background: var(--crud-surface-muted); border-color: var(--crud-border) !important;">
                         <img src="" id="detail-photo-img" class="img-fluid rounded" style="max-height: 250px;" alt="Evidencia">
+                    </div>
+                </div>
+
+                {{-- Historial de Trazabilidad en el Modal --}}
+                <div class="mb-3">
+                    <h6 class="fw-bold mb-2" style="color: var(--crud-text-strong);">
+                        <i class="bi bi-clock-history me-1"></i> Historial de atención y trazabilidad
+                    </h6>
+                    <div class="table-responsive rounded border" style="border-color: var(--crud-border) !important;">
+                        <table class="table table-sm table-hover mb-0 small">
+                            <thead style="background: var(--crud-thead-bg); color: var(--crud-thead-text);">
+                                <tr>
+                                    <th>Fecha / Hora</th>
+                                    <th>Estado</th>
+                                    <th>Comentario</th>
+                                    <th>Usuario</th>
+                                </tr>
+                            </thead>
+                            <tbody id="detail-histories-body">
+                                <tr><td colspan="4" class="text-center text-muted py-2">Cargando historial...</td></tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 
                 <hr>
 
                 {{-- Formulario para cambiar el estado con trazabilidad (Fila 7 / N° 10) --}}
-                <div class="card border-primary-subtle bg-light mb-0">
+                <div class="card border-primary-subtle mb-0" style="background: var(--crud-surface-muted);">
                     <div class="card-body">
                         <h6 class="fw-bold text-primary mb-2">
                             <i class="bi bi-arrow-repeat me-1"></i> Actualizar estado de atención y trazabilidad
@@ -92,7 +120,10 @@
                     </div>
                 </div>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer justify-content-between">
+                <a href="#" id="detail-full-page-link" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-map me-1"></i> Ver ficha completa y mapa
+                </a>
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
             </div>
         </div>
@@ -107,6 +138,8 @@
             const detailType = document.getElementById('detail-type');
             const detailUrgency = document.getElementById('detail-urgency');
             const detailReportedAt = document.getElementById('detail-reported-at');
+            const detailReporter = document.getElementById('detail-reporter');
+            const detailOperation = document.getElementById('detail-operation');
             const detailStatus = document.getElementById('detail-status');
             const detailZone = document.getElementById('detail-zone');
             const detailVehicle = document.getElementById('detail-vehicle');
@@ -114,6 +147,8 @@
             const detailDesc = document.getElementById('detail-description');
             const photoContainer = document.getElementById('detail-photo-container');
             const photoImg = document.getElementById('detail-photo-img');
+            const historiesBody = document.getElementById('detail-histories-body');
+            const fullPageLink = document.getElementById('detail-full-page-link');
             const statusForm = document.getElementById('incident-status-form');
             const statusSelect = document.getElementById('update-status-select');
 
@@ -127,10 +162,26 @@
                     detailType.textContent = button.dataset.type || '-';
                     detailUrgency.textContent = button.dataset.urgency || '-';
                     detailReportedAt.textContent = button.dataset.reportedAt || '-';
+                    if (detailReporter) detailReporter.textContent = button.dataset.reporter || 'Operador de campo';
                     detailStatus.textContent = button.dataset.statusLabel || '-';
                     detailZone.textContent = button.dataset.zone || '-';
                     detailVehicle.textContent = button.dataset.vehicle || '-';
                     detailDesc.textContent = button.dataset.description || '-';
+
+                    if (detailOperation) {
+                        const opCode = button.dataset.operationCode;
+                        const opUrl = button.dataset.operationUrl;
+                        if (opCode && opUrl) {
+                            detailOperation.innerHTML = `<a href="${opUrl}" class="fw-bold text-primary text-decoration-none"><i class="bi bi-link-45deg"></i> ${opCode}</a>`;
+                        } else {
+                            detailOperation.textContent = 'No vinculada';
+                        }
+                    }
+
+                    const showUrl = button.dataset.showUrl || '';
+                    if (fullPageLink && showUrl) {
+                        fullPageLink.href = showUrl;
+                    }
 
                     const lat = button.dataset.lat;
                     const lng = button.dataset.lng;
@@ -150,6 +201,30 @@
 
                     statusForm.action = button.dataset.updateUrl || '';
                     statusSelect.value = button.dataset.status || 'abierta';
+
+                    // Cargar trazabilidad vía AJAX desde show()
+                    if (historiesBody && showUrl) {
+                        historiesBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-2">Cargando trazabilidad...</td></tr>';
+                        fetch(showUrl, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+                            .then(r => r.json())
+                            .then(data => {
+                                if (data.histories && data.histories.length > 0) {
+                                    historiesBody.innerHTML = data.histories.map(h => `
+                                        <tr>
+                                            <td>${h.date}</td>
+                                            <td><span class="badge bg-secondary-subtle text-secondary-emphasis border">${h.from} → ${h.to}</span></td>
+                                            <td>${h.comment}</td>
+                                            <td>${h.user}</td>
+                                        </tr>
+                                    `).join('');
+                                } else {
+                                    historiesBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-2">Sin movimientos registrados.</td></tr>';
+                                }
+                            })
+                            .catch(() => {
+                                historiesBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-2">No se pudo cargar el historial.</td></tr>';
+                            });
+                    }
                 });
             }
         });
