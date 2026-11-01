@@ -23,17 +23,6 @@ class AvanceCincoScheduleTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        // Estas pruebas corresponden a una versión de la programación (rutas schedules.validate,
-        // schedules.bulk, schedules.reschedule, schedules.holidays y grupos con zone/shift/vehicle
-        // en texto) que nunca llegó al repositorio. El equipo unificó el módulo en la versión de
-        // Hugo (Avance 04-06), cubierta por ScheduleTest, PersonnelGroupTest y ChangeManagementTest.
-        $this->markTestSkipped('Pendiente: adaptar a la versión unificada del módulo de programación.');
-    }
-
     private function createGroup(string $name = 'Grupo A', string $zone = 'Zona Norte', string $vehicle = 'VEH-01'): PersonnelGroup
     {
         $driverType = PersonnelType::factory()->create(['name' => PersonnelType::DRIVER_NAME]);
@@ -51,19 +40,20 @@ class AvanceCincoScheduleTest extends TestCase
             ]);
         }
 
-        Zone::factory()->create(['name' => $zone]);
-        Shift::firstOrCreate(['name' => 'Mañana'], ['start_time' => '06:00:00', 'end_time' => '14:00:00']);
-        $this->createVehicle(code: $vehicle);
+        $zoneModel = Zone::factory()->create(['name' => $zone]);
+        $shift = Shift::firstOrCreate(['name' => 'Mañana'], ['start_time' => '06:00:00', 'end_time' => '14:00:00']);
+        $vehicleModel = $this->createVehicle(code: $vehicle);
 
+        // Esquema unificado de grupos (shift_id/zone_id/vehicle_id, assistant1/2_id, work_days).
         return PersonnelGroup::factory()->create([
             'name' => $name,
-            'zone' => $zone,
-            'shift' => 'Mañana',
-            'vehicle' => $vehicle,
+            'zone_id' => $zoneModel->id,
+            'shift_id' => $shift->id,
+            'vehicle_id' => $vehicleModel->id,
             'driver_id' => $driver->id,
-            'assistant_one_id' => $assistantOne->id,
-            'assistant_two_id' => $assistantTwo->id,
-            'weekdays' => [1, 3, 5],
+            'assistant1_id' => $assistantOne->id,
+            'assistant2_id' => $assistantTwo->id,
+            'work_days' => ['lunes', 'miercoles', 'viernes'],
         ]);
     }
 
@@ -134,7 +124,7 @@ class AvanceCincoScheduleTest extends TestCase
             'group_data' => [
                 $group->id => [
                     'driver_id' => $altDriver->id,
-                    'assistant_one_id' => $group->assistant_one_id,
+                    'assistant_one_id' => $group->assistant1_id,
                     'assistant_two_id' => null,
                 ],
             ],
@@ -198,11 +188,11 @@ class AvanceCincoScheduleTest extends TestCase
             'personnel_group_id' => $group->id,
             'date' => '2026-11-02',
             'shift' => 'Mañana',
-            'zone' => $group->zone,
+            'zone' => $group->zone->name,
             'route_name' => 'Ruta Centro',
-            'vehicle' => $group->vehicle,
+            'vehicle' => $group->vehicle->code,
             'driver_id' => $group->driver_id,
-            'assistant_one_id' => $group->assistant_one_id,
+            'assistant_one_id' => $group->assistant1_id,
             'status' => Operation::STATUS_SCHEDULED,
         ]);
 
@@ -242,11 +232,11 @@ class AvanceCincoScheduleTest extends TestCase
             'personnel_group_id' => $group->id,
             'date' => '2026-11-02',
             'shift' => 'Mañana',
-            'zone' => $group->zone,
+            'zone' => $group->zone->name,
             'route_name' => 'Ruta Centro',
-            'vehicle' => $group->vehicle,
+            'vehicle' => $group->vehicle->code,
             'driver_id' => $group->driver_id,
-            'assistant_one_id' => $group->assistant_one_id,
+            'assistant_one_id' => $group->assistant1_id,
             'status' => Operation::STATUS_SCHEDULED,
         ]);
 
@@ -255,7 +245,7 @@ class AvanceCincoScheduleTest extends TestCase
                 [
                     'type' => 'vehicle',
                     'field' => 'vehicle',
-                    'old_value' => $group->vehicle,
+                    'old_value' => $group->vehicle->code,
                     'new_value' => $newVeh->code,
                     'reason' => 'Falla mecánica',
                     'description' => 'Avería en neumático',
@@ -282,11 +272,11 @@ class AvanceCincoScheduleTest extends TestCase
             'personnel_group_id' => $group->id,
             'date' => '2026-11-02',
             'shift' => 'Mañana',
-            'zone' => $group->zone,
+            'zone' => $group->zone->name,
             'route_name' => 'Ruta Centro',
-            'vehicle' => $group->vehicle,
+            'vehicle' => $group->vehicle->code,
             'driver_id' => $group->driver_id,
-            'assistant_one_id' => $group->assistant_one_id,
+            'assistant_one_id' => $group->assistant1_id,
             'status' => Operation::STATUS_SCHEDULED,
         ]);
 
@@ -333,11 +323,11 @@ class AvanceCincoScheduleTest extends TestCase
             'personnel_group_id' => $group->id,
             'date' => '2026-11-02',
             'shift' => 'Mañana',
-            'zone' => $group->zone,
+            'zone' => $group->zone->name,
             'route_name' => 'Ruta Centro',
-            'vehicle' => $group->vehicle,
+            'vehicle' => $group->vehicle->code,
             'driver_id' => $group->driver_id,
-            'assistant_one_id' => $group->assistant_one_id,
+            'assistant_one_id' => $group->assistant1_id,
             'status' => Operation::STATUS_RESCHEDULED,
         ]);
 
@@ -367,7 +357,7 @@ class AvanceCincoScheduleTest extends TestCase
             'details' => [
                 'type' => 'personnel',
                 'before' => 'María Elena Gómez Ruiz',
-                'after' => (string) $group->assistant_one_id,
+                'after' => (string) $group->assistant1_id,
                 'reason' => 'Permiso particular',
                 'description' => 'Sustitución de personal',
             ],
@@ -390,7 +380,7 @@ class AvanceCincoScheduleTest extends TestCase
 
         $personnelChange = collect($data['changes'])->firstWhere('type', 'Personal');
         $this->assertSame('María Elena Gómez Ruiz', $personnelChange['before']);
-        $this->assertSame(trim($group->assistantOne->first_name.' '.$group->assistantOne->last_name), $personnelChange['after']);
+        $this->assertSame(trim($group->assistant1->first_name.' '.$group->assistant1->last_name), $personnelChange['after']);
 
         $shiftChange = collect($data['changes'])->firstWhere('type', 'Turno');
         $this->assertSame('Mañana', $shiftChange['before']);

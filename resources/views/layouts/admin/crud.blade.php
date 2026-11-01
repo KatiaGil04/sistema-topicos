@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="{{ asset('css/admin/crud-brands.css') }}">
     <link rel="stylesheet" href="{{ asset('css/admin/crud-vehicles.css') }}">
     <link rel="stylesheet" href="{{ asset('css/admin/crud-zones.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/admin/crud-users.css') }}">
     <link rel="stylesheet" href="{{ asset('css/admin/crud-actions.css') }}">
     <link rel="stylesheet" href="{{ asset('css/admin/crud-modal.css') }}">
 @stop
@@ -20,6 +21,11 @@
 @stop
 
 @push('js')
+    {{-- Permisos del usuario en el módulo de esta página (Avance 07): crud.js oculta con esto
+         los botones de editar, activar/desactivar y eliminar de los listados. --}}
+    <script>
+        window.AdminCrudCan = @json(\App\Support\PermissionRegistry::currentRouteAbilities());
+    </script>
     <script src="{{ asset('js/admin/crud.js') }}"></script>
 
     @if (session('success'))

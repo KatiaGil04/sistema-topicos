@@ -3,6 +3,7 @@
 namespace App\Actions\Fortify;
 
 use App\Models\User;
+use App\Models\UserType;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
@@ -26,10 +27,16 @@ class CreateNewUser implements CreatesNewUsers
             'terms' => Jetstream::hasTermsAndPrivacyPolicyFeature() ? ['accepted', 'required'] : '',
         ])->validate();
 
+        // Avance 07: el primer usuario que se registra queda como Administrador (acceso completo).
+        // Los siguientes entran sin tipo ni permisos hasta que un administrador se los asigne.
+        $isFirstAdmin = ! User::whereHas('userType', fn ($types) => $types->where('full_access', true))->exists();
+
         return User::create([
             'name' => $input['name'],
             'email' => $input['email'],
             'password' => Hash::make($input['password']),
+            'user_type_id' => $isFirstAdmin ? UserType::administrator()->id : null,
+            'status' => User::STATUS_ACTIVE,
         ]);
     }
 }

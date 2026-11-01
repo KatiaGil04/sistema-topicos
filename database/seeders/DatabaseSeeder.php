@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Models\UserType;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -17,12 +18,20 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        if (! User::where('email', 'test@example.com')->exists()) {
-            User::factory()->create([
-                'name' => 'Test User',
-                'email' => 'test@example.com',
-            ]);
+        // Usuarios y permisos (Avance 07): primero el catálogo y los perfiles, luego el administrador.
+        // UserTypeSeeder va después porque cada perfil (tipo) se arma con los permisos del catálogo.
+        $this->call(PermissionSeeder::class);
+        $this->call(UserTypeSeeder::class);
+
+        $admin = User::firstOrNew(['email' => 'test@example.com']);
+        if (! $admin->exists) {
+            $admin->fill(User::factory()->raw(['name' => 'Test User', 'email' => 'test@example.com']));
         }
+        $admin->fill([
+            'last_name' => $admin->last_name ?? 'Administrador',
+            'user_type_id' => UserType::administrator()->id,
+            'status' => User::STATUS_ACTIVE,
+        ])->save();
 
         $this->call(VehicleTypeSeeder::class);
         $this->call(VehicleColorSeeder::class);

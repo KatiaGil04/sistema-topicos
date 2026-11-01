@@ -39,6 +39,9 @@ class Operation extends Model
         'route_name',
         'vehicle',
         'vehicle_id',
+        'driver_id',
+        'assistant_one_id',
+        'assistant_two_id',
         'vehicle_status',
         'status',
         'scheduled_start_time',
@@ -79,6 +82,33 @@ class Operation extends Model
     public function personnelGroup(): BelongsTo
     {
         return $this->belongsTo(PersonnelGroup::class);
+    }
+
+    /**
+     * Tripulación asignada desde la página de Programaciones (columnas de la
+     * migración 2026_10_24_120501). También se registra en operation_crews.
+     */
+    public function driver(): BelongsTo
+    {
+        return $this->belongsTo(Personnel::class, 'driver_id');
+    }
+
+    public function assistantOne(): BelongsTo
+    {
+        return $this->belongsTo(Personnel::class, 'assistant_one_id');
+    }
+
+    public function assistantTwo(): BelongsTo
+    {
+        return $this->belongsTo(Personnel::class, 'assistant_two_id');
+    }
+
+    /**
+     * Bitácora de la página de Programaciones (creada, modificada, reprogramada, finalizada).
+     */
+    public function scheduleChanges(): HasMany
+    {
+        return $this->hasMany(ScheduleChange::class)->latest();
     }
 
     public function schedule(): BelongsTo
