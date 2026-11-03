@@ -297,15 +297,20 @@
                             let historyHtml = '';
                             res.history.forEach(h => {
                                 let typeBadge = '';
-                                if (h.type === 'Turno') {
+                                if (h.type === 'Turno' || h.type === 'turno') {
                                     typeBadge = '<span class="badge badge-change-turno px-2 py-1"><i class="bi bi-clock me-1"></i>Turno</span>';
-                                } else if (h.type === 'Vehículo') {
+                                } else if (h.type === 'Fecha' || h.type === 'fecha') {
+                                    typeBadge = '<span class="badge px-2 py-1 text-white" style="background-color: #8b5cf6;"><i class="bi bi-calendar-event me-1"></i>Fecha</span>';
+                                } else if (h.type === 'Vehículo' || h.type === 'vehiculo') {
                                     typeBadge = '<span class="badge badge-change-vehiculo px-2 py-1"><i class="bi bi-truck me-1"></i>Vehículo</span>';
                                 } else {
                                     typeBadge = '<span class="badge badge-change-personal px-2 py-1"><i class="bi bi-people me-1"></i>Personal</span>';
                                 }
 
                                 const descText = h.description ? `<br><small class="schedule-text-muted fst-italic">${h.description}</small>` : '';
+                                const dateTransition = (h.previous_date || h.new_date)
+                                    ? `<div class="small text-muted mt-1"><i class="bi bi-calendar-range me-1"></i>Fecha prog.: <strong class="text-danger">${h.previous_date || '—'}</strong> <i class="bi bi-arrow-right mx-1"></i> <strong class="text-success">${h.new_date || '—'}</strong></div>`
+                                    : '';
 
                                 historyHtml += `
                                     <tr>
@@ -316,6 +321,7 @@
                                         <td class="small">
                                             <span class="fw-semibold schedule-text-strong">${h.reason}</span>
                                             ${descText}
+                                            ${dateTransition}
                                         </td>
                                     </tr>
                                 `;
@@ -343,6 +349,10 @@
                 renderStagedChanges();
 
                 // Resetear campos
+                $('#mod-new-date').val('');
+                $('#mod-date-reason-preset').val('');
+                $('#mod-date-reason-desc').val('');
+
                 $('#mod-new-shift').val('');
                 $('#mod-shift-reason-preset').val('');
                 $('#mod-shift-reason-desc').val('');
@@ -366,6 +376,8 @@
                         currentOperationData = res;
                         $('#mod-display-code').text(res.operation.code);
                         $('#mod-display-date').text(res.operation.date);
+                        $('#mod-current-date').val(res.operation.date);
+                        $('#mod-new-date').val(res.operation.date_iso || '');
                         $('#mod-current-shift').val(res.operation.current_shift);
                         $('#mod-current-vehicle').val(res.operation.current_vehicle);
 
@@ -435,6 +447,44 @@
                 } else {
                     $('#feedback-personnel-available').fadeOut();
                 }
+            });
+
+            // 0. Agregar cambio de Fecha
+            $('#btn-stage-date').on('click', function() {
+                const newDateIso = $('#mod-new-date').val();
+                const reasonPreset = $('#mod-date-reason-preset').val();
+                const reasonDesc = $('#mod-date-reason-desc').val().trim();
+
+                if (!newDateIso) {
+                    Swal.fire('Atención', 'Debe seleccionar una nueva fecha.', 'warning');
+                    return;
+                }
+                if (newDateIso === currentOperationData.operation.date_iso) {
+                    Swal.fire('Atención', 'La nueva fecha debe ser distinta a la fecha actual.', 'warning');
+                    return;
+                }
+                if (!reasonPreset) {
+                    Swal.fire('Atención', 'Debe seleccionar un motivo predefinido para el cambio de fecha.', 'warning');
+                    return;
+                }
+
+                const parts = newDateIso.split('-');
+                const formattedNewDate = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : newDateIso;
+
+                stagedChanges = stagedChanges.filter(c => c.type !== 'Fecha');
+
+                stagedChanges.push({
+                    type: 'Fecha',
+                    old_value: currentOperationData.operation.date,
+                    new_id: newDateIso,
+                    new_value: formattedNewDate,
+                    reason: reasonPreset,
+                    description: reasonDesc || reasonPreset
+                });
+
+                renderStagedChanges();
+                $('#mod-date-reason-preset').val('');
+                $('#mod-date-reason-desc').val('');
             });
 
             // 1. Agregar cambio de Turno

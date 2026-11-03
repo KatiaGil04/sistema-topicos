@@ -110,7 +110,7 @@ Route::middleware([
 
         // Asistencias del personal
         Route::resource('attendances', AttendanceController::class)
-            ->only(['index', 'store', 'destroy']);
+            ->only(['index', 'store', 'update', 'destroy']);
 
         // Vacaciones del personal
         Route::resource('vacations', VacationController::class)

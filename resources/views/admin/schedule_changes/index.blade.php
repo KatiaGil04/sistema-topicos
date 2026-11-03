@@ -33,6 +33,10 @@
             background-color: #6366f1;
             color: #ffffff;
         }
+        .change-type-fecha {
+            background-color: #8b5cf6;
+            color: #ffffff;
+        }
         .change-dot-before {
             width: 8px;
             height: 8px;
@@ -126,6 +130,7 @@
                             <select name="type" class="form-select">
                                 <option value="">Todos los tipos</option>
                                 <option value="turno" {{ request('type') === 'turno' ? 'selected' : '' }}>Turno</option>
+                                <option value="fecha" {{ request('type') === 'fecha' ? 'selected' : '' }}>Fecha</option>
                                 <option value="conductor" {{ request('type') === 'conductor' ? 'selected' : '' }}>Conductor</option>
                                 <option value="ocupante" {{ request('type') === 'ocupante' ? 'selected' : '' }}>Ocupante / Ayudante</option>
                                 <option value="vehiculo" {{ request('type') === 'vehiculo' ? 'selected' : '' }}>Vehículo</option>
@@ -150,9 +155,11 @@
                     @foreach ($changes as $change)
                         @php
                             $typeInfo = match ($change->type) {
-                                'turno' => ['label' => 'Turno', 'class' => 'change-type-turno', 'icon' => 'bi-clock-fill'],
-                                'vehiculo' => ['label' => 'Vehículo', 'class' => 'change-type-vehiculo', 'icon' => 'bi-truck'],
+                                'turno', 'Turno' => ['label' => 'Turno', 'class' => 'change-type-turno', 'icon' => 'bi-clock-fill'],
+                                'fecha', 'Fecha' => ['label' => 'Fecha', 'class' => 'change-type-fecha', 'icon' => 'bi-calendar-event-fill'],
+                                'vehiculo', 'Vehículo' => ['label' => 'Vehículo', 'class' => 'change-type-vehiculo', 'icon' => 'bi-truck'],
                                 'conductor' => ['label' => 'Conductor', 'class' => 'change-type-conductor', 'icon' => 'bi-person-vcard-fill'],
+                                'Personal' => ['label' => 'Personal', 'class' => 'change-type-ocupante', 'icon' => 'bi-person-fill'],
                                 default => ['label' => 'Ocupante', 'class' => 'change-type-ocupante', 'icon' => 'bi-person-fill'],
                             };
                         @endphp
@@ -178,6 +185,9 @@
                                     <span class="change-dot-before"></span>
                                     <div>
                                         <div class="fw-semibold" style="color: var(--crud-text-strong);">{{ $change->outgoing_resource }}</div>
+                                        <div class="small text-muted">
+                                            <i class="bi bi-calendar-event text-danger me-1"></i>Fecha prog. antes: <strong>{{ $change->previousDateFormatted() }}</strong>
+                                        </div>
                                         @if ($change->operation?->zone)
                                             <small class="text-muted">{{ $change->operation->zone }}</small>
                                         @endif
@@ -189,6 +199,9 @@
                                     <span class="change-dot-after"></span>
                                     <div>
                                         <div class="fw-semibold" style="color: var(--crud-text-strong);">{{ $change->incoming_resource }}</div>
+                                        <div class="small text-muted">
+                                            <i class="bi bi-calendar-check text-success me-1"></i>Fecha prog. después: <strong>{{ $change->newDateFormatted() }}</strong>
+                                        </div>
                                         <small class="text-muted">{{ $change->reason }}</small>
                                     </div>
                                 </div>

@@ -51,7 +51,7 @@
                             <th>Estado</th>
                             <th>Notas</th>
                             <th>Creación</th>
-                            <th class="d-none">Acciones</th>
+                            <th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody></tbody>
@@ -110,16 +110,15 @@
                     },
                     { data: 'created_at', render: window.jQuery.fn.dataTable.render.text() },
                     {
-                        data: null, class: 'd-none', orderable: false, searchable: false,
+                        data: null, class: 'crud-actions-cell', orderable: false, searchable: false,
                         render: (row) => AdminCrud.actionsCell(row, {
                             modal: '#attendance-modal',
-                            editRoute: (id) => null, // No hay edición de asistencias, solo creación y eliminación
-                            viewRoute: (id) => null, // No hay vista individual para asistencias
-                            toggleRoute: (id) => null, // No hay toggle de estado, se maneja con el select en el modal
+                            editRoute: (id) => `{{ url('admin/attendances') }}/${id}`,
+                            viewRoute: (id) => `{{ url('admin/attendances') }}/${id}`,
+                            toggleRoute: (id) => null,
                             deleteRoute: (id) => `{{ url('admin/attendances') }}/${id}`,
                             deleteTitle: '¿Eliminar este registro de asistencia?',
                             entityLabel: (r) => `Asistencia de ${r.personnel_name} (${r.date} ${r.time})`,
-                            hideEdit: true,
                         }),
                     },
                 ],

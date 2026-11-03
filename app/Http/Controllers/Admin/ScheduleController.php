@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Attendance;
 use App\Models\Holiday;
 use App\Models\Operation;
 use App\Models\OperationCrew;
@@ -444,7 +445,75 @@ class ScheduleController extends Controller
                 }
             }
 
-            // 6. Advertencias: Operaciones ya existentes en el rango para este grupo/zona
+            // 6. Verificar asistencias/inasistencias registradas en Control de Asistencias para este turno y rango
+            $checkMemberAttendance = function (?int $personId, string $roleLabel, string $statusKey, string $feedbackKey) use (
+                $group, $gId, $period, $groupWorkDays, $conDescanso, $holidayDates, &$groupsValidation, &$warningList, $personnelScheduleMap
+            ): void {
+                if (! $personId) {
+                    return;
+                }
+
+                $person = Personnel::find($personId);
+                $personName = $person ? "{$person->first_name} {$person->last_name}" : $roleLabel;
+                $absentDates = [];
+                $doubleShiftDates = [];
+
+                foreach ($period as $date) {
+                    $dateStr = $date->format('Y-m-d');
+                    $iso = $date->dayOfWeekIso;
+                    $dayName = self::ISO_DAYS[$iso] ?? '';
+
+                    if (! in_array(self::normalizeDay($dayName), $groupWorkDays, true)) {
+                        continue;
+                    }
+                    if ($conDescanso && in_array($dateStr, $holidayDates, true)) {
+                        continue;
+                    }
+
+                    $latestAtt = Attendance::where('personnel_id', $personId)
+                        ->whereDate('date', $dateStr)
+                        ->when($group->shift_id, fn ($q) => $q->where('shift_id', $group->shift_id))
+                        ->orderByDesc('time')
+                        ->orderByDesc('id')
+                        ->first();
+
+                    if ($latestAtt && (int) $latestAtt->status === Attendance::STATUS_ABSENT) {
+                        $absentDates[] = $date->format('d/m/Y');
+                    }
+
+                    // Detectar si el trabajador tiene asignado otro turno distinto el mismo día (ej. Mañana y Noche)
+                    if (isset($personnelScheduleMap[$dateStr])) {
+                        $shiftsOnDay = array_keys(array_filter(
+                            $personnelScheduleMap[$dateStr],
+                            fn ($byPerson) => ! empty($byPerson[$personId])
+                        ));
+                        if (count($shiftsOnDay) > 1) {
+                            $doubleShiftDates[] = $date->format('d/m/Y');
+                        }
+                    }
+                }
+
+                if (! empty($absentDates) && $groupsValidation[$gId][$statusKey] !== 'error') {
+                    $groupsValidation[$gId]['has_warning'] = true;
+                    $groupsValidation[$gId][$statusKey] = 'warning';
+                    $sample = implode(', ', array_slice($absentDates, 0, 3));
+                    $msg = "{$roleLabel} {$personName}: Registra inasistencia (Ausente) el {$sample} en {$group->shift?->name}.";
+                    $groupsValidation[$gId][$feedbackKey] = $msg;
+                    $warningList[] = "[{$group->name}] {$msg}";
+                } elseif (! empty($doubleShiftDates) && $groupsValidation[$gId][$statusKey] === 'ok') {
+                    $groupsValidation[$gId]['has_warning'] = true;
+                    $sample = implode(', ', array_slice($doubleShiftDates, 0, 3));
+                    $msg = "{$roleLabel} {$personName}: Programado en más de un turno el {$sample} (deberá volver a marcar asistencia en cada turno).";
+                    $groupsValidation[$gId][$feedbackKey] = $msg;
+                    $warningList[] = "[{$group->name}] {$msg}";
+                }
+            };
+
+            $checkMemberAttendance($driverId, 'Conductor', 'driver_status', 'driver_feedback');
+            $checkMemberAttendance($asst1Id, 'Ayudante 1', 'assistant1_status', 'assistant1_feedback');
+            $checkMemberAttendance($asst2Id, 'Ayudante 2', 'assistant2_status', 'assistant2_feedback');
+
+            // 7. Advertencias: Operaciones ya existentes en el rango para este grupo/zona
             $existingOps = Operation::where('zone', $group->zone?->name)
                 ->whereBetween('date', [$startDate->format('Y-m-d'), $endDate->format('Y-m-d')])
                 ->pluck('date')
@@ -633,6 +702,9 @@ class ScheduleController extends Controller
                             'is_active' => true,
                         ]);
                     }
+
+                    // Sincronizar asistencia real por fecha y turno (refleja asistencias/faltas y doble turno)
+                    $operation->syncCrewAttendances();
                 }
             }
         });
@@ -667,6 +739,8 @@ class ScheduleController extends Controller
         $history = $operation->substitutions->map(fn (OperationSubstitution $s) => [
             'date' => $s->substituted_at ? $s->substituted_at->format('d/m/Y H:i') : $s->created_at?->format('d/m/Y H:i'),
             'type' => $s->type,
+            'previous_date' => $s->previousDateFormatted(),
+            'new_date' => $s->newDateFormatted(),
             'outgoing' => $s->outgoing_resource,
             'incoming' => $s->incoming_resource,
             'reason' => $s->reason,
@@ -746,6 +820,7 @@ class ScheduleController extends Controller
                 'id' => $operation->id,
                 'code' => $operation->code,
                 'date' => $operation->date?->format('d/m/Y'),
+                'date_iso' => $operation->date?->format('Y-m-d'),
                 'status' => $operation->status,
                 'current_shift' => $operation->shift,
                 'current_shift_id' => $operation->shift_id,
@@ -767,7 +842,7 @@ class ScheduleController extends Controller
     {
         $validated = $request->validate([
             'changes' => ['required', 'array', 'min:1'],
-            'changes.*.type' => ['required', 'string', 'in:Turno,Vehículo,Personal'],
+            'changes.*.type' => ['required', 'string', 'in:Turno,Vehículo,Personal,Fecha'],
             'changes.*.old_value' => ['required', 'string'],
             'changes.*.new_id' => ['required'],
             'changes.*.new_value' => ['required', 'string'],
@@ -787,7 +862,16 @@ class ScheduleController extends Controller
                 $reason = $change['reason'];
                 $description = $change['description'] ?? null;
 
-                if ($type === 'Turno') {
+                $previousDate = $operation->date?->format('Y-m-d') ?? today()->format('Y-m-d');
+                $newDate = $previousDate;
+
+                if ($type === 'Fecha') {
+                    $parsedDate = Carbon::parse($newId)->format('Y-m-d');
+                    $newDate = $parsedDate;
+                    $operation->update([
+                        'date' => $parsedDate,
+                    ]);
+                } elseif ($type === 'Turno') {
                     $shift = Shift::find($newId);
                     if ($shift) {
                         $shiftText = "{$shift->name} ({$shift->start_time} - {$shift->end_time})";
@@ -836,10 +920,12 @@ class ScheduleController extends Controller
                     }
                 }
 
-                // Registrar en la bitácora de sustituciones / historial
+                // Registrar en la bitácora de sustituciones / historial con la fecha anterior y nueva
                 OperationSubstitution::create([
                     'operation_id' => $operation->id,
                     'type' => $type,
+                    'previous_date' => $previousDate,
+                    'new_date' => $newDate,
                     'outgoing_resource' => $oldValue,
                     'incoming_resource' => $newValue,
                     'reason' => $reason,
@@ -853,6 +939,8 @@ class ScheduleController extends Controller
             $operation->update([
                 'status' => Operation::STATUS_RESCHEDULED,
             ]);
+
+            $operation->refresh()->syncCrewAttendances();
         });
 
         return response()->json([

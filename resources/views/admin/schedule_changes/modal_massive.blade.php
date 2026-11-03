@@ -45,6 +45,7 @@
                                     class="text-danger">*</span></label>
                             <select id="mc-type" name="type" class="form-select form-select-sm" required>
                                 <option value="turno">Cambio de Turno</option>
+                                <option value="fecha">Cambio de Fecha (Reprogramación)</option>
                                 <option value="vehiculo">Cambio de Vehículo</option>
                                 <option value="conductor">Cambio de Conductor</option>
                                 <option value="ocupante">Cambio de Ocupante</option>
@@ -52,18 +53,29 @@
                         </div>
 
                         {{-- Recurso a Reemplazar y Nuevo Recurso (dinámico según Tipo de Cambio) --}}
-                        <div class="col-md-6">
+                        <div class="col-md-6" id="mc-old-resource-wrapper">
                             <label id="mc-old-label" for="mc-old-resource" class="form-label fw-bold small">Turno a
                                 Reemplazar <span class="text-danger">*</span></label>
                             <select id="mc-old-resource" name="old_resource_id" class="form-select form-select-sm"
                                 required></select>
                         </div>
 
-                        <div class="col-md-6">
+                        <div class="col-md-6" id="mc-new-resource-wrapper">
                             <label id="mc-new-label" for="mc-new-resource" class="form-label fw-bold small">Nuevo Turno
                                 <span class="text-danger">*</span></label>
                             <select id="mc-new-resource" name="new_resource_id" class="form-select form-select-sm"
                                 required></select>
+                        </div>
+
+                        {{-- Nueva Fecha de Programación (para Cambio de Fecha o Reprogramación conjunta) --}}
+                        <div class="col-md-12">
+                            <label for="mc-new-target-date" class="form-label fw-bold small">
+                                <i class="bi bi-calendar-check me-1 text-info"></i>Nueva Fecha de Programación <span id="mc-target-date-req" class="text-muted">(Opcional — permite reprogramar a otra fecha)</span>
+                            </label>
+                            <input type="date" id="mc-new-target-date" name="new_target_date" class="form-control form-control-sm">
+                            <div class="form-text" style="font-size: 0.7rem;">
+                                Si se especifica, quedará registrado de qué fecha era antes la programación y a qué fecha se cambió.
+                            </div>
                         </div>
 
                         {{-- Motivo Predefinido y Descripción Adicional --}}
@@ -144,12 +156,16 @@
                                 <div class="mb-3">
                                     <div class="text-muted mb-1"><i class="bi bi-calendar3 me-1"></i> Período</div>
                                     <div class="d-flex justify-content-between">
-                                        <span>Inicio:</span>
+                                        <span>Inicio (Fecha Antes):</span>
                                         <span id="sum-start" class="fw-bold text-info">—</span>
                                     </div>
                                     <div class="d-flex justify-content-between">
                                         <span>Fin:</span>
                                         <span id="sum-end" class="fw-bold text-info">—</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mt-1 pt-1 border-top">
+                                        <span>Nueva Fecha (Después):</span>
+                                        <span id="sum-target-date" class="fw-bold text-success">Misma fecha</span>
                                     </div>
                                 </div>
                                 <hr class="my-2">
@@ -279,6 +295,11 @@
                     new: 'Nuevo Turno',
                     summary: 'Cambio de Turno'
                 },
+                fecha: {
+                    old: 'Fecha Anterior (Rango)',
+                    new: 'Nueva Fecha Programada',
+                    summary: 'Cambio de Fecha (Reprogramación)'
+                },
                 vehiculo: {
                     old: 'Vehículo a Reemplazar',
                     new: 'Nuevo Vehículo',
@@ -296,10 +317,39 @@
                 },
             };
 
+            const oldWrapper = document.getElementById('mc-old-resource-wrapper');
+            const newWrapper = document.getElementById('mc-new-resource-wrapper');
+            const targetDateInput = document.getElementById('mc-new-target-date');
+            const targetDateReq = document.getElementById('mc-target-date-req');
+
             function populateResourceSelects() {
                 const type = typeSelect.value;
-                const items = resourcesByType[type] || [];
                 const labels = typeTitles[type] || typeTitles.turno;
+
+                if (type === 'fecha') {
+                    if (oldWrapper) oldWrapper.classList.add('d-none');
+                    if (newWrapper) newWrapper.classList.add('d-none');
+                    oldSelect.removeAttribute('required');
+                    newSelect.removeAttribute('required');
+                    if (targetDateInput) targetDateInput.setAttribute('required', 'required');
+                    if (targetDateReq) {
+                        targetDateReq.textContent = '* (Requerido para Cambio de Fecha)';
+                        targetDateReq.className = 'text-danger';
+                    }
+                    return;
+                }
+
+                if (oldWrapper) oldWrapper.classList.remove('d-none');
+                if (newWrapper) newWrapper.classList.remove('d-none');
+                oldSelect.setAttribute('required', 'required');
+                newSelect.setAttribute('required', 'required');
+                if (targetDateInput) targetDateInput.removeAttribute('required');
+                if (targetDateReq) {
+                    targetDateReq.textContent = '(Opcional — permite reprogramar a otra fecha)';
+                    targetDateReq.className = 'text-muted';
+                }
+
+                const items = resourcesByType[type] || [];
 
                 oldLabel.innerHTML = `${labels.old} <span class="text-danger">*</span>`;
                 newLabel.innerHTML = `${labels.new} <span class="text-danger">*</span>`;
@@ -345,7 +395,8 @@
                     if (!form.reportValidity()) {
                         return;
                     }
-                    if (oldSelect.value && oldSelect.value === newSelect.value) {
+                    const type = typeSelect.value;
+                    if (type !== 'fecha' && oldSelect.value && oldSelect.value === newSelect.value) {
                         Swal.fire({
                             title: 'Recursos idénticos',
                             text: 'El nuevo recurso debe ser distinto al recurso a reemplazar.',
@@ -354,13 +405,18 @@
                         return;
                     }
 
-                    const type = typeSelect.value;
+                    const startVal = document.getElementById('mc-start-date').value;
+                    const endVal = document.getElementById('mc-end-date').value;
+                    const targetDateVal = targetDateInput ? targetDateInput.value : '';
+
                     document.getElementById('sum-type').textContent = (typeTitles[type] || typeTitles.turno)
                         .summary;
-                    document.getElementById('sum-start').textContent = document.getElementById(
-                        'mc-start-date').value;
-                    document.getElementById('sum-end').textContent = document.getElementById('mc-end-date')
-                        .value;
+                    document.getElementById('sum-start').textContent = startVal;
+                    document.getElementById('sum-end').textContent = endVal;
+                    const sumTargetDate = document.getElementById('sum-target-date');
+                    if (sumTargetDate) {
+                        sumTargetDate.textContent = targetDateVal || 'Misma fecha original';
+                    }
 
                     const zoneSelect = document.getElementById('mc-zones');
                     const selectedZones = Array.from(zoneSelect.selectedOptions).map(o => o.text);
@@ -368,10 +424,15 @@
                         selectedZones.join(', ') :
                         'Todas las zonas';
 
-                    document.getElementById('sum-old-res').textContent = oldSelect.options[oldSelect
-                        .selectedIndex]?.text || '—';
-                    document.getElementById('sum-new-res').textContent = newSelect.options[newSelect
-                        .selectedIndex]?.text || '—';
+                    if (type === 'fecha') {
+                        document.getElementById('sum-old-res').textContent = `${startVal} al ${endVal}`;
+                        document.getElementById('sum-new-res').textContent = targetDateVal || '—';
+                    } else {
+                        document.getElementById('sum-old-res').textContent = oldSelect.options[oldSelect
+                            .selectedIndex]?.text || '—';
+                        document.getElementById('sum-new-res').textContent = newSelect.options[newSelect
+                            .selectedIndex]?.text || '—';
+                    }
                     document.getElementById('sum-reason').textContent = fullDescTextarea.value || '—';
 
                     const mainModal = bootstrap.Modal.getInstance(document.getElementById(

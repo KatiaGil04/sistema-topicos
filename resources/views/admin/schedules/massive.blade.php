@@ -371,6 +371,8 @@
                                 // Conductor
                                 if (gv.driver_status === 'error') {
                                     driverFb.html(`<span class="text-danger fw-semibold"><i class="bi bi-x-circle me-1"></i>${gv.driver_feedback}</span>`);
+                                } else if (gv.driver_status === 'warning') {
+                                    driverFb.html(`<span class="text-warning-emphasis fw-semibold"><i class="bi bi-exclamation-triangle me-1"></i>${gv.driver_feedback}</span>`);
                                 } else {
                                     driverFb.html(`<span class="text-success"><i class="bi bi-check-circle me-1"></i>${gv.driver_feedback}</span>`);
                                 }
@@ -378,6 +380,8 @@
                                 // Ayudante 1
                                 if (gv.assistant1_status === 'error') {
                                     asst1Fb.html(`<span class="text-danger fw-semibold"><i class="bi bi-x-circle me-1"></i>${gv.assistant1_feedback}</span>`);
+                                } else if (gv.assistant1_status === 'warning') {
+                                    asst1Fb.html(`<span class="text-warning-emphasis fw-semibold"><i class="bi bi-exclamation-triangle me-1"></i>${gv.assistant1_feedback}</span>`);
                                 } else {
                                     asst1Fb.html(`<span class="text-success"><i class="bi bi-check-circle me-1"></i>${gv.assistant1_feedback}</span>`);
                                 }
@@ -386,6 +390,8 @@
                                 if (gv.assistant2_id) {
                                     if (gv.assistant2_status === 'error') {
                                         asst2Fb.html(`<span class="text-danger fw-semibold"><i class="bi bi-x-circle me-1"></i>${gv.assistant2_feedback}</span>`);
+                                    } else if (gv.assistant2_status === 'warning') {
+                                        asst2Fb.html(`<span class="text-warning-emphasis fw-semibold"><i class="bi bi-exclamation-triangle me-1"></i>${gv.assistant2_feedback}</span>`);
                                     } else {
                                         asst2Fb.html(`<span class="text-success"><i class="bi bi-check-circle me-1"></i>${gv.assistant2_feedback}</span>`);
                                     }

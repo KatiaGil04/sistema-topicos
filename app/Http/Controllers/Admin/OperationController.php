@@ -280,10 +280,13 @@ class OperationController extends Controller
 
         // Registrar en bitácora de sustituciones
         $changeReasonId = $request->filled('change_reason_id') ? (int) $request->input('change_reason_id') : null;
+        $opDateStr = $operation->date?->format('Y-m-d') ?? today()->format('Y-m-d');
         OperationSubstitution::create([
             'operation_id' => $operation->id,
             'change_reason_id' => $changeReasonId,
             'type' => $validated['type'],
+            'previous_date' => $opDateStr,
+            'new_date' => $opDateStr,
             'outgoing_resource' => $validated['outgoing_resource'],
             'incoming_resource' => $validated['incoming_resource'],
             'reason' => $validated['reason'],
