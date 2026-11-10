@@ -216,8 +216,10 @@ class UserController extends Controller
             'full_access' => $user->hasFullAccess(),
             'permissions_count' => $user->permissions_count ?? $user->permissions()->count(),
             'status' => (int) ($user->status ?? User::STATUS_ACTIVE),
+            // asset() arma la URL con la dirección con la que se abrió la página (localhost, 127.0.0.1
+            // o la IP de la PC). Storage::url() usaba APP_URL fijo y la foto no cargaba con otra dirección.
             'photo_url' => $user->profile_photo_path
-                ? Storage::disk(self::PHOTO_DISK)->url($user->profile_photo_path)
+                ? asset('storage/'.$user->profile_photo_path)
                 : null,
             'permissions_url' => route('admin.users.permissions.edit', $user),
             'created_at_full' => $user->created_at?->format('d/m/Y H:i'),

@@ -9,9 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Laravel\Sanctum\HasApiTokens;
 
 class Personnel extends Model
 {
+    // HasApiTokens: tokens de Sanctum para la app móvil del conductor (Avance 08).
+    use HasApiTokens;
     use HasFactory;
 
     protected $table = 'personnels';

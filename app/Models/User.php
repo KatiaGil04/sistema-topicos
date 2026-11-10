@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -146,5 +147,17 @@ class User extends Authenticatable
     public function fullName(): string
     {
         return trim($this->name.' '.$this->last_name);
+    }
+
+    /**
+     * Reemplaza la URL de la foto de Jetstream (que usa APP_URL fijo) por una relativa a la
+     * dirección con la que se abrió la página, para que la foto cargue también al entrar por
+     * 127.0.0.1 o por la IP de la PC (php artisan serve --host=0.0.0.0).
+     */
+    public function profilePhotoUrl(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->profile_photo_path
+            ? asset('storage/'.$this->profile_photo_path)
+            : $this->defaultProfilePhotoUrl());
     }
 }

@@ -100,6 +100,8 @@ class PermissionRegistry
             'groups' => [
                 ['key' => 'users', 'label' => 'Usuarios', 'icon' => 'bi bi-people', 'actions' => ['view', 'create', 'edit', 'delete'],
                     'extra' => ['manage' => 'Gestionar Permisos de Usuarios']],
+                ['key' => 'usertypes', 'label' => 'Tipos de Usuario', 'icon' => 'bi bi-person-vcard', 'actions' => ['view', 'create', 'edit', 'delete'],
+                    'extra' => ['manage' => 'Configurar Permisos por Tipo de Usuario']],
             ],
         ],
     ];
@@ -132,6 +134,7 @@ class PermissionRegistry
         'incidents' => 'incidents',
         'incident-types' => 'incidenttypes',
         'users' => 'users',
+        'user-types' => 'usertypes',
     ];
 
     /**
@@ -185,6 +188,7 @@ class PermissionRegistry
         'admin.operations.tracking' => 'operations.view',
         'admin.operations.*' => 'operations.manage',
         'admin.users.permissions.*' => 'users.manage',
+        'admin.user-types.permissions.*' => 'usertypes.manage',
     ];
 
     /**

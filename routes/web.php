@@ -19,6 +19,8 @@ use App\Http\Controllers\Admin\ScheduleDashboardController;
 use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserPermissionController;
+use App\Http\Controllers\Admin\UserTypeController;
+use App\Http\Controllers\Admin\UserTypePermissionController;
 use App\Http\Controllers\Admin\VacationController;
 use App\Http\Controllers\Admin\VehicleColorController;
 use App\Http\Controllers\Admin\VehicleController;
@@ -219,5 +221,16 @@ Route::middleware([
             ->name('users.toggle-status');
         Route::resource('users', UserController::class)
             ->only(['index', 'store', 'update', 'destroy']);
+
+        // Tipos de usuario y sus permisos por defecto: se copian al usuario al asignarle el tipo.
+        Route::get('user-types/{userType}/permissions', [UserTypePermissionController::class, 'edit'])
+            ->name('user-types.permissions.edit');
+        Route::put('user-types/{userType}/permissions', [UserTypePermissionController::class, 'update'])
+            ->name('user-types.permissions.update');
+        Route::patch('user-types/{userType}/status', [UserTypeController::class, 'toggleStatus'])
+            ->name('user-types.toggle-status');
+        Route::resource('user-types', UserTypeController::class)
+            ->only(['index', 'store', 'update', 'destroy'])
+            ->parameters(['user-types' => 'userType']);
     });
 });

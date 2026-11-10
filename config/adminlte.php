@@ -1011,6 +1011,13 @@ return [
                     'icon' => 'bi bi-people',
                     'active' => ['admin/users*'],
                 ],
+                [
+                    'text' => 'Tipos de Usuario',
+                    'route' => 'admin.user-types.index',
+                    'can' => 'usertypes.view',
+                    'icon' => 'bi bi-person-vcard',
+                    'active' => ['admin/user-types*'],
+                ],
             ],
         ],
         [

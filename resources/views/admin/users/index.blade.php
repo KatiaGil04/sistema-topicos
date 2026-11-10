@@ -11,7 +11,16 @@
         description="Administra las cuentas de acceso al sistema, su tipo de usuario y sus permisos"
         button-text="Nuevo Usuario"
         button-target="#user-modal"
-    />
+    >
+        @can('usertypes.view')
+            <x-slot:actions>
+                <a href="{{ route('admin.user-types.index') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-person-vcard" aria-hidden="true"></i>
+                    <span>Tipos de Usuario</span>
+                </a>
+            </x-slot:actions>
+        @endcan
+    </x-admin.crud-header>
 
     <div class="card crud-table-card">
         <div class="card-body">

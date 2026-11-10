@@ -9,6 +9,7 @@ use App\Support\PermissionRegistry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -20,10 +21,28 @@ class UserPermissionController extends Controller
 {
     public function edit(User $user): View
     {
+        $user->load('userType');
+        $locked = $user->hasFullAccess();
+
+        return view('admin.users.permissions', [
+            'user' => $user,
+            'modules' => self::permissionModules(),
+            // Administrador: bloqueado y todo marcado, porque siempre tiene acceso completo.
+            'locked' => $locked,
+            'selected' => $locked ? PermissionRegistry::names() : $user->permissions()->pluck('name')->all(),
+            'typeDefaults' => $user->userType?->permissions()->pluck('name')->all() ?? [],
+        ]);
+    }
+
+    /**
+     * Módulo → grupos → permisos, en el orden del catálogo y solo con permisos que existen en la BD.
+     * También la usa la pantalla de permisos por tipo de usuario.
+     */
+    public static function permissionModules(): Collection
+    {
         $permissions = Permission::orderBy('sort')->get()->keyBy('name');
 
-        // Módulo → grupos → permisos, en el orden del catálogo y solo con permisos que existen en la BD.
-        $modules = collect(PermissionRegistry::MODULES)->map(fn (array $module) => [
+        return collect(PermissionRegistry::MODULES)->map(fn (array $module) => [
             'name' => $module['module'],
             'icon' => $module['icon'],
             'groups' => collect($module['groups'])->map(fn (array $group) => [
@@ -37,18 +56,6 @@ class UserPermissionController extends Controller
                     ->values(),
             ])->filter(fn (array $group) => $group['permissions']->isNotEmpty())->values(),
         ])->filter(fn (array $module) => $module['groups']->isNotEmpty())->values();
-
-        $user->load('userType');
-        $locked = $user->hasFullAccess();
-
-        return view('admin.users.permissions', [
-            'user' => $user,
-            'modules' => $modules,
-            // Administrador: bloqueado y todo marcado, porque siempre tiene acceso completo.
-            'locked' => $locked,
-            'selected' => $locked ? PermissionRegistry::names() : $user->permissions()->pluck('name')->all(),
-            'typeDefaults' => $user->userType?->permissions()->pluck('name')->all() ?? [],
-        ]);
     }
 
     public function update(Request $request, User $user): JsonResponse|RedirectResponse
