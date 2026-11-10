@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
+use App\Models\Operation;
+use App\Models\OperationCrew;
 use App\Models\Personnel;
 use App\Models\Shift;
 use Carbon\Carbon;
@@ -20,6 +22,7 @@ class AttendanceController extends Controller
             $attendances = Attendance::with(['personnel.personnelType', 'shift'])
                 ->orderByDesc('date')
                 ->orderByDesc('time')
+                ->orderByDesc('id')
                 ->get()
                 ->map(fn (Attendance $item) => [
                     'id' => $item->id,
@@ -29,7 +32,7 @@ class AttendanceController extends Controller
                     'shift_id' => $item->shift_id,
                     'shift_name' => $item->shift?->name,
                     'date' => $item->date?->format('Y-m-d'),
-                    'time' => $item->time,
+                    'time' => substr((string) $item->time, 0, 5),
                     'type' => $item->type, // 1: Ingreso, 2: Salida
                     'type_name' => $item->type === Attendance::TYPE_ENTRY ? 'Ingreso' : 'Salida',
                     'status' => $item->status, // 1: Presente, 0: Ausente
@@ -41,36 +44,55 @@ class AttendanceController extends Controller
             return response()->json(['data' => $attendances]);
         }
 
-        $personnel = Personnel::active()->get();
-        $shifts = Shift::active()->get();
+        $personnel = Personnel::active()->orderBy('first_name')->get();
+        $shifts = Shift::active()->orderBy('start_time')->get();
 
         return view('admin.attendances.index', compact('personnel', 'shifts'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse|RedirectResponse
     {
         $request->validate([
             'personnel_id' => 'required|exists:personnels,id',
+            'shift_id' => 'nullable|exists:shifts,id',
+            'date' => 'nullable|date',
+            'time' => 'nullable|string',
+            'type' => 'nullable|integer|in:1,2',
             'status' => 'required|boolean',
             'notes' => 'nullable|string|max:500',
         ]);
 
         $now = Carbon::now();
-        $currentDate = $now->toDateString();
-        $currentTime = $now->toTimeString(); // '02:00:00'
+        $currentDate = $request->filled('date')
+            ? Carbon::parse($request->input('date'))->toDateString()
+            : $now->toDateString();
 
-        // 1. Buscar turno activo usando whereColumn para comparar columnas correctamente
-        $shift = Shift::where(function ($query) use ($currentTime) {
-            $query->whereColumn('start_time', '<=', 'end_time') // Turnos normales (ej. 06:00 a 14:00)
-                ->where('start_time', '<=', $currentTime)
-                ->where('end_time', '>=', $currentTime);
-        })->orWhere(function ($query) use ($currentTime) {
-            $query->whereColumn('start_time', '>', 'end_time') // Turnos nocturnos que cruzan la medianoche (22:00 a 06:00)
-                ->where(function ($q) use ($currentTime) {
-                    $q->where('start_time', '<=', $currentTime)
-                        ->orWhere('end_time', '>=', $currentTime);
-                });
-        })->first();
+        $rawTime = $request->input('time');
+        if (! empty($rawTime)) {
+            $currentTime = strlen($rawTime) === 5 ? $rawTime.':00' : $rawTime;
+        } else {
+            $currentTime = $now->toTimeString();
+        }
+
+        // 1. Determinar el turno: priorizar el seleccionado o buscar el turno activo para la hora indicada
+        $shift = null;
+        if ($request->filled('shift_id')) {
+            $shift = Shift::find($request->input('shift_id'));
+        }
+
+        if (! $shift) {
+            $shift = Shift::where(function ($query) use ($currentTime) {
+                $query->whereColumn('start_time', '<=', 'end_time') // Turnos normales (ej. 06:00 a 14:00)
+                    ->where('start_time', '<=', $currentTime)
+                    ->where('end_time', '>=', $currentTime);
+            })->orWhere(function ($query) use ($currentTime) {
+                $query->whereColumn('start_time', '>', 'end_time') // Turnos nocturnos que cruzan la medianoche (22:00 a 06:00)
+                    ->where(function ($q) use ($currentTime) {
+                        $q->where('start_time', '<=', $currentTime)
+                            ->orWhere('end_time', '>=', $currentTime);
+                    });
+            })->first();
+        }
 
         if (! $shift) {
             return response()->json([
@@ -79,18 +101,27 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        // 2. Determinar si es Entrada (1) o Salida (2) basándose en el historial del día
-        // Buscamos la última marcación del empleado el día de hoy
-        $lastAttendance = Attendance::where('personnel_id', $request->personnel_id)
-            ->where('date', $currentDate)
-            ->latest('time')
-            ->first();
+        // 2. Determinar si es Entrada (1) o Salida (2) basándose en el historial del día y del MISMO turno.
+        // Si el trabajador ya marcó en la mañana y tiene turno en la noche, en el turno noche vuelve a marcar Entrada (1).
+        if ($request->filled('type')) {
+            $type = (int) $request->input('type');
+        } elseif (! $request->boolean('status')) {
+            $type = Attendance::TYPE_ENTRY;
+        } else {
+            $lastAttendance = Attendance::where('personnel_id', $request->personnel_id)
+                ->whereDate('date', $currentDate)
+                ->where('shift_id', $shift->id)
+                ->orderByDesc('time')
+                ->orderByDesc('id')
+                ->first();
 
-        // Si no hay registros hoy -> Es Entrada (1). Si ya marcó entrada -> Es Salida (2)
-        $type = (! $lastAttendance || $lastAttendance->type == 2) ? 1 : 2;
+            $type = (! $lastAttendance || $lastAttendance->type === Attendance::TYPE_EXIT || (int) $lastAttendance->status === Attendance::STATUS_ABSENT)
+                ? Attendance::TYPE_ENTRY
+                : Attendance::TYPE_EXIT;
+        }
 
         // 3. Guardar el registro
-        Attendance::create([
+        $attendance = Attendance::create([
             'personnel_id' => $request->personnel_id,
             'shift_id' => $shift->id,
             'date' => $currentDate,
@@ -100,19 +131,103 @@ class AttendanceController extends Controller
             'notes' => $request->notes,
         ]);
 
-        $typeName = $type == 1 ? 'Entrada' : 'Salida';
+        // 4. Sincronizar inmediatamente las programaciones del día para reflejar el cambio en Dashboard y Operaciones
+        $this->syncOperationsForDate($currentDate);
+
+        $typeName = $type === Attendance::TYPE_ENTRY ? 'Entrada' : 'Salida';
+        $statusName = (int) $attendance->status === Attendance::STATUS_PRESENT ? 'Presente' : 'Ausente';
 
         return response()->json([
             'success' => true,
-            'message' => "Asistencia registrada correctamente como {$typeName}.",
+            'message' => "Asistencia registrada correctamente en {$shift->name} como {$typeName} ({$statusName}).",
+            'data' => $attendance,
         ]);
+    }
+
+    public function update(Request $request, Attendance $attendance): JsonResponse|RedirectResponse
+    {
+        $request->validate([
+            'personnel_id' => 'required|exists:personnels,id',
+            'shift_id' => 'nullable|exists:shifts,id',
+            'date' => 'nullable|date',
+            'time' => 'nullable|string',
+            'type' => 'nullable|integer|in:1,2',
+            'status' => 'required|boolean',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        $previousDate = $attendance->date?->format('Y-m-d') ?? today()->toDateString();
+        $newDate = $request->filled('date')
+            ? Carbon::parse($request->input('date'))->toDateString()
+            : $previousDate;
+
+        $rawTime = $request->input('time');
+        $newTime = ! empty($rawTime)
+            ? (strlen($rawTime) === 5 ? $rawTime.':00' : $rawTime)
+            : $attendance->time;
+
+        $shiftId = $request->filled('shift_id') ? (int) $request->input('shift_id') : $attendance->shift_id;
+        $type = $request->filled('type') ? (int) $request->input('type') : $attendance->type;
+
+        $attendance->update([
+            'personnel_id' => $request->personnel_id,
+            'shift_id' => $shiftId,
+            'date' => $newDate,
+            'time' => $newTime,
+            'type' => $type,
+            'status' => $request->status,
+            'notes' => $request->notes,
+        ]);
+
+        $this->syncOperationsForDate($previousDate);
+        if ($newDate !== $previousDate) {
+            $this->syncOperationsForDate($newDate);
+        }
+
+        return $this->respond($request, 'Asistencia actualizada y reflejada en las programaciones.', $attendance);
     }
 
     public function destroy(Request $request, Attendance $attendance): JsonResponse|RedirectResponse
     {
+        $dateStr = $attendance->date?->format('Y-m-d') ?? today()->toDateString();
+        $personnelId = $attendance->personnel_id;
+        $shiftId = $attendance->shift_id;
+
         $attendance->delete();
 
+        // Si ya no quedan asistencias presentes para este trabajador en ese turno y fecha, marcar como faltante en la programación
+        $remaining = Attendance::where('personnel_id', $personnelId)
+            ->whereDate('date', $dateStr)
+            ->when($shiftId, fn ($q) => $q->where('shift_id', $shiftId))
+            ->exists();
+
+        if (! $remaining) {
+            OperationCrew::where('personnel_id', $personnelId)
+                ->where('is_active', true)
+                ->whereHas('operation', function ($q) use ($dateStr, $shiftId) {
+                    $q->whereDate('date', $dateStr)
+                        ->when($shiftId, fn ($sq) => $sq->where('shift_id', $shiftId));
+                })
+                ->update(['attendance_status' => 'falto']);
+        }
+
+        $this->syncOperationsForDate($dateStr);
+
         return $this->respond($request, 'Asistencia eliminada correctamente.', null);
+    }
+
+    /**
+     * Sincroniza todas las operaciones programadas en la fecha indicada.
+     */
+    private function syncOperationsForDate(string $dateStr): void
+    {
+        $operations = Operation::whereDate('date', $dateStr)
+            ->whereNotIn('status', [Operation::STATUS_CANCELLED])
+            ->get();
+
+        foreach ($operations as $operation) {
+            $operation->syncCrewAttendances();
+        }
     }
 
     private function respond(

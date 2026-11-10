@@ -338,9 +338,9 @@
     </div>
 
     {{-- Modal: Editor de Programación (Avance 06 - Fila 41, Pág. 1) --}}
-    <div class="modal fade crud-modal" id="dashboard-editor-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade" id="dashboard-editor-modal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-            <div class="modal-content">
+            <div class="modal-content crud-modal">
                 <form id="dashboard-editor-form" method="POST" action="">
                     @csrf
                     <div class="modal-header">
@@ -352,6 +352,34 @@
 
                     <div class="modal-body p-4">
                         <div class="row g-3 mb-3">
+                            {{-- Bloque 0: Cambio de Fecha (Reprogramación de Día) --}}
+                            <div class="col-md-12">
+                                <div class="rounded border overflow-hidden" style="background: var(--crud-surface); border-color: var(--crud-border) !important;">
+                                    <div class="editor-block-header" style="background-color: #8b5cf6;">
+                                        <i class="bi bi-calendar-event-fill"></i>
+                                        <span>Cambio de Fecha de Programación (Antes / Después)</span>
+                                    </div>
+                                    <div class="p-3">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label class="form-label small fw-bold mb-1" style="color: #8b5cf6;">Fecha Actual (Antes)</label>
+                                                <div class="input-group input-group-sm">
+                                                    <span class="input-group-text"><i class="bi bi-calendar-event" style="color: #8b5cf6;"></i></span>
+                                                    <input type="text" id="de-current-date" class="form-control" readonly>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label for="de-new-date" class="form-label small fw-bold mb-1" style="color: #8b5cf6;">Nueva Fecha (Después — Opcional)</label>
+                                                <div class="input-group input-group-sm">
+                                                    <span class="input-group-text"><i class="bi bi-calendar-check" style="color: #8b5cf6;"></i></span>
+                                                    <input type="date" id="de-new-date" name="new_date" class="form-control">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
                             {{-- Bloque 1: Cambio de Turno --}}
                             <div class="col-md-6">
                                 <div class="rounded border h-100 overflow-hidden" style="background: var(--crud-surface); border-color: var(--crud-border) !important;">
@@ -479,6 +507,11 @@
                         const op = data.operation;
                         editorForm.action = op.update_url;
                         zoneTitle.textContent = `${op.zone} (${op.code})`;
+
+                        const currentDateInput = document.getElementById('de-current-date');
+                        const newDateInput = document.getElementById('de-new-date');
+                        if (currentDateInput) currentDateInput.value = op.date_formatted || op.date || '';
+                        if (newDateInput) newDateInput.value = op.date || '';
 
                         currentShiftInput.value = op.shift_label;
                         newShiftSelect.innerHTML = `<option value="">-- Mantener turno actual --</option>` +

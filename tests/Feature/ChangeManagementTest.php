@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Attendance;
 use App\Models\ChangeReason;
 use App\Models\Operation;
 use App\Models\OperationCrew;
@@ -263,5 +264,223 @@ class ChangeManagementTest extends TestCase
             'change_reason_id' => $reason->id,
             'type' => 'ocupante',
         ]);
+    }
+
+    public function test_attendance_change_immediately_reflects_in_dashboard_and_operations(): void
+    {
+        $shift = Shift::create([
+            'name' => 'Turno Mañana',
+            'start_time' => '06:00:00',
+            'end_time' => '14:00:00',
+            'is_active' => true,
+        ]);
+
+        $driver = Personnel::factory()->create([
+            'first_name' => 'Pedro',
+            'last_name' => 'Castillo',
+            'dni' => '70000011',
+            'status' => 1,
+        ]);
+
+        $attendance = Attendance::create([
+            'personnel_id' => $driver->id,
+            'shift_id' => $shift->id,
+            'date' => today()->format('Y-m-d'),
+            'time' => '06:05:00',
+            'type' => Attendance::TYPE_ENTRY,
+            'status' => Attendance::STATUS_PRESENT,
+        ]);
+
+        $op = Operation::create([
+            'code' => 'OP-2026-ATT',
+            'date' => today()->format('Y-m-d'),
+            'shift' => 'Turno Mañana',
+            'shift_id' => $shift->id,
+            'zone' => 'Zona Norte',
+            'route_name' => 'Ruta Norte',
+            'vehicle' => 'VEH-001',
+            'vehicle_status' => 'disponible',
+            'status' => Operation::STATUS_SCHEDULED,
+        ]);
+
+        $crew = OperationCrew::create([
+            'operation_id' => $op->id,
+            'personnel_id' => $driver->id,
+            'person_name' => 'Pedro Castillo',
+            'role' => 'Conductor',
+            'attendance_status' => 'asistio',
+            'is_active' => true,
+        ]);
+
+        // Editar la asistencia existente a Ausente (0)
+        $this->put(route('admin.attendances.update', $attendance), [
+            'personnel_id' => $driver->id,
+            'shift_id' => $shift->id,
+            'date' => today()->format('Y-m-d'),
+            'time' => '06:10',
+            'status' => Attendance::STATUS_ABSENT,
+            'notes' => 'Reportó inasistencia',
+        ])->assertRedirect(route('admin.attendances.index'));
+
+        $this->assertSame('falto', $crew->fresh()->attendance_status);
+
+        // El dashboard refleja inmediatamente que la programación está Incompleta / Faltante
+        $this->get(route('admin.schedules.dashboard', ['date' => today()->format('Y-m-d')]))
+            ->assertOk()
+            ->assertSee('Incompleta')
+            ->assertSee('Faltante');
+    }
+
+    public function test_worker_in_morning_and_night_shifts_must_mark_attendance_in_both_shifts(): void
+    {
+        $shiftMorning = Shift::create([
+            'name' => 'Turno Mañana',
+            'start_time' => '06:00:00',
+            'end_time' => '14:00:00',
+            'is_active' => true,
+        ]);
+
+        $shiftNight = Shift::create([
+            'name' => 'Turno Noche',
+            'start_time' => '22:00:00',
+            'end_time' => '06:00:00',
+            'is_active' => true,
+        ]);
+
+        $worker = Personnel::factory()->create([
+            'first_name' => 'Roberto',
+            'last_name' => 'DobleTurno',
+            'dni' => '70000022',
+            'status' => 1,
+        ]);
+
+        $opMorning = Operation::create([
+            'code' => 'OP-2026-MORN',
+            'date' => today()->format('Y-m-d'),
+            'shift' => 'Turno Mañana',
+            'shift_id' => $shiftMorning->id,
+            'zone' => 'Zona Mañana',
+            'route_name' => 'Ruta Mañana',
+            'vehicle' => 'VEH-001',
+            'vehicle_status' => 'disponible',
+            'status' => Operation::STATUS_SCHEDULED,
+        ]);
+
+        $crewMorning = OperationCrew::create([
+            'operation_id' => $opMorning->id,
+            'personnel_id' => $worker->id,
+            'person_name' => 'Roberto DobleTurno',
+            'role' => 'Conductor',
+            'attendance_status' => 'falto',
+            'is_active' => true,
+        ]);
+
+        $opNight = Operation::create([
+            'code' => 'OP-2026-NGHT',
+            'date' => today()->format('Y-m-d'),
+            'shift' => 'Turno Noche',
+            'shift_id' => $shiftNight->id,
+            'zone' => 'Zona Noche',
+            'route_name' => 'Ruta Noche',
+            'vehicle' => 'VEH-002',
+            'vehicle_status' => 'disponible',
+            'status' => Operation::STATUS_SCHEDULED,
+        ]);
+
+        $crewNight = OperationCrew::create([
+            'operation_id' => $opNight->id,
+            'personnel_id' => $worker->id,
+            'person_name' => 'Roberto DobleTurno',
+            'role' => 'Conductor',
+            'attendance_status' => 'falto',
+            'is_active' => true,
+        ]);
+
+        // 1. El trabajador marca su asistencia únicamente en la mañana
+        $this->postJson(route('admin.attendances.store'), [
+            'personnel_id' => $worker->id,
+            'shift_id' => $shiftMorning->id,
+            'date' => today()->format('Y-m-d'),
+            'time' => '06:00',
+            'status' => Attendance::STATUS_PRESENT,
+        ])->assertOk()
+            ->assertJsonPath('success', true);
+
+        // En el turno mañana figura como asistió, pero en el turno noche sigue como faltó
+        $this->assertSame('asistio', $crewMorning->fresh()->attendance_status);
+        $this->assertSame('falto', $crewNight->fresh()->attendance_status);
+
+        // 2. Más tarde vuelve a marcar su asistencia en el turno noche
+        $this->postJson(route('admin.attendances.store'), [
+            'personnel_id' => $worker->id,
+            'shift_id' => $shiftNight->id,
+            'date' => today()->format('Y-m-d'),
+            'time' => '22:02',
+            'status' => Attendance::STATUS_PRESENT,
+        ])->assertOk()
+            ->assertJsonPath('success', true);
+
+        // Ahora sí figura como asistió en ambos turnos
+        $this->assertSame('asistio', $crewMorning->fresh()->attendance_status);
+        $this->assertSame('asistio', $crewNight->fresh()->attendance_status);
+    }
+
+    public function test_schedule_changes_track_and_display_before_and_after_dates(): void
+    {
+        $reason = ChangeReason::create([
+            'name' => 'Reprogramación de Fecha',
+            'description' => 'Cambio de fecha programada',
+            'status' => 'active',
+        ]);
+
+        $shift = Shift::create([
+            'name' => 'Turno Mañana',
+            'start_time' => '06:00:00',
+            'end_time' => '14:00:00',
+            'is_active' => true,
+        ]);
+
+        $originalDate = today()->format('Y-m-d');
+        $newDate = today()->addDays(2)->format('Y-m-d');
+
+        $op = Operation::create([
+            'code' => 'OP-2026-DATE',
+            'date' => $originalDate,
+            'shift' => 'Turno Mañana',
+            'shift_id' => $shift->id,
+            'zone' => 'Zona Este',
+            'route_name' => 'Ruta Este',
+            'vehicle' => 'VEH-003',
+            'vehicle_status' => 'disponible',
+            'status' => Operation::STATUS_SCHEDULED,
+        ]);
+
+        // Reprogramar fecha desde el Dashboard
+        $this->post(route('admin.schedules.dashboard-update', $op), [
+            'new_date' => $newDate,
+            'change_reason_id' => $reason->id,
+            'reason_detail' => 'Se movió la programación dos días después',
+        ])->assertRedirect(route('admin.schedules.dashboard', ['date' => $newDate]))
+            ->assertSessionHas('success');
+
+        $this->assertSame($newDate, $op->fresh()->date->format('Y-m-d'));
+
+        $substitution = OperationSubstitution::where('operation_id', $op->id)
+            ->where('type', 'fecha')
+            ->firstOrFail();
+
+        $this->assertSame($originalDate, $substitution->previous_date->format('Y-m-d'));
+        $this->assertSame($newDate, $substitution->new_date->format('Y-m-d'));
+
+        // Verificar que la vista y el endpoint de detalle muestran la fecha anterior y la nueva fecha
+        $this->get(route('admin.schedule-changes.index'))
+            ->assertOk()
+            ->assertSee($substitution->previousDateFormatted())
+            ->assertSee($substitution->newDateFormatted());
+
+        $this->getJson(route('admin.schedule-changes.show', $substitution))
+            ->assertOk()
+            ->assertJsonPath('previous_date', $substitution->previousDateFormatted())
+            ->assertJsonPath('new_date', $substitution->newDateFormatted());
     }
 }

@@ -12,6 +12,7 @@ use App\Models\OperationSubstitution;
 use App\Models\Personnel;
 use App\Models\Shift;
 use App\Models\Vehicle;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -157,10 +158,17 @@ class ScheduleDashboardController extends Controller
         $busyPersonnelIds = $busyCrewRecords->pluck('personnel_id')->filter()->all();
         $busyDnis = $busyCrewRecords->pluck('dni')->filter()->all();
 
-        // Asistencias presentes del día
-        $presentPersonnelIds = Attendance::whereDate('date', $dateStr)
-            ->where('type', Attendance::TYPE_ENTRY)
-            ->where('status', Attendance::STATUS_PRESENT)
+        // Asistencias presentes del día en el turno correspondiente (según la última marcación)
+        $shiftId = $operation->resolveShiftId();
+        $attendancesToday = Attendance::whereDate('date', $dateStr)
+            ->when($shiftId, fn ($q) => $q->where('shift_id', $shiftId))
+            ->orderByDesc('time')
+            ->orderByDesc('id')
+            ->get()
+            ->unique('personnel_id');
+
+        $presentPersonnelIds = $attendancesToday
+            ->filter(fn (Attendance $att) => (int) $att->status === Attendance::STATUS_PRESENT)
             ->pluck('personnel_id')
             ->all();
 
@@ -236,6 +244,7 @@ class ScheduleDashboardController extends Controller
                 'id' => $operation->id,
                 'code' => $operation->code,
                 'date' => $dateStr,
+                'date_formatted' => $operation->date?->format('d/m/Y') ?? Carbon::parse($dateStr)->format('d/m/Y'),
                 'zone' => $operation->zone,
                 'shift_id' => $operation->shift_id,
                 'shift_label' => $currentShiftLabel,
@@ -257,6 +266,7 @@ class ScheduleDashboardController extends Controller
     public function updateFromDashboard(Request $request, Operation $operation): RedirectResponse
     {
         $validated = $request->validate([
+            'new_date' => ['nullable', 'date'],
             'new_shift_id' => ['nullable', 'integer', 'exists:shifts,id'],
             'new_vehicle_id' => ['nullable', 'integer', 'exists:vehicles,id'],
             'replacements' => ['nullable', 'array'],
@@ -273,10 +283,39 @@ class ScheduleDashboardController extends Controller
             : $reasonModel->name;
         $authorName = auth()->user()?->name ?? 'Supervisor de Operaciones';
         $dateStr = $operation->date?->format('Y-m-d') ?? today()->format('Y-m-d');
+        $targetDateStr = ! empty($validated['new_date'])
+            ? Carbon::parse($validated['new_date'])->format('Y-m-d')
+            : $dateStr;
 
         $changesMade = 0;
 
-        DB::transaction(function () use ($operation, $validated, $reasonModel, $fullDescription, $authorName, $dateStr, &$changesMade) {
+        DB::transaction(function () use ($operation, $validated, $reasonModel, $fullDescription, $authorName, $dateStr, $targetDateStr, &$changesMade) {
+            // 0. Cambio de Fecha (Reprogramación de fecha)
+            if ($targetDateStr !== $dateStr) {
+                $outgoingDateLabel = Carbon::parse($dateStr)->format('d/m/Y');
+                $incomingDateLabel = Carbon::parse($targetDateStr)->format('d/m/Y');
+
+                $operation->update([
+                    'date' => $targetDateStr,
+                ]);
+
+                OperationSubstitution::create([
+                    'operation_id' => $operation->id,
+                    'change_reason_id' => $reasonModel->id,
+                    'type' => 'fecha',
+                    'previous_date' => $dateStr,
+                    'new_date' => $targetDateStr,
+                    'outgoing_resource' => $outgoingDateLabel,
+                    'incoming_resource' => $incomingDateLabel,
+                    'reason' => $reasonModel->name,
+                    'description' => $fullDescription,
+                    'authorized_by' => $authorName,
+                    'substituted_at' => now(),
+                ]);
+
+                $changesMade++;
+            }
+
             // 1. Cambio de Turno
             if (! empty($validated['new_shift_id']) && (int) $validated['new_shift_id'] !== (int) $operation->shift_id) {
                 $newShift = Shift::findOrFail($validated['new_shift_id']);
@@ -295,6 +334,8 @@ class ScheduleDashboardController extends Controller
                         'operation_id' => $operation->id,
                         'change_reason_id' => $reasonModel->id,
                         'type' => 'turno',
+                        'previous_date' => $dateStr,
+                        'new_date' => $targetDateStr,
                         'outgoing_resource' => $outgoingShift,
                         'incoming_resource' => $incomingShift,
                         'reason' => $reasonModel->name,
@@ -324,6 +365,8 @@ class ScheduleDashboardController extends Controller
                         'operation_id' => $operation->id,
                         'change_reason_id' => $reasonModel->id,
                         'type' => 'vehiculo',
+                        'previous_date' => $dateStr,
+                        'new_date' => $targetDateStr,
                         'outgoing_resource' => $outgoingVeh,
                         'incoming_resource' => $incomingVeh,
                         'reason' => $reasonModel->name,
@@ -353,7 +396,7 @@ class ScheduleDashboardController extends Controller
                     }
 
                     $newPerson = Personnel::findOrFail($newPersonnelId);
-                    if ($newPerson->isOnVacationOn($dateStr)) {
+                    if ($newPerson->isOnVacationOn($targetDateStr)) {
                         continue;
                     }
 
@@ -387,6 +430,8 @@ class ScheduleDashboardController extends Controller
                         'operation_id' => $operation->id,
                         'change_reason_id' => $reasonModel->id,
                         'type' => $isDriver ? 'conductor' : 'ocupante',
+                        'previous_date' => $dateStr,
+                        'new_date' => $targetDateStr,
                         'outgoing_resource' => $outgoingPerson,
                         'incoming_resource' => $incomingPerson,
                         'reason' => $reasonModel->name,
@@ -409,8 +454,7 @@ class ScheduleDashboardController extends Controller
                 ->with('error', 'No se seleccionó ningún cambio nuevo para aplicar en la programación.');
         }
 
-        return redirect()->route('admin.schedules.dashboard', ['date' => $dateStr])
+        return redirect()->route('admin.schedules.dashboard', ['date' => $targetDateStr])
             ->with('success', "Programación {$operation->code} actualizada y marcada como Reprogramada ({$changesMade} cambio(s) registrado(s)).");
     }
 }
-

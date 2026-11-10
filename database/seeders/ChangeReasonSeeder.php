@@ -48,6 +48,21 @@ class ChangeReasonSeeder extends Seeder
                 'description' => 'Reemplazo de personal titular por descanso médico, licencia o inasistencia justificada.',
                 'status' => 'active',
             ],
+            [
+                'name' => 'CIERRE DE VÍAS / OBRAS MUNICIPALES',
+                'description' => 'Modificación de horario o recorrido por ejecución de obras públicas y desvíos viales.',
+                'status' => 'active',
+            ],
+            [
+                'name' => 'CAMBIO DE TURNO OPERATIVO',
+                'description' => 'Rotación de turno para reforzar la cobertura de recolección en zonas de alta demanda.',
+                'status' => 'active',
+            ],
+            [
+                'name' => 'APOYO EMERGENCIA SANITARIA',
+                'description' => 'Despliegue extraordinario de unidades y cuadrillas para operativos de limpieza urgente.',
+                'status' => 'active',
+            ],
         ];
 
         foreach ($reasons as $reason) {
