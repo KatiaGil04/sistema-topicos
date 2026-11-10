@@ -16,10 +16,10 @@ services:
     ports:
       - "${DEV_DB_PORT:-3306}:3306"
     environment:
-      MYSQL_DATABASE: ${DB_DATABASE:-sistema_topicos}
-      MYSQL_USER: ${DB_USERNAME:-topicos_user}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-topicos_secure_pass}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_super_secure_pass}
+      MYSQL_DATABASE: ${DOCKER_DB_DATABASE:-sistema_topicos}
+      MYSQL_USER: ${DOCKER_DB_USER:-topicos_user}
+      MYSQL_PASSWORD: ${DOCKER_DB_PASSWORD:-topicos_secure_pass}
+      MYSQL_ROOT_PASSWORD: ${DOCKER_DB_ROOT_PASSWORD:-root_super_secure_pass}
     volumes:
       - sistema_topicos_db_data_dev:/var/lib/mysql
     networks:
@@ -52,9 +52,9 @@ services:
       DB_CONNECTION: mysql
       DB_HOST: db
       DB_PORT: 3306
-      DB_DATABASE: ${DB_DATABASE:-sistema_topicos}
-      DB_USERNAME: ${DB_USERNAME:-topicos_user}
-      DB_PASSWORD: ${DB_PASSWORD:-topicos_secure_pass}
+      DB_DATABASE: ${DOCKER_DB_DATABASE:-sistema_topicos}
+      DB_USERNAME: ${DOCKER_DB_USER:-topicos_user}
+      DB_PASSWORD: ${DOCKER_DB_PASSWORD:-topicos_secure_pass}
       RUN_MIGRATIONS: "true"
       RUN_SEEDER: "true"
       SESSION_DRIVER: database
@@ -62,6 +62,7 @@ services:
       QUEUE_CONNECTION: database
     volumes:
       - .:/var/www/html
+      - /var/www/html/vendor
     networks:
       - sistema_topicos_net_dev
 
@@ -94,6 +95,8 @@ services:
     environment:
       PMA_HOST: db
       PMA_PORT: 3306
+      PMA_USER: ${DOCKER_DB_USER:-topicos_user}
+      PMA_PASSWORD: ${DOCKER_DB_PASSWORD:-topicos_secure_pass}
       UPLOAD_LIMIT: 64M
     depends_on:
       - db

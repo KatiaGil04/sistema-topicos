@@ -37,7 +37,7 @@ RUN composer install \
 # ==============================================================================
 # ETAPA 3: Imagen final de producción (PHP-FPM, Alpine, No-Root)
 # ==============================================================================
-FROM php:8.3-fpm-alpine AS final
+FROM php:8.4-fpm-alpine AS final
 
 LABEL maintainer="Alexis - USAT" \
       description="Imagen personalizada para Sistema Tópicos Laravel"
@@ -67,6 +67,7 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
         gd \
         zip \
         intl \
+        calendar \
         opcache
 
 # Copiar configuración personalizada de PHP
