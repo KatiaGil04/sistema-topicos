@@ -98,4 +98,50 @@ class PersonnelGroup extends Model
     {
         return $this->hasMany(Operation::class);
     }
+
+    /**
+     * Días de trabajo como números (0 = domingo ... 6 = sábado), que es el formato
+     * que usan la página de Programaciones y ScheduleAvailability.
+     *
+     * @return list<int>
+     */
+    public function weekdayNumbers(): array
+    {
+        $map = ['domingo' => 0, 'lunes' => 1, 'martes' => 2, 'miercoles' => 3, 'jueves' => 4, 'viernes' => 5, 'sabado' => 6];
+
+        $numbers = collect($this->work_days ?? [])
+            ->map(fn ($day) => is_numeric($day)
+                ? (int) $day
+                : ($map[strtr(mb_strtolower(trim((string) $day)), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u'])] ?? null))
+            ->filter(fn ($day) => $day !== null)
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+
+        return $numbers;
+    }
+
+    /**
+     * Plantilla del grupo en el formato que espera el módulo de Programaciones
+     * (zona, turno y vehículo por nombre/código, ayudantes como assistant_one/two).
+     */
+    public function toScheduleTemplate(): object
+    {
+        $this->loadMissing(['zone', 'shift', 'vehicle']);
+
+        return (object) [
+            'id' => $this->id,
+            'name' => $this->name,
+            'zone' => $this->zone?->name,
+            'shift' => $this->shift?->name,
+            'vehicle' => $this->vehicle?->code,
+            'route_name' => $this->name,
+            'weekdays' => $this->weekdayNumbers(),
+            'driver_id' => $this->driver_id,
+            'assistant_one_id' => $this->assistant1_id,
+            'assistant_two_id' => $this->assistant2_id,
+            'is_active' => $this->isActive(),
+        ];
+    }
 }

@@ -28,7 +28,13 @@ class ScheduleAvailability
         $dates = [];
         $skippedHolidays = [];
 
-        $groups = PersonnelGroup::whereIn('id', array_column($items, 'group_id'))->get()->keyBy('id');
+        // Los grupos se convierten a la plantilla que usa este servicio (zona/turno/vehículo
+        // por nombre, días como números, assistant_one/two), ver PersonnelGroup::toScheduleTemplate().
+        $groups = PersonnelGroup::with(['zone', 'shift', 'vehicle'])
+            ->whereIn('id', array_column($items, 'group_id'))
+            ->get()
+            ->map(fn (PersonnelGroup $group) => $group->toScheduleTemplate())
+            ->keyBy('id');
         $personIds = collect($items)->flatMap(fn (array $item) => array_filter([$item['driver_id'], $item['assistant_one_id'], $item['assistant_two_id']]))->unique()->all();
         $people = Personnel::with(['contracts', 'vacations', 'personnelType'])->whereIn('id', $personIds)->get()->keyBy('id');
         $vehicles = Vehicle::active()->whereIn('code', array_map(fn (array $item): string => $item['vehicle'] ?? $groups->get($item['group_id'])?->vehicle ?? '', $items))

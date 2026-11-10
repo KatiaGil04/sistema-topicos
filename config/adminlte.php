@@ -815,26 +815,31 @@ return [
                 [
                     'text' => 'Colores',
                     'route' => 'admin.vehicle-colors.index',
+                    'can' => 'colors.view',
                     'icon' => 'bi bi-palette',
                 ],
                 [
                     'text' => 'Marcas',
                     'route' => 'admin.brands.index',
+                    'can' => 'brands.view',
                     'icon' => 'bi bi-tag',
                 ],
                 [
                     'text' => 'Modelos',
                     'route' => 'admin.brand-models.index',
+                    'can' => 'brandmodels.view',
                     'icon' => 'bi bi-wrench',
                 ],
                 [
                     'text' => 'Tipos de vehículo',
                     'route' => 'admin.vehicle-types.index',
+                    'can' => 'vehicletypes.view',
                     'icon' => 'bi bi-truck-front',
                 ],
                 [
                     'text' => 'Vehículos',
                     'route' => 'admin.vehicles.index',
+                    'can' => 'vehicles.view',
                     'icon' => 'bi bi-truck-front-fill',
                 ],
             ],
@@ -846,31 +851,37 @@ return [
                 [
                     'text' => 'Tipos de personal',
                     'route' => 'admin.personnel-types.index',
+                    'can' => 'employeetypes.view',
                     'icon' => 'bi bi-people',
                 ],
                 [
                     'text' => 'Personal',
                     'route' => 'admin.personnel.index',
+                    'can' => 'employees.view',
                     'icon' => 'bi bi-person-badge',
                 ],
                 [
                     'text' => 'Tipos de contrato',
                     'route' => 'admin.contract-types.index',
+                    'can' => 'contracttypes.view',
                     'icon' => 'bi bi-file-earmark-text',
                 ],
                 [
                     'text' => 'Contratos',
                     'route' => 'admin.contracts.index',
+                    'can' => 'contracts.view',
                     'icon' => 'bi bi-file-text',
                 ],
                 [
                     'text' => 'Asistencias',
                     'route' => 'admin.attendances.index',
+                    'can' => 'attendances.view',
                     'icon' => 'bi bi-clock-history',
                 ],
                 [
                     'text' => 'Vacaciones',
                     'route' => 'admin.vacations.index',
+                    'can' => 'vacations.view',
                     'icon' => 'bi bi-sun',
                 ],
             ],
@@ -878,6 +889,7 @@ return [
         [
             'text' => 'Gestión de zonas',
             'route' => 'admin.zones.index',
+            'can' => 'zones.view',
             // Resalta el menú también en /admin/zones/create, /{id} y /{id}/edit.
             'active' => ['admin/zones*'],
             'icon' => 'bi bi-map',
@@ -889,12 +901,14 @@ return [
                 [
                     'text' => 'Operación e inicio',
                     'route' => 'admin.operations.index',
+                    'can' => 'operations.view',
                     'icon' => 'bi bi-clipboard-check',
                     'active' => ['operations', 'operations/*/tracking', 'operations/*'],
                 ],
                 [
                     'text' => 'Monitoreo en tiempo real',
                     'route' => 'admin.operations.monitoring',
+                    'can' => 'operations.view',
                     'icon' => 'bi bi-broadcast',
                     'active' => ['operations/monitoring*'],
                 ],
@@ -907,6 +921,7 @@ return [
                 [
                     'text' => 'Turnos',
                     'route' => 'admin.shifts.index',
+                    'can' => 'shifts.view',
                     'icon' => 'bi bi-clock',
                 ],
             ],
@@ -918,32 +933,30 @@ return [
                 [
                     'text' => 'Dashboard de programaciones',
                     'route' => 'admin.schedules.dashboard',
+                    'can' => 'dashboard.view',
                     'icon' => 'bi bi-speedometer2',
                     'active' => ['admin/schedules/dashboard*'],
                 ],
                 [
                     'text' => 'Feriados',
                     'route' => 'admin.holidays.index',
+                    'can' => 'holidays.view',
                     'icon' => 'bi bi-calendar-event',
                     'active' => ['admin/holidays*'],
                 ],
                 [
                     'text' => 'Grupos de personal',
                     'route' => 'admin.personnel-groups.index',
+                    'can' => 'employeegroups.view',
                     'icon' => 'bi bi-people',
                     'active' => ['admin/personnel-groups*'],
                 ],
                 [
                     'text' => 'Programaciones',
                     'route' => 'admin.schedules.index',
+                    'can' => 'scheduling.view',
                     'icon' => 'bi bi-calendar-check',
                     'active' => ['admin/schedules', 'admin/schedules/*'],
-                ],
-                [
-                    'text' => 'Programación masiva',
-                    'route' => 'admin.schedules.massive',
-                    'icon' => 'bi bi-calendar2-range',
-                    'active' => ['admin/schedules/massive*'],
                 ],
             ],
         ],
@@ -954,12 +967,14 @@ return [
                 [
                     'text' => 'Motivos',
                     'route' => 'admin.change-reasons.index',
+                    'can' => 'reasons.view',
                     'icon' => 'bi bi-card-list',
                     'active' => ['admin/change-reasons*'],
                 ],
                 [
                     'text' => 'Cambios',
                     'route' => 'admin.schedule-changes.index',
+                    'can' => 'scheduling-changes.view',
                     'icon' => 'bi bi-arrow-repeat',
                     'active' => ['admin/schedule-changes*'],
                 ],
@@ -972,14 +987,29 @@ return [
                 [
                     'text' => 'Listado y totales',
                     'route' => 'admin.incidents.index',
+                    'can' => 'incidents.view',
                     'icon' => 'bi bi-list-check',
                     'active' => ['incidents*'],
                 ],
                 [
                     'text' => 'Tipos de incidencia',
                     'route' => 'admin.incident-types.index',
+                    'can' => 'incidenttypes.view',
                     'icon' => 'bi bi-tags',
                     'active' => ['incident-types*'],
+                ],
+            ],
+        ],
+        [
+            'text' => 'Gestión de usuarios',
+            'icon' => 'bi bi-person-gear',
+            'submenu' => [
+                [
+                    'text' => 'Lista de Usuarios',
+                    'route' => 'admin.users.index',
+                    'can' => 'users.view',
+                    'icon' => 'bi bi-people',
+                    'active' => ['admin/users*'],
                 ],
             ],
         ],

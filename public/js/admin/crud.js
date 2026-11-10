@@ -498,9 +498,11 @@
         const isActive = cfg.activeValue !== undefined ? statusValue === cfg.activeValue : isActiveValue(statusValue);
         const label = cfg.entityLabel ? cfg.entityLabel(record) : '';
         // Hooks opcionales por registro (ej. tipos protegidos): devolver false oculta el botón.
-        const canEdit = cfg.canEdit ? cfg.canEdit(record) : true;
-        const canToggle = cfg.canToggle ? cfg.canToggle(record) : true;
-        const canDelete = cfg.deleteRoute && (cfg.canDelete ? cfg.canDelete(record) : true);
+        // window.AdminCrudCan (layout crud) trae los permisos del usuario en este módulo.
+        const can = window.AdminCrudCan || { edit: true, delete: true };
+        const canEdit = can.edit !== false && (cfg.canEdit ? cfg.canEdit(record) : true);
+        const canToggle = can.edit !== false && (cfg.canToggle ? cfg.canToggle(record) : true);
+        const canDelete = can.delete !== false && cfg.deleteRoute && (cfg.canDelete ? cfg.canDelete(record) : true);
         const toggleTitle = isActive
             ? cfg.deactivateTitle || '¿Desactivar este registro?'
             : cfg.activateTitle || '¿Activar este registro?';
