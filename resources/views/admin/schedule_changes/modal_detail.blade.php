@@ -1,7 +1,7 @@
 {{-- Modal 3: Detalles del Cambio #ID (Avance 06 - 2.b.3, Pág. 4) --}}
-<div class="modal fade crud-modal" id="change-detail-modal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="change-detail-modal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
+        <div class="modal-content crud-modal">
             <div class="modal-header d-flex justify-content-between align-items-center py-3">
                 <div>
                     <h5 class="modal-title fw-bold mb-0">
@@ -79,7 +79,7 @@
                                     <div class="d-inline-flex align-items-center justify-content-center rounded text-dark mb-1" style="width: 34px; height: 34px; background-color: #f59e0b;">
                                         <i class="bi bi-calendar-event-fill"></i>
                                     </div>
-                                    <div class="text-muted text-uppercase fw-bold" style="font-size: 0.65rem;">Fecha del Cambio</div>
+                                    <div class="text-muted text-uppercase fw-bold" style="font-size: 0.65rem;">Fechas (Antes → Después)</div>
                                     <div id="cd-info-date" class="fw-bold small mt-1" style="color: var(--crud-text-strong);">—</div>
                                 </div>
                             </div>
@@ -149,7 +149,9 @@
                         document.getElementById('cd-type-badge').textContent = data.type_label;
                         document.getElementById('cd-info-type').textContent = data.type_label;
                         document.getElementById('cd-info-author').textContent = data.authorized_by;
-                        document.getElementById('cd-info-date').textContent = data.substituted_at;
+                        document.getElementById('cd-info-date').innerHTML = data.previous_date && data.new_date
+                            ? `<span class="text-danger">${data.previous_date}</span> <i class="bi bi-arrow-right mx-1"></i> <span class="text-success">${data.new_date}</span><div class="text-muted" style="font-size:0.65rem;">Reg.: ${data.substituted_at}</div>`
+                            : data.substituted_at;
 
                         const opLink = document.getElementById('cd-info-op-link');
                         opLink.textContent = `#${data.operation_id} (${data.operation_code})`;

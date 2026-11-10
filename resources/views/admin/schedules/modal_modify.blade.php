@@ -14,9 +14,53 @@
                     <span class="text-danger fw-semibold">Por cada cambio se debe especificar el motivo.</span>
                 </p>
 
+                @php
+                    $dbReasons = \App\Models\ChangeReason::active()->orderBy('name')->get();
+                @endphp
+
                 <div class="row g-3 mb-4">
+                    {{-- 0. Cambio de Fecha --}}
+                    <div class="col-lg-3 col-md-6">
+                        <div class="change-section-card shadow-sm h-100">
+                            <div class="change-header-shift d-flex align-items-center" style="background-color: #8b5cf6;">
+                                <i class="bi bi-calendar-event me-2"></i>
+                                <span>Cambio de Fecha</span>
+                            </div>
+                            <div class="change-card-body">
+                                <div class="mb-2">
+                                    <label class="form-label small fw-bold schedule-text-muted mb-1">Fecha actual (Antes)</label>
+                                    <input type="text" id="mod-current-date" class="form-control form-control-sm" readonly>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small fw-bold schedule-text-muted mb-1">Nueva Fecha (Después)</label>
+                                    <input type="date" id="mod-new-date" class="form-control form-control-sm">
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small fw-bold schedule-text-muted mb-1">Motivo predefinido</label>
+                                    <select id="mod-date-reason-preset" class="form-select form-select-sm">
+                                        <option value="">Seleccione un motivo</option>
+                                        @forelse ($dbReasons as $r)
+                                            <option value="{{ $r->name }}">{{ $r->name }}</option>
+                                        @empty
+                                            <option value="Reprogramación">Reprogramación</option>
+                                            <option value="Imprevistos">Imprevistos</option>
+                                            <option value="Otro">Otro</option>
+                                        @endforelse
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold schedule-text-muted mb-1">Motivo del cambio</label>
+                                    <textarea id="mod-date-reason-desc" class="form-control form-control-sm" rows="2" placeholder="Ingrese el motivo o descripción del cambio de fecha"></textarea>
+                                </div>
+                                <button type="button" id="btn-stage-date" class="btn btn-primary btn-sm w-100 fw-bold">
+                                    <i class="bi bi-plus-circle me-1"></i> Agregar cambio
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
                     {{-- 1. Cambio de Turno --}}
-                    <div class="col-lg-4 col-md-12">
+                    <div class="col-lg-3 col-md-6">
                         <div class="change-section-card shadow-sm h-100">
                             <div class="change-header-shift d-flex align-items-center">
                                 <i class="bi bi-clock-history me-2"></i>
@@ -33,9 +77,6 @@
                                         <option value="">Seleccione un nuevo turno</option>
                                     </select>
                                 </div>
-                                @php
-                                    $dbReasons = \App\Models\ChangeReason::active()->orderBy('name')->get();
-                                @endphp
                                 <div class="mb-2">
                                     <label class="form-label small fw-bold schedule-text-muted mb-1">Motivo predefinido</label>
                                     <select id="mod-shift-reason-preset" class="form-select form-select-sm">
@@ -65,7 +106,7 @@
                     </div>
 
                     {{-- 2. Cambio de Vehículo --}}
-                    <div class="col-lg-4 col-md-12">
+                    <div class="col-lg-3 col-md-6">
                         <div class="change-section-card shadow-sm h-100">
                             <div class="change-header-vehicle d-flex align-items-center">
                                 <i class="bi bi-truck me-2"></i>
@@ -111,7 +152,7 @@
                     </div>
 
                     {{-- 3. Cambio de Personal --}}
-                    <div class="col-lg-4 col-md-12">
+                    <div class="col-lg-3 col-md-6">
                         <div class="change-section-card shadow-sm h-100">
                             <div class="change-header-personnel d-flex align-items-center">
                                 <i class="bi bi-people me-2"></i>

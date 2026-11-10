@@ -187,12 +187,38 @@ class Operation extends Model
     }
 
     /**
+     * Resuelve el ID del turno asociado a la operación.
+     */
+    public function resolveShiftId(): ?int
+    {
+        if ($this->shift_id) {
+            return (int) $this->shift_id;
+        }
+
+        if (! empty($this->shift)) {
+            $cleanShift = trim(explode('(', (string) $this->shift)[0]);
+            if ($cleanShift !== '') {
+                $found = Shift::where('name', $cleanShift)
+                    ->orWhere('name', 'like', "%{$cleanShift}%")
+                    ->value('id');
+
+                return $found ? (int) $found : null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Sincroniza el estado de asistencia de la tripulación con la tabla real Attendances (de Alexis)
-     * cuando existen registros de marcación para la fecha de la operación.
+     * filtrando por la fecha y el turno específico de la operación.
+     * Si un trabajador tiene más de un turno en el mismo día (ej. Mañana y Noche), debe registrar
+     * su asistencia en cada turno por separado.
      */
     public function syncCrewAttendances(): void
     {
         $opDate = $this->date?->format('Y-m-d') ?? today()->format('Y-m-d');
+        $shiftId = $this->resolveShiftId();
         $crews = $this->activeCrews()->get();
 
         foreach ($crews as $crew) {
@@ -200,13 +226,20 @@ class Operation extends Model
             if (! $person && $crew->dni) {
                 $person = Personnel::where('dni', $crew->dni)->first();
             }
+            if (! $person && $crew->person_name) {
+                $person = Personnel::whereRaw("CONCAT(first_name, ' ', last_name) = ?", [trim($crew->person_name)])->first();
+            }
 
             if (! $person) {
                 continue;
             }
 
+            // Buscar la última marcación del trabajador para esta fecha y este turno específico
             $attendance = Attendance::where('personnel_id', $person->id)
                 ->whereDate('date', $opDate)
+                ->when($shiftId, fn ($q) => $q->where('shift_id', $shiftId))
+                ->orderByDesc('time')
+                ->orderByDesc('id')
                 ->first();
 
             if ($attendance) {
@@ -215,6 +248,37 @@ class Operation extends Model
                     $crew->update([
                         'personnel_id' => $person->id,
                         'attendance_status' => $newStatus,
+                    ]);
+                }
+
+                continue;
+            }
+
+            // Si no tiene asistencia en este turno, pero ya marcó en otro turno hoy o ya tiene un turno previo el mismo día,
+            // debe volver a marcar asistencia para este turno (queda como faltante hasta que marque en este turno).
+            $hasAttendanceInOtherShift = $shiftId && Attendance::where('personnel_id', $person->id)
+                ->whereDate('date', $opDate)
+                ->where('shift_id', '!=', $shiftId)
+                ->exists();
+
+            $hasEarlierOperationSameDay = OperationCrew::where('is_active', true)
+                ->where('operation_id', '!=', $this->id)
+                ->where(function ($q) use ($person) {
+                    $q->where('personnel_id', $person->id)
+                        ->orWhere('dni', $person->dni);
+                })
+                ->whereHas('operation', function ($q) use ($opDate) {
+                    $q->whereDate('date', $opDate)
+                        ->whereNotIn('status', [self::STATUS_CANCELLED])
+                        ->where('scheduled_start_time', '<', $this->scheduled_start_time ?? '23:59');
+                })
+                ->exists();
+
+            if ($hasAttendanceInOtherShift || $hasEarlierOperationSameDay) {
+                if ($crew->attendance_status !== 'falto' || $crew->personnel_id !== $person->id) {
+                    $crew->update([
+                        'personnel_id' => $person->id,
+                        'attendance_status' => 'falto',
                     ]);
                 }
             }

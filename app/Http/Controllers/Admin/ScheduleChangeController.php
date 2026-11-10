@@ -11,6 +11,7 @@ use App\Models\Personnel;
 use App\Models\Shift;
 use App\Models\Vehicle;
 use App\Models\Zone;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,9 +41,15 @@ class ScheduleChangeController extends Controller
         }
 
         if ($request->filled('type')) {
-            $typeFilter = $request->input('type');
+            $typeFilter = mb_strtolower($request->input('type'));
             if ($typeFilter === 'ocupante') {
-                $query->whereIn('type', ['ocupante', 'ayudante', 'personal']);
+                $query->whereIn('type', ['ocupante', 'ayudante', 'personal', 'Personal']);
+            } elseif ($typeFilter === 'fecha') {
+                $query->whereIn('type', ['fecha', 'Fecha']);
+            } elseif ($typeFilter === 'turno') {
+                $query->whereIn('type', ['turno', 'Turno']);
+            } elseif ($typeFilter === 'vehiculo') {
+                $query->whereIn('type', ['vehiculo', 'Vehículo']);
             } else {
                 $query->where('type', $typeFilter);
             }
@@ -81,19 +88,28 @@ class ScheduleChangeController extends Controller
      */
     public function storeMassive(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
+        $type = $request->input('type');
+
+        $rules = [
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'new_target_date' => $type === 'fecha' ? ['required', 'date'] : ['nullable', 'date'],
             'zone_ids' => ['nullable', 'array'],
             'zone_ids.*' => ['integer', 'exists:zones,id'],
-            'type' => ['required', 'in:turno,vehiculo,conductor,ocupante'],
-            'old_resource_id' => ['required', 'integer'],
-            'new_resource_id' => ['required', 'integer', 'different:old_resource_id'],
+            'type' => ['required', 'in:turno,vehiculo,conductor,ocupante,fecha'],
             'change_reason_id' => ['required', 'exists:change_reasons,id'],
             'additional_description' => ['nullable', 'string', 'max:500'],
             'full_description' => ['required', 'string', 'max:1000'],
-        ], [
+        ];
+
+        if ($type !== 'fecha') {
+            $rules['old_resource_id'] = ['required', 'integer'];
+            $rules['new_resource_id'] = ['required', 'integer', 'different:old_resource_id'];
+        }
+
+        $validated = $request->validate($rules, [
             'new_resource_id.different' => 'El nuevo recurso debe ser diferente al recurso a reemplazar.',
+            'new_target_date.required' => 'Debe seleccionar la nueva fecha a la que se reprogramarán las operaciones.',
             'change_reason_id.required' => 'Debe seleccionar un motivo predefinido.',
         ]);
 
@@ -117,7 +133,45 @@ class ScheduleChangeController extends Controller
         $skippedErrors = [];
 
         DB::transaction(function () use ($operations, $validated, $reasonModel, $authorName, &$affectedCount, &$skippedErrors) {
-            if ($validated['type'] === 'turno') {
+            $optionalNewDate = ! empty($validated['new_target_date'])
+                ? Carbon::parse($validated['new_target_date'])->format('Y-m-d')
+                : null;
+
+            if ($validated['type'] === 'fecha') {
+                $targetDateStr = $optionalNewDate ?? Carbon::parse($validated['start_date'])->format('Y-m-d');
+
+                foreach ($operations as $op) {
+                    $oldDateStr = $op->date?->format('Y-m-d') ?? today()->format('Y-m-d');
+                    if ($oldDateStr === $targetDateStr) {
+                        continue;
+                    }
+
+                    $outgoingText = Carbon::parse($oldDateStr)->format('d/m/Y');
+                    $incomingText = Carbon::parse($targetDateStr)->format('d/m/Y');
+
+                    $op->update([
+                        'date' => $targetDateStr,
+                        'status' => Operation::STATUS_RESCHEDULED,
+                    ]);
+
+                    OperationSubstitution::create([
+                        'operation_id' => $op->id,
+                        'change_reason_id' => $reasonModel->id,
+                        'type' => 'fecha',
+                        'previous_date' => $oldDateStr,
+                        'new_date' => $targetDateStr,
+                        'outgoing_resource' => "Fecha: {$outgoingText}",
+                        'incoming_resource' => "Fecha: {$incomingText}",
+                        'reason' => $reasonModel->name,
+                        'description' => $validated['full_description'],
+                        'authorized_by' => $authorName,
+                        'substituted_at' => now(),
+                    ]);
+
+                    $op->syncCrewAttendances();
+                    $affectedCount++;
+                }
+            } elseif ($validated['type'] === 'turno') {
                 $oldShift = Shift::findOrFail($validated['old_resource_id']);
                 $newShift = Shift::findOrFail($validated['new_resource_id']);
 
@@ -129,10 +183,14 @@ class ScheduleChangeController extends Controller
                         continue;
                     }
 
+                    $oldDateStr = $op->date?->format('Y-m-d') ?? today()->format('Y-m-d');
+                    $newDateStr = $optionalNewDate ?? $oldDateStr;
+
                     $outgoingText = "{$oldShift->name} ({$oldShift->start_time} - {$oldShift->end_time})";
                     $incomingText = "{$newShift->name} ({$newShift->start_time} - {$newShift->end_time})";
 
                     $op->update([
+                        'date' => $newDateStr,
                         'shift_id' => $newShift->id,
                         'shift' => $incomingText,
                         'scheduled_start_time' => substr($newShift->start_time, 0, 5),
@@ -144,6 +202,8 @@ class ScheduleChangeController extends Controller
                         'operation_id' => $op->id,
                         'change_reason_id' => $reasonModel->id,
                         'type' => 'turno',
+                        'previous_date' => $oldDateStr,
+                        'new_date' => $newDateStr,
                         'outgoing_resource' => $outgoingText,
                         'incoming_resource' => $incomingText,
                         'reason' => $reasonModel->name,
@@ -152,6 +212,7 @@ class ScheduleChangeController extends Controller
                         'substituted_at' => now(),
                     ]);
 
+                    $op->syncCrewAttendances();
                     $affectedCount++;
                 }
             } elseif ($validated['type'] === 'vehiculo') {
@@ -173,9 +234,11 @@ class ScheduleChangeController extends Controller
                         continue;
                     }
 
-                    $dateStr = $op->date?->format('Y-m-d') ?? today()->format('Y-m-d');
+                    $oldDateStr = $op->date?->format('Y-m-d') ?? today()->format('Y-m-d');
+                    $newDateStr = $optionalNewDate ?? $oldDateStr;
+
                     $conflictVeh = Operation::where('id', '!=', $op->id)
-                        ->whereDate('date', $dateStr)
+                        ->whereDate('date', $newDateStr)
                         ->where('shift', $op->shift)
                         ->whereNotIn('status', [Operation::STATUS_CANCELLED, Operation::STATUS_FINISHED])
                         ->where(function ($q) use ($newVeh) {
@@ -185,7 +248,7 @@ class ScheduleChangeController extends Controller
                         ->exists();
 
                     if ($conflictVeh) {
-                        $skippedErrors[] = "El vehículo {$newVeh->code} ya está asignado en otra programación el {$dateStr} ({$op->shift}).";
+                        $skippedErrors[] = "El vehículo {$newVeh->code} ya está asignado en otra programación el {$newDateStr} ({$op->shift}).";
 
                         continue;
                     }
@@ -194,6 +257,7 @@ class ScheduleChangeController extends Controller
                     $incomingText = "{$newVeh->code} - {$newVeh->plate}";
 
                     $op->update([
+                        'date' => $newDateStr,
                         'vehicle_id' => $newVeh->id,
                         'vehicle' => $incomingText,
                         'vehicle_status' => 'disponible',
@@ -204,6 +268,8 @@ class ScheduleChangeController extends Controller
                         'operation_id' => $op->id,
                         'change_reason_id' => $reasonModel->id,
                         'type' => 'vehiculo',
+                        'previous_date' => $oldDateStr,
+                        'new_date' => $newDateStr,
                         'outgoing_resource' => $outgoingText,
                         'incoming_resource' => $incomingText,
                         'reason' => $reasonModel->name,
@@ -238,10 +304,11 @@ class ScheduleChangeController extends Controller
                         continue;
                     }
 
-                    $dateStr = $op->date?->format('Y-m-d') ?? today()->format('Y-m-d');
+                    $oldDateStr = $op->date?->format('Y-m-d') ?? today()->format('Y-m-d');
+                    $newDateStr = $optionalNewDate ?? $oldDateStr;
 
-                    if ($newPerson->isOnVacationOn($dateStr)) {
-                        $skippedErrors[] = "{$newFullName} tiene vacaciones aprobadas el {$dateStr}.";
+                    if ($newPerson->isOnVacationOn($newDateStr)) {
+                        $skippedErrors[] = "{$newFullName} tiene vacaciones aprobadas el {$newDateStr}.";
 
                         continue;
                     }
@@ -253,15 +320,15 @@ class ScheduleChangeController extends Controller
                                 ->orWhere('dni', $newPerson->dni)
                                 ->orWhere('person_name', $newFullName);
                         })
-                        ->whereHas('operation', function ($q) use ($dateStr, $op) {
-                            $q->whereDate('date', $dateStr)
+                        ->whereHas('operation', function ($q) use ($newDateStr, $op) {
+                            $q->whereDate('date', $newDateStr)
                                 ->where('shift', $op->shift)
                                 ->whereNotIn('status', [Operation::STATUS_CANCELLED, Operation::STATUS_FINISHED]);
                         })
                         ->exists();
 
                     if ($conflictCrew) {
-                        $skippedErrors[] = "{$newFullName} ya está programado en otro recorrido el {$dateStr} ({$op->shift}).";
+                        $skippedErrors[] = "{$newFullName} ya está programado en otro recorrido el {$newDateStr} ({$op->shift}).";
 
                         continue;
                     }
@@ -279,12 +346,17 @@ class ScheduleChangeController extends Controller
                         'notes' => 'Cambio masivo: '.$validated['full_description'],
                     ]);
 
-                    $op->update(['status' => Operation::STATUS_RESCHEDULED]);
+                    $op->update([
+                        'date' => $newDateStr,
+                        'status' => Operation::STATUS_RESCHEDULED,
+                    ]);
 
                     OperationSubstitution::create([
                         'operation_id' => $op->id,
                         'change_reason_id' => $reasonModel->id,
                         'type' => $validated['type'],
+                        'previous_date' => $oldDateStr,
+                        'new_date' => $newDateStr,
                         'outgoing_resource' => "{$oldFullName} ({$oldPerson->dni})",
                         'incoming_resource' => "{$newFullName} ({$newPerson->dni})",
                         'reason' => $reasonModel->name,
@@ -293,15 +365,21 @@ class ScheduleChangeController extends Controller
                         'substituted_at' => now(),
                     ]);
 
+                    $op->syncCrewAttendances();
                     $affectedCount++;
                 }
             }
         });
 
         if ($affectedCount === 0) {
-            $errMsg = ! empty($skippedErrors)
-                ? implode(' ', array_unique($skippedErrors))
-                : 'No se encontraron programaciones vigentes en el rango y zona indicados que contengan el recurso a reemplazar.';
+            $uniqueErrors = array_values(array_unique($skippedErrors));
+            if (count($uniqueErrors) > 1) {
+                $errMsg = $uniqueErrors[0].' (y en '.(count($uniqueErrors) - 1).' fecha(s) adicional(es) del rango seleccionado). Seleccione un recurso libre o sin cruce de turno.';
+            } elseif (count($uniqueErrors) === 1) {
+                $errMsg = $uniqueErrors[0].' Seleccione un recurso libre o sin cruce de turno.';
+            } else {
+                $errMsg = 'No se encontraron programaciones vigentes en el rango y zona indicados que contengan el recurso a reemplazar.';
+            }
 
             return redirect()->route('admin.schedule-changes.index')->with('error', $errMsg);
         }
@@ -317,23 +395,29 @@ class ScheduleChangeController extends Controller
     {
         $scheduleChange->load(['operation.shiftModel', 'operation.zoneModel', 'changeReason']);
 
-        $type = $scheduleChange->type;
+        $type = mb_strtolower($scheduleChange->type);
         $typeLabel = match ($type) {
+            'fecha' => 'Fecha',
             'turno' => 'Turno',
-            'vehiculo' => 'Vehículo',
+            'vehiculo', 'vehículo' => 'Vehículo',
             'conductor' => 'Conductor',
             'ocupante', 'ayudante', 'personal' => 'Ocupante / Personal',
-            default => ucfirst($type),
+            default => ucfirst($scheduleChange->type),
         };
 
-        $previousValues = $this->parseResourceDetails($type, (string) $scheduleChange->outgoing_resource, $scheduleChange->operation);
-        $newValues = $this->parseResourceDetails($type, (string) $scheduleChange->incoming_resource, $scheduleChange->operation);
+        $prevDateFormatted = $scheduleChange->previousDateFormatted();
+        $newDateFormatted = $scheduleChange->newDateFormatted();
+
+        $previousValues = $this->parseResourceDetails($type, (string) $scheduleChange->outgoing_resource, $scheduleChange->operation, $prevDateFormatted, 'FECHA PROGRAMADA (ANTES)');
+        $newValues = $this->parseResourceDetails($type, (string) $scheduleChange->incoming_resource, $scheduleChange->operation, $newDateFormatted, 'FECHA PROGRAMADA (DESPUÉS)');
 
         return response()->json([
             'id' => $scheduleChange->id,
             'type' => $type,
             'type_label' => $typeLabel,
             'substituted_at' => $scheduleChange->substituted_at?->format('d/m/Y H:i') ?? $scheduleChange->created_at?->format('d/m/Y H:i') ?? '—',
+            'previous_date' => $prevDateFormatted,
+            'new_date' => $newDateFormatted,
             'authorized_by' => $scheduleChange->authorized_by ?? 'Supervisor',
             'operation_id' => $scheduleChange->operation_id,
             'operation_code' => $scheduleChange->operation?->code ?? ('#'.$scheduleChange->operation_id),
@@ -361,8 +445,21 @@ class ScheduleChangeController extends Controller
      *
      * @return list<array{label: string, value: string, icon: string}>
      */
-    private function parseResourceDetails(string $type, string $resourceText, ?Operation $operation): array
-    {
+    private function parseResourceDetails(
+        string $type,
+        string $resourceText,
+        ?Operation $operation,
+        string $dateFormatted,
+        string $dateLabel,
+    ): array {
+        if ($type === 'fecha') {
+            return [
+                ['label' => $dateLabel, 'value' => $dateFormatted, 'icon' => 'bi-calendar-event'],
+                ['label' => 'TURNO PROGRAMADO', 'value' => $operation?->shift ?? 'General', 'icon' => 'bi-clock'],
+                ['label' => 'ZONA AFECTADA', 'value' => $operation?->zone ?? 'General', 'icon' => 'bi-geo-alt'],
+            ];
+        }
+
         if ($type === 'turno') {
             $shiftName = trim(explode('(', $resourceText)[0]);
             $startTime = '06:00:00';
@@ -381,29 +478,30 @@ class ScheduleChangeController extends Controller
 
             return [
                 ['label' => 'TURNO', 'value' => $shiftName ?: $resourceText, 'icon' => 'bi-clock'],
-                ['label' => 'HORA DE ENTRADA', 'value' => $startTime, 'icon' => 'bi-box-arrow-in-right'],
-                ['label' => 'HORA DE SALIDA', 'value' => $endTime, 'icon' => 'bi-box-arrow-right'],
+                ['label' => 'HORARIO (ENTRADA - SALIDA)', 'value' => "{$startTime} - {$endTime}", 'icon' => 'bi-box-arrow-in-right'],
+                ['label' => $dateLabel, 'value' => $dateFormatted, 'icon' => 'bi-calendar-event'],
             ];
         }
 
-        if ($type === 'vehiculo') {
+        if ($type === 'vehiculo' || $type === 'vehículo') {
             $parts = array_map('trim', explode('-', $resourceText, 2));
             $code = $parts[0] ?? $resourceText;
             $plate = $parts[1] ?? 'Asignación directa';
 
             return [
-                ['label' => 'UNIDAD VEHICULAR', 'value' => $code, 'icon' => 'bi-truck'],
-                ['label' => 'PLACA / IDENTIFICACIÓN', 'value' => $plate, 'icon' => 'bi-card-heading'],
+                ['label' => 'UNIDAD VEHICULAR', 'value' => "{$code} ({$plate})", 'icon' => 'bi-truck'],
                 ['label' => 'ZONA AFECTADA', 'value' => $operation?->zone ?? 'General', 'icon' => 'bi-geo-alt'],
+                ['label' => $dateLabel, 'value' => $dateFormatted, 'icon' => 'bi-calendar-event'],
             ];
         }
 
         $roleLabel = $type === 'conductor' ? 'Conductor' : 'Ocupante / Ayudante';
+        $zoneText = $operation?->zone ? " · {$operation->zone}" : '';
 
         return [
             ['label' => 'PERSONAL', 'value' => $resourceText, 'icon' => 'bi-person-badge'],
-            ['label' => 'CARGO / FUNCIÓN', 'value' => $roleLabel, 'icon' => 'bi-briefcase'],
-            ['label' => 'ZONA AFECTADA', 'value' => $operation?->zone ?? 'General', 'icon' => 'bi-geo-alt'],
+            ['label' => 'CARGO / ZONA', 'value' => $roleLabel.$zoneText, 'icon' => 'bi-briefcase'],
+            ['label' => $dateLabel, 'value' => $dateFormatted, 'icon' => 'bi-calendar-event'],
         ];
     }
 }
