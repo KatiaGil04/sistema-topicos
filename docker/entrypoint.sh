@@ -30,11 +30,12 @@ mkdir -p /var/www/html/storage/framework/cache/data \
          /var/www/html/storage/logs \
          /var/www/html/bootstrap/cache
 
-# Limpiar posibles cachés heredadas del host (como packages.php o services.php)
+# Limpiar posibles cachés heredadas del host y archivo hot de Vite
 rm -f /var/www/html/bootstrap/cache/packages.php \
       /var/www/html/bootstrap/cache/services.php \
       /var/www/html/bootstrap/cache/config.php \
-      /var/www/html/bootstrap/cache/routes-*.php
+      /var/www/html/bootstrap/cache/routes-*.php \
+      /var/www/html/public/hot
 
 chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
@@ -46,10 +47,8 @@ if [ -z "$APP_KEY" ]; then
 fi
 
 # 4. Crear enlace simbólico de almacenamiento público
-if [ ! -L "/var/www/html/public/storage" ]; then
-    echo "Creando symlink de public/storage..."
-    php artisan storage:link || true
-fi
+rm -f /var/www/html/public/storage
+php artisan storage:link --force || true
 
 # 5. Ejecutar migraciones automáticas
 if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
