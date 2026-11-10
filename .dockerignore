@@ -10,10 +10,9 @@ yarn-error.log
 .env.backup
 .env.production
 .phpunit.result.cache
+bootstrap/cache/*.php
 storage/*.key
 tests
 Dockerfile*
 docker-compose*.yml
-docker
 README.md
-

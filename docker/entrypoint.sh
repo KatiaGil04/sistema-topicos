@@ -30,6 +30,12 @@ mkdir -p /var/www/html/storage/framework/cache/data \
          /var/www/html/storage/logs \
          /var/www/html/bootstrap/cache
 
+# Limpiar posibles cachés heredadas del host (como packages.php o services.php)
+rm -f /var/www/html/bootstrap/cache/packages.php \
+      /var/www/html/bootstrap/cache/services.php \
+      /var/www/html/bootstrap/cache/config.php \
+      /var/www/html/bootstrap/cache/routes-*.php
+
 chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
 
@@ -72,10 +78,6 @@ fi
 
 echo "=== Configuración completada. Iniciando proceso: $@ ==="
 
-# Ejecutar el comando como usuario no-root (www-data) usando su-exec para máxima seguridad
-if [ "$(id -u)" = "0" ]; then
-    exec su-exec www-data "$@"
-else
-    exec "$@"
-fi
+# PHP-FPM gestiona automáticamente los procesos worker bajo el usuario www-data
+exec "$@"
 

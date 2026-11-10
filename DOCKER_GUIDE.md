@@ -11,7 +11,7 @@ Para garantizar el cumplimiento riguroso de la **Rúbrica de Evaluación (Pág. 
 | Servicio | Imagen | Finalidad | Exposición de Puertos |
 | :--- | :--- | :--- | :--- |
 | **`web`** | `nginx:alpine` (Oficial Docker Hub) | Servidor Web de alto rendimiento. Recibe tráfico HTTP/HTTPS, gestiona compresión, seguridad y sirve archivos estáticos (`public/build`, css, js, imágenes). | Puerto `8000:80` hacia el Host |
-| **`app`** | `tu_usuario/sistema-topicos:latest` (Personalizada multi-stage) | Backend Laravel (PHP 8.3 FPM). Ejecuta la lógica de negocio, migraciones y seeders sin permisos root (`www-data`). | Puerto `9000` (FastCGI) interno en red Docker |
+| **`app`** | `alexistorres04/sistema-topicos:latest` (Personalizada multi-stage) | Backend Laravel (PHP 8.4 FPM). Ejecuta la lógica de negocio, migraciones y seeders sin permisos root (`www-data`). | Puerto `9000` (FastCGI) interno en red Docker |
 | **`db`** | `mysql:8.0` (Oficial Docker Hub) | Base de datos relacional con volumen persistente (`sistema_topicos_db_data`). | Solo interno en red (`3306`). Sin exposición al exterior en producción. |
 
 ---
@@ -29,18 +29,17 @@ Docker Hub es el registro oficial donde se publicará tu imagen para que el doce
    *Ingresa tu nombre de usuario y contraseña o Personal Access Token.*
 
 ### Paso 2.2: Construir la Imagen con el Tag de tu Usuario
-Reemplaza `tu_usuario` por tu nombre de usuario real de Docker Hub (por ejemplo `alexis23`):
 ```bash
-docker build -t tu_usuario/sistema-topicos:latest .
+docker build -t alexistorres04/sistema-topicos:latest .
 ```
 
 ### Paso 2.3: Subir la Imagen a Docker Hub
 ```bash
-docker push tu_usuario/sistema-topicos:latest
+docker push alexistorres04/sistema-topicos:latest
 ```
 
 Una vez terminado el push, tu imagen estará disponible públicamente en:
-`https://hub.docker.com/r/tu_usuario/sistema-topicos`
+`https://hub.docker.com/r/alexistorres04/sistema-topicos`
 
 ---
 
@@ -48,19 +47,8 @@ Una vez terminado el push, tu imagen estará disponible públicamente en:
 
 El docente en su computadora solo necesita tener Docker Desktop instalado.
 
-### Paso 3.1: Configuración de la Variable de Imagen
-En el archivo `docker-compose.yml`, se puede definir la imagen directamente o establecer la variable de entorno:
-```bash
-# En Windows (PowerShell)
-$env:DOCKER_IMAGE="tu_usuario/sistema-topicos:latest"
-
-# En Linux / Mac / Git Bash
-export DOCKER_IMAGE="tu_usuario/sistema-topicos:latest"
-```
-
-O si el docente tiene el archivo `.env.docker`, simplemente se renombra o copia como `.env`.
-
-### Paso 3.2: Ejecución del Despliegue
+### Paso 3.1: Ejecución del Despliegue
+En `docker-compose.yml` ya está preconfigurada tu imagen `alexistorres04/sistema-topicos:latest`. El docente solo ejecuta:
 ```bash
 docker compose up -d
 ```
@@ -116,7 +104,7 @@ docker run -d \
   -e RUN_MIGRATIONS=true \
   -e RUN_SEEDER=true \
   -v sistema_topicos_public:/var/www/html/public \
-  tu_usuario/sistema-topicos:latest
+  alexistorres04/sistema-topicos:latest
 
 # 5. Descargar y ejecutar el servidor web Nginx
 docker run -d \
