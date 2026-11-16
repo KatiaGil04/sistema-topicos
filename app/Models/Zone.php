@@ -79,6 +79,36 @@ class Zone extends Model
     }
 
     /**
+     * ¿El punto (lat, lng) cae dentro del perímetro de la zona? Estar justo sobre el borde cuenta.
+     */
+    public function containsPoint(float $lat, float $lng): bool
+    {
+        $polygon = self::toPlane($this->coordinates ?? []);
+
+        if (count($polygon) < 3) {
+            return false;
+        }
+
+        $point = [$lng, $lat];
+
+        foreach (self::edges($polygon) as [$start, $end]) {
+            if (self::distanceToSegment($point, $start, $end) <= self::OVERLAP_TOLERANCE) {
+                return true;
+            }
+        }
+
+        return self::strictlyInside($point, $polygon);
+    }
+
+    /**
+     * Zona activa que contiene el punto (app del ciudadano: "Encontrar mi ubicación").
+     */
+    public static function locate(float $lat, float $lng): ?self
+    {
+        return self::active()->with('sector')->get()->first(fn (Zone $zone) => $zone->containsPoint($lat, $lng));
+    }
+
+    /**
      * Área en m² de un polígono sobre la esfera terrestre (misma fórmula que usa el mapa del editor).
      *
      * @param  array<int, array{0: float|int|string, 1: float|int|string}>  $points  vértices [lat, lng]

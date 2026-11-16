@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Convierte las operaciones (programaciones diarias) al JSON que consume la app móvil
- * del conductor (Avance 08). Contrato completo en mobile-app/API_CONTRACT.md.
+ * del conductor (Avance 08). Contrato completo en mobile_conductor/API_CONTRACT.md.
  *
  * Una "programación" de la app = una fila de `operations` (una fecha concreta).
  * Un "recorrido" de la app = esa misma operación una vez iniciada (EN_RECORRIDO / FINALIZADA).
@@ -160,7 +160,7 @@ class MobileOperationPresenter
         return str_contains($role, 'conductor') || str_contains($role, 'chofer');
     }
 
-    private static function zone(Operation $operation): array
+    public static function zone(Operation $operation): array
     {
         $zone = $operation->zoneModel;
 
@@ -172,7 +172,7 @@ class MobileOperationPresenter
         ];
     }
 
-    private static function vehicle(Operation $operation): array
+    public static function vehicle(Operation $operation): array
     {
         $vehicle = $operation->vehicleModel;
 
@@ -184,7 +184,7 @@ class MobileOperationPresenter
         ];
     }
 
-    private static function shift(Operation $operation): array
+    public static function shift(Operation $operation): array
     {
         $shift = $operation->shiftModel;
 
@@ -197,7 +197,7 @@ class MobileOperationPresenter
     }
 
     /** @return list<array{id: int, name: string}> */
-    private static function helpers(Operation $operation): array
+    public static function helpers(Operation $operation): array
     {
         $assistants = collect([$operation->assistantOne, $operation->assistantTwo])->filter();
 

@@ -16,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Permisos por ruta del panel admin (Avance 07), ver App\Support\PermissionRegistry.
         $middleware->alias([
             'permission.route' => \App\Http\Middleware\EnsureRoutePermission::class,
+            // Separa los tokens de la app del conductor y la del ciudadano.
+            'mobile.actor' => \App\Http\Middleware\EnsureMobileActor::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

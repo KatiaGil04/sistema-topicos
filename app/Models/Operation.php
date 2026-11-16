@@ -171,6 +171,14 @@ class Operation extends Model
     }
 
     /**
+     * Calificaciones de los ciudadanos (app móvil del ciudadano, Avance 09).
+     */
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(ServiceRating::class);
+    }
+
+    /**
      * Puntos GPS registrados durante el recorrido.
      */
     public function gpsPoints(): HasMany
