@@ -1,202 +1,51 @@
-# Proyecto RSU
+# Sistema de Gestión de Residuos Sólidos — Chiclayo Limpia
 
-Aplicación web desarrollada con Laravel para la gestión del proyecto RSU. Actualmente incluye el módulo administrativo de marcas, con filtros, DataTables y operaciones CRUD mediante modales reutilizables.
+Proyecto del curso **Tópicos Avanzados en Desarrollo de Software** (USAT). Repositorio único con las tres partes del sistema:
 
-## Requisitos
+| Carpeta | Qué es | Tecnología |
+|---|---|---|
+| [`sistema-topicos/`](sistema-topicos) | Sistema web (panel de administración) y API para las apps móviles | Laravel 13, AdminLTE, MySQL, Docker |
+| [`mobile_conductor/`](mobile_conductor) | App del conductor: programaciones, recorrido con GPS en segundo plano (Avance 08) | Expo (React Native + TypeScript) |
+| [`mobile_ciudadano/`](mobile_ciudadano) | App del ciudadano: zona, programaciones, seguimiento en vivo y calificación (Avance 09) | Expo (React Native + TypeScript) |
 
-Instala estas herramientas antes de iniciar:
-
-- PHP 8.3 o superior.
-- Composer 2.
-- Node.js y npm.
-- MySQL 8 o superior.
-
-Puedes comprobar las versiones instaladas con:
-
-```bash
-php -v
-composer --version
-node --version
-npm --version
+```
+App conductor ─┐
+               ├─ HTTP + token (Sanctum) ─▶ Laravel (/api/mobile, /api/citizen) ─▶ MySQL
+App ciudadano ─┘                              ▲
+                          Panel web (navegador)┘
 ```
 
-## Instalación
+Las dos apps usan la **misma base de datos** que el panel web a través de la API de `sistema-topicos/routes/api.php`.
 
-Clona el proyecto y entra en su carpeta:
+## Sistema web
 
-```bash
-git clone <URL_DEL_REPOSITORIO>
-cd example-app
-```
-
-Instala las dependencias de PHP y JavaScript:
-
-```bash
+```powershell
+cd sistema-topicos
 composer install
-npm install
-```
-
-Crea el archivo de configuración local y genera la clave de la aplicación:
-
-```bash
 cp .env.example .env
 php artisan key:generate
-```
-
-> En Windows PowerShell, si `cp` no está disponible, utiliza:
->
-> ```powershell
-> Copy-Item .env.example .env
-> ```
-
-## Configuración de MySQL
-
-Crea una base de datos en MySQL, por ejemplo:
-
-```sql
-CREATE DATABASE rsu CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-Configura las credenciales de MySQL en `.env`:
-
-```dotenv
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=rsu
-DB_USERNAME=root
-DB_PASSWORD=
-```
-
-Si tu instalación utiliza otro usuario, contraseña, host o puerto, reemplaza estos valores según tu configuración local. Luego ejecuta las migraciones.
-
-## Migraciones
-
-Ejecuta las migraciones para crear las tablas:
-
-```bash
-php artisan migrate
-```
-
-Si necesitas datos de prueba y existen seeders configurados:
-
-```bash
-php artisan db:seed
-```
-
-## Archivos públicos
-
-Si el proyecto utiliza archivos almacenados en `storage/app/public`, crea el enlace público:
-
-```bash
+php artisan migrate --seed
 php artisan storage:link
+php artisan serve --host=0.0.0.0 --port=8000
 ```
 
-## Ejecutar el proyecto
+**Con Docker:** todo lo de Docker (Dockerfile, docker-compose y la guía) está dentro de `sistema-topicos`.
+Los comandos se ejecutan desde esa carpeta; ver [`sistema-topicos/DOCKER_GUIDE.md`](sistema-topicos/DOCKER_GUIDE.md).
+La imagen solo incluye el sistema web: las apps móviles se distribuyen como APK.
 
-Para trabajar en desarrollo, inicia Laravel:
+## Apps móviles
 
-```bash
-php artisan serve
+```powershell
+cd mobile_conductor   # o mobile_ciudadano
+npm install
+npx expo start        # escanear el QR con Expo Go
 ```
 
-En otra terminal, inicia Vite para recompilar los recursos durante el desarrollo:
+En la pantalla de ingreso, ⚙ → IP de la PC con el servidor (ej. `192.168.1.50:8000`).
+APK: `npx eas-cli@latest build -p android --profile preview`.
+Más detalle en el README de cada app.
 
-```bash
-npm run dev
-```
+## CI
 
-Abre la aplicación en:
-
-```text
-http://localhost:8000
-```
-
-También puedes usar el script combinado definido en `composer.json`:
-
-```bash
-composer run dev
-```
-
-## Compilar recursos para producción
-
-```bash
-npm run build
-```
-
-## Módulo de marcas
-
-El CRUD de marcas está disponible en:
-
-```text
-http://localhost:8000/brands
-```
-
-Incluye:
-
-- Listado con DataTables.
-- Búsqueda global.
-- Filtro por marca.
-- Filtro por estado.
-- Paginación.
-- Registro mediante modal Bootstrap.
-- Edición mediante modal Bootstrap.
-- Vista de detalle mediante modal Bootstrap.
-- Eliminación con confirmación SweetAlert2.
-
-## Pruebas y mantenimiento
-
-Ejecuta las pruebas existentes con:
-
-```bash
-php artisan test
-```
-
-Las pruebas del proyecto deben ejecutarse con una conexión MySQL disponible y configurada en el entorno de pruebas.
-
-Limpia las cachés de Laravel cuando cambies configuración, rutas o vistas:
-
-```bash
-php artisan optimize:clear
-```
-
-Para validar que las vistas Blade compilan:
-
-```bash
-php artisan view:cache
-```
-
-## Variables de entorno y seguridad
-
-El archivo `.env` contiene configuración local y secretos. No lo subas al repositorio. Está excluido mediante `.gitignore`, junto con `.env.backup` y `.env.production`.
-
-Para un nuevo entorno:
-
-1. Copia `.env.example` a `.env`.
-2. Configura la base de datos.
-3. Ejecuta `php artisan key:generate`.
-4. Ejecuta las migraciones.
-
-## Estructura relevante
-
-```text
-app/
-  Http/Controllers/Admin/       Controladores administrativos
-  Models/                       Modelos Eloquent
-public/css/admin/               Estilos reutilizables del panel CRUD
-resources/views/admin/brands/   Vista del módulo de marcas y su modal
-resources/views/components/admin/ Componentes Blade reutilizables
-routes/web.php                  Rutas web
-database/migrations/            Estructura de la base de datos
-```
-
-## Tecnologías principales
-
-- Laravel 13.
-- PHP 8.3 o superior.
-- AdminLTE 4.
-- Bootstrap 5.
-- DataTables.
-- SweetAlert2.
-- Livewire 3.
-- Vite.
+`.github/workflows/ci.yml` ejecuta las pruebas de Laravel y verifica que las dos apps compilen (TypeScript)
+en cada push o pull request a `main` y `develop`.
