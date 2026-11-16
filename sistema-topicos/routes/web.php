@@ -168,25 +168,19 @@ Route::middleware([
         Route::resource('personnel-groups', PersonnelGroupController::class)
             ->only(['index', 'store', 'update', 'destroy']);
 
-        // Programaciones: listado, programación individual y masiva (versión de Katia)
+        // Programaciones (versión de Katia): listado, programación masiva y modificación,
         // y Dashboard de programaciones (Avance 06, Hugo). Las rutas fijas van antes de {operation}.
         Route::prefix('schedules')->name('schedules.')->group(function () {
             Route::get('/', [ScheduleController::class, 'index'])->name('index');
-            Route::post('/', [ScheduleController::class, 'store'])->name('store');
             Route::get('/dashboard', [ScheduleDashboardController::class, 'index'])->name('dashboard');
-            Route::get('/holidays', [ScheduleController::class, 'holidaysInRange'])->name('holidays');
-            Route::post('/validate-availability', [ScheduleController::class, 'validateAvailability'])->name('validate');
-            Route::post('/bulk', [ScheduleController::class, 'storeBulk'])->name('bulk');
+            Route::get('/massive', [ScheduleController::class, 'massive'])->name('massive');
+            Route::post('/massive/validate', [ScheduleController::class, 'validateMassive'])->name('validate-massive');
+            Route::post('/massive', [ScheduleController::class, 'storeMassive'])->name('store-massive');
             Route::get('/{operation}/dashboard-editor', [ScheduleDashboardController::class, 'editorData'])->name('dashboard-editor');
             Route::post('/{operation}/dashboard-update', [ScheduleDashboardController::class, 'updateFromDashboard'])->name('dashboard-update');
-            Route::get('/{operation}/details', [ScheduleController::class, 'details'])->name('details');
-            Route::post('/{operation}/validate-field', [ScheduleController::class, 'validateField'])->name('validate-field');
-            Route::post('/{operation}/reschedule', [ScheduleController::class, 'reschedule'])->name('reschedule');
-            Route::post('/{operation}/validate-availability', [ScheduleController::class, 'validateAvailability'])->name('validate-update');
-            Route::post('/{operation}/finish', [ScheduleController::class, 'finish'])->name('finish');
-            Route::get('/{operation}/history', [ScheduleController::class, 'history'])->name('history');
-            Route::put('/{operation}', [ScheduleController::class, 'update'])->name('update');
-            Route::delete('/{operation}', [ScheduleController::class, 'destroy'])->name('destroy');
+            Route::get('/{operation}/group-details', [ScheduleController::class, 'groupDetails'])->name('group-details');
+            Route::get('/{operation}/modify-data', [ScheduleController::class, 'modifyData'])->name('modify-data');
+            Route::post('/{operation}/modify', [ScheduleController::class, 'modifySchedule'])->name('modify');
         });
 
         // Operación del día y recorridos (rama hugo). Las rutas fijas van antes de {operation}.

@@ -231,7 +231,8 @@ class ScheduleController extends Controller
         $groupsValidation = [];
         $errorList = [];
         $warningList = [];
-        $totalDays = $startDate->diffInDays($endDate) + 1;
+        // Días calendario del rango (entero: con endOfDay, diffInDays devolvía 6.99… y salía "5.99 días no cubiertos").
+        $totalDays = (int) $startDate->copy()->startOfDay()->diffInDays($endDate->copy()->startOfDay()) + 1;
 
         // Estructuras para detectar cruces de chofer o ayudante en el mismo día y turno
         // [date][shift_id][person_id] = [group_names]
@@ -515,7 +516,8 @@ class ScheduleController extends Controller
 
             // 7. Advertencias: Operaciones ya existentes en el rango para este grupo/zona
             $existingOps = Operation::where('zone', $group->zone?->name)
-                ->whereBetween('date', [$startDate->format('Y-m-d'), $endDate->format('Y-m-d')])
+                ->whereDate('date', '>=', $startDate->format('Y-m-d'))
+                ->whereDate('date', '<=', $endDate->format('Y-m-d'))
                 ->pluck('date')
                 ->map(fn ($d) => $d->format('d/m/Y'))
                 ->toArray();
@@ -617,7 +619,8 @@ class ScheduleController extends Controller
                     $zoneName = $group->zone?->name ?? 'Zona General';
 
                     // Buscar si ya existe una operación para este día y grupo/zona
-                    $operation = Operation::where('date', $dateStr)
+                    // whereDate: compara solo la fecha (en SQLite la columna guarda también la hora y no coincidía).
+                    $operation = Operation::whereDate('date', $dateStr)
                         ->where(function ($q) use ($group, $zoneName) {
                             $q->where('personnel_group_id', $group->id)
                                 ->orWhere('zone', $zoneName);
