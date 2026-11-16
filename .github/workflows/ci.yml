@@ -1,4 +1,4 @@
-name: Laravel CI
+name: CI
 
 on:
   push:
@@ -7,8 +7,12 @@ on:
     branches: [ main, develop ]
 
 jobs:
+  # Sistema web (Laravel): migraciones y pruebas.
   laravel-tests:
     runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: sistema-topicos
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -23,6 +27,8 @@ jobs:
 
       - name: Instalar dependencias de composer
         uses: ramsey/composer-install@v3
+        with:
+          working-directory: sistema-topicos
 
       - name: Copiar el .env
         run: cp .env.example .env
@@ -42,3 +48,30 @@ jobs:
         run: |
           php artisan migrate --force
           php artisan test --stop-on-failure
+
+  # Apps móviles (Expo): verifica que el código TypeScript compile.
+  mobile-typecheck:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [ mobile_conductor, mobile_ciudadano ]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Instalar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Revisar tipos (tsc)
+        run: npx tsc --noEmit
