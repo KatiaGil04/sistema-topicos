@@ -22,21 +22,24 @@
             <small class="text-muted d-block mt-1">Solo personal nombrado o con contrato permanente activo.</small>
         </div>
 
-        <!-- Fechas -->
-        <div class="col-md-6">
-            <label for="vacation-start-date" class="form-label">Fecha de inicio <span class="text-danger">*</span></label>
-            <input type="date" id="vacation-start-date" name="start_date" required class="form-control">
-        </div>
-        <div class="col-md-6">
-            <label for="vacation-end-date" class="form-label">Fecha de fin <span class="text-danger">*</span></label>
-            <input type="date" id="vacation-end-date" name="end_date" required class="form-control">
-        </div>
-
         <!-- Días solicitados -->
         <div class="col-md-6">
             <label for="vacation-days-requested" class="form-label">Días solicitados <span class="text-danger">*</span></label>
             <input type="number" id="vacation-days-requested" name="days_requested" min="1"
                 max="{{ \App\Models\Vacation::DAYS_PER_YEAR }}" required class="form-control" placeholder="Ej. 15">
+        </div>
+
+        <!-- Fecha de inicio -->
+        <div class="col-md-6">
+            <label for="vacation-start-date" class="form-label">Fecha de inicio <span class="text-danger">*</span></label>
+            <input type="date" id="vacation-start-date" name="start_date" required class="form-control">
+        </div>
+
+        <!-- Fecha de fin (calculada automáticamente, solo lectura) -->
+        <div class="col-12">
+            <label for="vacation-end-date" class="form-label">Fecha de fin <small class="text-muted">(calculada automáticamente)</small></label>
+            <input type="date" id="vacation-end-date" name="end_date" readonly class="form-control bg-light" tabindex="-1" style="cursor: not-allowed;">
+            <small class="text-muted d-block mt-1">Se calcula automáticamente a partir de la fecha de inicio y los días solicitados.</small>
         </div>
 
         <!-- Notas -->
