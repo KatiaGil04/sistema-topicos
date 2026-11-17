@@ -19,7 +19,29 @@ class AttendanceController extends Controller
     public function index(Request $request): View|JsonResponse
     {
         if ($request->wantsJson() || $request->ajax()) {
-            $attendances = Attendance::with(['personnel.personnelType', 'shift'])
+            $today = Carbon::today()->toDateString();
+            $startDate = $request->has('start_date') ? $request->input('start_date') : $today;
+            $endDate = $request->has('end_date') ? $request->input('end_date') : $today;
+
+            if (! empty($startDate) && ! empty($endDate) && $startDate > $endDate) {
+                return response()->json([
+                    'message' => 'La fecha de inicio no puede ser posterior a la fecha de fin.',
+                    'errors' => [
+                        'start_date' => ['La fecha de inicio no puede ser posterior a la fecha de fin.'],
+                    ],
+                ], 422);
+            }
+
+            $query = Attendance::with(['personnel.personnelType', 'shift']);
+
+            if (! empty($startDate)) {
+                $query->whereDate('date', '>=', $startDate);
+            }
+            if (! empty($endDate)) {
+                $query->whereDate('date', '<=', $endDate);
+            }
+
+            $attendances = $query
                 ->orderByDesc('date')
                 ->orderByDesc('time')
                 ->orderByDesc('id')
