@@ -24,6 +24,16 @@
                             placeholder="Buscar en todos los campos (DNI, nombres, turno, notas...)">
                     </label>
                     <label class="crud-filter-field">
+                        <span>Fecha inicio</span>
+                        <input type="date" id="attendance-filter-start" class="form-control"
+                            value="{{ now()->toDateString() }}">
+                    </label>
+                    <label class="crud-filter-field">
+                        <span>Fecha fin</span>
+                        <input type="date" id="attendance-filter-end" class="form-control"
+                            value="{{ now()->toDateString() }}">
+                    </label>
+                    <label class="crud-filter-field">
                         <span>Estado</span>
                         <select id="attendance-filter-status" class="form-select">
                             <option value="">Todos los estados</option>
@@ -66,15 +76,20 @@
 @section('js')
     <script>
         window._AdminLTE_Ready(() => {
-            AdminCrud.initListing({
+            const baseUrl = @json(route('admin.attendances.index'));
+            const today = @json(now()->toDateString());
+            const startInput = document.querySelector('#attendance-filter-start');
+            const endInput = document.querySelector('#attendance-filter-end');
+
+            const table = AdminCrud.initListing({
                 table: '#attendance-table',
-                ajaxUrl: @json(route('admin.attendances.index')),
+                ajaxUrl: `${baseUrl}?start_date=${encodeURIComponent(today)}&end_date=${encodeURIComponent(today)}`,
                 order: [[3, 'desc'], [4, 'desc']], // Ordenar por fecha y hora descendente
                 globalFilter: '#attendance-filter-global',
                 statusFilter: { input: '#attendance-filter-status', column: 6 }, // Columna 6 es Estado
                 clearButton: '#attendance-filter-clear',
                 language: {
-                    emptyTable: 'No hay asistencias registradas',
+                    emptyTable: 'No hay asistencias registradas para el rango seleccionado',
                     infoEmpty: 'Mostrando 0 a 0 de 0 asistencias',
                     infoFiltered: '(filtrado de _MAX_ asistencias)',
                     info: 'Mostrando _START_ a _END_ de _TOTAL_ asistencias',
@@ -122,6 +137,65 @@
                         }),
                     },
                 ],
+            });
+
+            const syncConstraints = () => {
+                if (!startInput || !endInput) return;
+                if (startInput.value) {
+                    endInput.min = startInput.value;
+                } else {
+                    endInput.removeAttribute('min');
+                }
+                if (endInput.value) {
+                    startInput.max = endInput.value;
+                } else {
+                    startInput.removeAttribute('max');
+                }
+            };
+
+            const reloadDates = () => {
+                if (!table || !startInput || !endInput) return;
+
+                // Validación para no permitir que fecha de inicio sea mayor que fecha fin
+                if (startInput.value && endInput.value && startInput.value > endInput.value) {
+                    endInput.value = startInput.value;
+                }
+
+                syncConstraints();
+
+                const url = new URL(baseUrl, window.location.origin);
+                if (startInput.value) url.searchParams.set('start_date', startInput.value);
+                if (endInput.value) url.searchParams.set('end_date', endInput.value);
+
+                table.ajax.url(url.toString()).load();
+            };
+
+            syncConstraints();
+
+            startInput?.addEventListener('change', () => {
+                if (startInput.value && endInput.value && startInput.value > endInput.value) {
+                    endInput.value = startInput.value;
+                }
+                reloadDates();
+            });
+
+            endInput?.addEventListener('change', () => {
+                if (startInput.value && endInput.value && endInput.value < startInput.value) {
+                    startInput.value = endInput.value;
+                }
+                reloadDates();
+            });
+
+            document.querySelector('#attendance-filter-clear')?.addEventListener('click', () => {
+                if (startInput) startInput.value = today;
+                if (endInput) endInput.value = today;
+                syncConstraints();
+                const url = new URL(baseUrl, window.location.origin);
+                url.searchParams.set('start_date', today);
+                url.searchParams.set('end_date', today);
+                if (table) {
+                    table.ajax.url(url.toString()).load();
+                }
             });
         });
     </script>

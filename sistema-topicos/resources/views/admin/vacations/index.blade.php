@@ -146,6 +146,45 @@
                     },
                 ],
             });
+
+            // Cálculo visual de fecha de fin según fecha de inicio y días solicitados
+            const calcVacationEndDate = () => {
+                const daysInput = document.querySelector('#vacation-days-requested');
+                const startInput = document.querySelector('#vacation-start-date');
+                const endInput = document.querySelector('#vacation-end-date');
+                if (!daysInput || !startInput || !endInput) return;
+
+                const days = parseInt(daysInput.value, 10);
+                const startDateVal = startInput.value;
+
+                if (days && days > 0 && startDateVal) {
+                    const parts = startDateVal.split('-').map(Number);
+                    if (parts.length === 3) {
+                        const date = new Date(parts[0], parts[1] - 1, parts[2]);
+                        date.setDate(date.getDate() + (days - 1));
+
+                        const y = date.getFullYear();
+                        const m = String(date.getMonth() + 1).padStart(2, '0');
+                        const d = String(date.getDate()).padStart(2, '0');
+                        endInput.value = `${y}-${m}-${d}`;
+                        return;
+                    }
+                }
+                endInput.value = '';
+            };
+
+            const vacationModal = document.querySelector('#vacation-modal');
+            if (vacationModal) {
+                const daysInput = vacationModal.querySelector('#vacation-days-requested');
+                const startInput = vacationModal.querySelector('#vacation-start-date');
+
+                daysInput?.addEventListener('input', calcVacationEndDate);
+                daysInput?.addEventListener('change', calcVacationEndDate);
+                startInput?.addEventListener('input', calcVacationEndDate);
+                startInput?.addEventListener('change', calcVacationEndDate);
+
+                vacationModal.addEventListener('shown.bs.modal', calcVacationEndDate);
+            }
         });
     </script>
 @stop
