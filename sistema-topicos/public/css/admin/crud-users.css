@@ -1,0 +1,281 @@
+/* Gestión de usuarios y permisos (Avance 07). Usa las variables de crud-base.css. */
+
+/* Foto del usuario en el listado. */
+.crud-avatar {
+    border: 1px solid var(--crud-border);
+    border-radius: 50%;
+    height: 2.4rem;
+    object-fit: cover;
+    width: 2.4rem;
+}
+
+.crud-avatar-placeholder {
+    align-items: center;
+    background: var(--crud-surface-muted);
+    border: 1px dashed var(--crud-border);
+    border-radius: 50%;
+    color: var(--crud-text-muted);
+    display: inline-flex;
+    font-size: 1.1rem;
+    height: 2.4rem;
+    justify-content: center;
+    width: 2.4rem;
+}
+
+/* Tipo de usuario: verde para el de acceso total, neutro para el resto. */
+.crud-user-type {
+    border-radius: 999px;
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    padding: 0.2rem 0.6rem;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.crud-user-type.is-full {
+    background: var(--crud-status-active-bg);
+    color: var(--crud-status-active-text);
+}
+
+.crud-user-type.is-limited {
+    background: var(--crud-thead-bg);
+    color: var(--crud-thead-text);
+}
+
+.crud-user-type.is-none {
+    color: var(--crud-text-muted);
+    font-weight: 500;
+    text-transform: none;
+}
+
+/* Botón de permisos (llave) en la columna de acciones. */
+.crud-action-permissions {
+    color: var(--crud-accent);
+}
+
+/* Foto de perfil dentro del modal: zona de arrastre con vista previa. */
+.crud-photo-drop {
+    position: relative;
+}
+
+.crud-photo-drop .crud-photo-preview {
+    border: 1px solid var(--crud-border);
+    border-radius: 50%;
+    height: 5.5rem;
+    object-fit: cover;
+    width: 5.5rem;
+}
+
+.crud-photo-drop.has-photo i,
+.crud-photo-drop.has-photo .crud-photo-hint {
+    display: none;
+}
+
+/* ---------- Pantalla de permisos ---------- */
+
+.crud-permissions-banner {
+    align-items: center;
+    background: linear-gradient(135deg, var(--crud-primary), var(--crud-primary-hover));
+    border-radius: 0.6rem;
+    color: var(--crud-on-primary);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+    padding: 0.9rem 1.15rem;
+}
+
+.crud-permissions-banner h2 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.crud-permissions-banner p {
+    font-size: var(--crud-fs-small);
+    margin: 0;
+    opacity: 0.85;
+}
+
+.crud-permissions-banner label {
+    align-items: center;
+    cursor: pointer;
+    display: inline-flex;
+    font-size: var(--crud-fs-small);
+    font-weight: 600;
+    gap: 0.4rem;
+    margin: 0;
+}
+
+.crud-permissions-grid {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: 1fr;
+}
+
+.crud-perm-module {
+    background: var(--crud-surface);
+    border: 1px solid var(--crud-border);
+    border-radius: 0.6rem;
+    overflow: hidden;
+}
+
+.crud-perm-module > header {
+    align-items: center;
+    background: var(--crud-surface-muted);
+    border-bottom: 1px solid var(--crud-border);
+    display: flex;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+}
+
+.crud-perm-module > header h3 {
+    color: var(--crud-text-strong);
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.crud-perm-module > header label,
+.crud-perm-tile label {
+    cursor: pointer;
+}
+
+.crud-perm-all {
+    align-items: center;
+    color: var(--crud-text-muted);
+    display: inline-flex;
+    font-size: var(--crud-fs-small);
+    gap: 0.35rem;
+    margin: 0;
+}
+
+.crud-perm-body {
+    padding: 0.5rem 1rem 1rem;
+}
+
+.crud-perm-group-title {
+    border-bottom: 1px solid var(--crud-border);
+    color: var(--crud-text-strong);
+    font-size: var(--crud-fs-small);
+    font-weight: 700;
+    margin: 0.85rem 0 0.6rem;
+    padding-bottom: 0.4rem;
+}
+
+.crud-perm-group-title i {
+    color: var(--crud-primary-hover);
+    margin-right: 0.35rem;
+}
+
+.crud-perm-tiles {
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+}
+
+.crud-perm-tile {
+    align-items: center;
+    background: var(--crud-surface-muted);
+    border: 1px solid transparent;
+    border-radius: 0.45rem;
+    display: flex;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0.5rem 0.6rem;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.crud-perm-tile:hover {
+    background: var(--crud-row-hover);
+}
+
+.crud-perm-tile:has(input:checked) {
+    border-color: var(--crud-focus);
+}
+
+.crud-perm-tile input {
+    flex-shrink: 0;
+    margin: 0 0 0 auto;
+}
+
+.crud-perm-badge {
+    align-items: center;
+    border-radius: 0.3rem;
+    color: #fff;
+    display: inline-flex;
+    flex-shrink: 0;
+    font-size: 0.7rem;
+    height: 1.25rem;
+    justify-content: center;
+    width: 1.9rem;
+}
+
+.crud-perm-badge.is-view { background: #2f9e5f; }
+.crud-perm-badge.is-create { background: #1f7ae0; }
+.crud-perm-badge.is-edit { background: #e0a800; }
+.crud-perm-badge.is-delete { background: #d04a4a; }
+.crud-perm-badge.is-extra { background: #1a9fa6; }
+
+.crud-perm-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+    min-width: 0;
+}
+
+.crud-perm-text strong {
+    color: var(--crud-text-strong);
+    font-size: var(--crud-fs-small);
+    font-weight: 600;
+}
+
+.crud-perm-text code {
+    background: none;
+    color: var(--crud-text-muted);
+    font-size: 0.7rem;
+    overflow: hidden;
+    padding: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.crud-permissions-actions {
+    background: var(--crud-surface);
+    border-top: 1px solid var(--crud-border);
+    bottom: 0;
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+    margin-top: 1.25rem;
+    padding: 0.85rem 0;
+    position: sticky;
+    z-index: 5;
+}
+
+/* El modal de usuario tiene dos columnas de campos, como el de personal. */
+#user-modal .crud-modal-dialog {
+    --bs-modal-width: 46rem;
+}
+
+.crud-permissions-banner-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+}
+
+.crud-perm-tile:has(input:disabled) {
+    cursor: not-allowed;
+    opacity: 0.85;
+}
+
+/* Llave de permisos bloqueada para usuarios con acceso total. */
+.crud-action-permissions.is-locked {
+    color: var(--crud-text-muted);
+    cursor: not-allowed;
+    opacity: 0.55;
+}
