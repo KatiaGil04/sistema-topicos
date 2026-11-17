@@ -160,18 +160,13 @@ class VacationController extends Controller
             'personnel_id' => 'required|exists:personnels,id',
             'days_requested' => 'required|integer|min:1|max:'.Vacation::DAYS_PER_YEAR,
             'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
+            'end_date' => 'nullable|date',
             'notes' => 'nullable|string|max:500',
         ]);
 
         $start = Carbon::parse($validated['start_date'])->startOfDay();
-        $end = Carbon::parse($validated['end_date'])->startOfDay();
-
-        if ($validated['days_requested'] > $start->diffInDays($end) + 1) {
-            throw ValidationException::withMessages([
-                'days_requested' => 'Los días solicitados no pueden superar los días del rango de fechas.',
-            ]);
-        }
+        $end = $start->copy()->addDays((int) $validated['days_requested'] - 1)->startOfDay();
+        $validated['end_date'] = $end->toDateString();
 
         $this->ensureIsEligible((int) $validated['personnel_id']);
         $this->ensureDatesDoNotOverlap((int) $validated['personnel_id'], $start, $end, $vacation);

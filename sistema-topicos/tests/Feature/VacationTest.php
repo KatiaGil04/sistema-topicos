@@ -84,13 +84,27 @@ class VacationTest extends TestCase
         $this->postJson(route('admin.vacations.store'), $this->payload($personnel))->assertOk();
     }
 
-    public function test_days_requested_cannot_exceed_date_range(): void
+    public function test_end_date_is_calculated_automatically_by_backend(): void
     {
         $personnel = $this->eligiblePersonnel();
 
-        $this->postJson(route('admin.vacations.store'), $this->payload($personnel, ['days_requested' => 10]))
-            ->assertStatus(422)
-            ->assertJsonValidationErrors('days_requested');
+        $startDate = today()->addMonths(2)->toDateString();
+        $daysRequested = 10;
+        $expectedEndDate = today()->addMonths(2)->addDays(9)->toDateString();
+
+        // Enviamos sin end_date para verificar que el backend lo calcula de forma autónoma
+        $payload = [
+            'personnel_id' => $personnel->id,
+            'days_requested' => $daysRequested,
+            'start_date' => $startDate,
+            'notes' => 'Cálculo automático de fecha fin',
+        ];
+
+        $response = $this->postJson(route('admin.vacations.store'), $payload);
+        $response->assertOk();
+
+        $vacation = Vacation::latest('id')->firstOrFail();
+        $this->assertSame($expectedEndDate, $vacation->end_date->toDateString());
     }
 
     public function test_approving_consumes_available_days_and_rejecting_does_not(): void
