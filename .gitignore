@@ -1,0 +1,46 @@
+# Monorepo: cada proyecto (sistema-topicos, mobile_conductor, mobile_ciudadano)
+# tiene su propio .gitignore. Este archivo cubre la raíz y reglas generales.
+
+# --- Restos de una instalación de Laravel en la raíz ---
+# El sistema web vive en sistema-topicos/; nada de esto debe existir en la raíz.
+/vendor/
+/node_modules/
+/bootstrap/
+/public/
+/storage/
+/.phpunit.result.cache
+/.phpunit.cache/
+
+# --- Variables de entorno (secretos) ---
+.env
+.env.backup
+.env.production
+.env*.local
+
+# --- Dependencias ---
+node_modules/
+
+# --- Builds de las apps móviles ---
+*.apk
+*.aab
+*.ipa
+
+# --- Logs ---
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# --- Editores / IDE ---
+.idea/
+.vscode/
+.fleet/
+.zed/
+*.swp
+
+# --- Claude Code: ajustes locales por usuario ---
+.claude/settings.local.json
+
+# --- Sistema operativo ---
+.DS_Store
+Thumbs.db
+desktop.ini
