@@ -10,7 +10,6 @@ import type {
   Zone,
 } from './types';
 
-/** Endpoints de /api/citizen (Laravel: app/Http/Controllers/Api/Citizen). */
 export const api = {
   login: (email: string, password: string, device_name: string) =>
     request<AuthResponse>('POST', '/login', { email, password, device_name }),

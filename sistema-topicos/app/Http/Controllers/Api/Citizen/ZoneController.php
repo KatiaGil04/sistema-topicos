@@ -8,7 +8,6 @@ use App\Support\CitizenOperationPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** Zonas de recolección (públicas: se usan también en el registro). */
 class ZoneController extends Controller
 {
     public function index(): JsonResponse
@@ -19,7 +18,6 @@ class ZoneController extends Controller
         return response()->json($zones);
     }
 
-    /** Pantalla 2: zona que contiene la ubicación del teléfono. */
     public function locate(Request $request): JsonResponse
     {
         $data = $request->validate([

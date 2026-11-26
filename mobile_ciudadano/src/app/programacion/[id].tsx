@@ -1,4 +1,3 @@
-/** Pantalla 4 — Detalle de la programación (tripulación, turno y mapa de la zona). */
 import { router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

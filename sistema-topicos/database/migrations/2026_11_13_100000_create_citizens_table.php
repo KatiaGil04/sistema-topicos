@@ -4,11 +4,6 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/*
- * App móvil del ciudadano (Avance 09).
- * - citizens: cuentas que se registran desde la app (no son usuarios del panel ni personal).
- * - service_ratings: calificación de 1 a 5 que un ciudadano da a un recorrido finalizado.
- */
 return new class extends Migration
 {
     public function up(): void

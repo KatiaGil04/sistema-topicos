@@ -123,7 +123,6 @@
             const selectAll = document.getElementById('perm-select-all');
             const items = () => [...form.querySelectorAll('[data-perm-item]')];
 
-            // Marca un "Todo" según sus casillas: lleno, vacío o a medias (indeterminado).
             function syncToggle(toggle, boxes) {
                 const checked = boxes.filter((b) => b.checked).length;
                 toggle.checked = boxes.length > 0 && checked === boxes.length;
@@ -153,7 +152,6 @@
                 });
             });
 
-            // Perfil: deja marcados exactamente los permisos por defecto del tipo del usuario.
             const typeDefaults = @json($typeDefaults);
             document.getElementById('perm-apply-type')?.addEventListener('click', () => {
                 items().forEach((box) => { box.checked = typeDefaults.includes(box.value); });

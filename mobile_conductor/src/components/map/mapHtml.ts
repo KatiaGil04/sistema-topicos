@@ -1,15 +1,3 @@
-/**
- * HTML del mapa (Leaflet embebido, sin CDN) que se carga dentro del WebView.
- *
- * Por qué así:
- * - Leaflet va dentro de la app (leafletAssets.ts): antes se descargaba de unpkg.com y,
- *   si esa descarga fallaba o tardaba, el mapa quedaba en blanco.
- * - map.invalidateSize(): el WebView a veces nace con alto 0 y Leaflet no pide los mosaicos;
- *   se recalcula el tamaño al cambiar y al recibir datos.
- * - Si los mosaicos (calles) no cargan por falta de internet, se prueba un segundo servidor
- *   y se muestra un aviso, pero la ruta y la zona se siguen dibujando sobre fondo liso.
- * - Errores de JS se envían a la app (console) para poder depurar.
- */
 import { DEFAULT_MAP_CENTER } from '../../config';
 import { LEAFLET_CSS, LEAFLET_JS } from './leafletAssets';
 
@@ -57,8 +45,6 @@ export function buildMapHtml(): string {
   var map = L.map('map', { zoomControl: false, attributionControl: true })
     .setView([${DEFAULT_MAP_CENTER.latitude}, ${DEFAULT_MAP_CENTER.longitude}], 15);
 
-  // Sin API key. OpenStreetMap es el mismo mapa que usa el módulo de Zonas del panel web;
-  // si falla (bloqueo o red), se prueba Esri. (CARTO se quitó: ahora exige API key.)
   var TILE_SERVERS = [
     { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
       opts: { maxZoom: 19, attribution: '&copy; OpenStreetMap' } },

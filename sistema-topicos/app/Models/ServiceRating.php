@@ -5,7 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Calificación (1–5) de un ciudadano a un recorrido finalizado. Una por ciudadano y operación. */
 class ServiceRating extends Model
 {
     protected $fillable = ['operation_id', 'citizen_id', 'rating', 'comment'];

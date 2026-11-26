@@ -1,4 +1,3 @@
-/** Pantalla 1 — Registro de Ciudadano: DNI, nombres, apellidos, correo, contraseña y zona. */
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
@@ -70,7 +69,6 @@ export default function RegistroScreen() {
     setSubmitting(true);
     try {
       await register({ dni, first_name: firstName, last_name: lastName, email, password, zone_id: zone?.id ?? null });
-      // AuthContext guarda la sesión; index.tsx lleva a "Mis programaciones".
     } catch (err) {
       if (err instanceof ApiError && err.errors) {
         setErrors(Object.fromEntries(Object.entries(err.errors).map(([k, v]) => [k, v[0]])) as Errors);

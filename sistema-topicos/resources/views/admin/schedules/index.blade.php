@@ -29,11 +29,17 @@
                 Consulta general de servicios diarios, historial de asignaciones y actualización de tripulación o vehículos
             </p>
         </div>
-        <div>
-            <a href="{{ route('admin.schedules.massive') }}" class="btn btn-primary d-inline-flex align-items-center shadow-sm">
-                <i class="bi bi-calendar2-range me-2"></i>
-                <span class="fw-bold">Programación Masiva</span>
-            </a>
+        <div class="d-flex flex-wrap gap-2">
+            @can('scheduling.create')
+                <a href="{{ route('admin.schedules.create') }}" class="btn btn-success d-inline-flex align-items-center shadow-sm">
+                    <i class="bi bi-calendar-plus me-2"></i>
+                    <span class="fw-bold">Nueva Programación</span>
+                </a>
+                <a href="{{ route('admin.schedules.massive') }}" class="btn btn-primary d-inline-flex align-items-center shadow-sm">
+                    <i class="bi bi-calendar2-range me-2"></i>
+                    <span class="fw-bold">Programación Masiva</span>
+                </a>
+            @endcan
         </div>
     </div>
 
@@ -341,6 +347,64 @@
             });
 
             // -------------------------------------------------------------------------
+            // ELIMINAR PROGRAMACIÓN (Avance 04) — solo si aún no inició
+            // -------------------------------------------------------------------------
+            $(document).on('click', '.btn-delete-schedule', function() {
+                const id = $(this).data('id');
+                const code = $(this).data('code');
+
+                Swal.fire({
+                    title: '¿Eliminar programación?',
+                    text: `Se eliminará la programación ${code} y su tripulación. Esta acción no se puede deshacer.`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc3545',
+                    confirmButtonText: 'Sí, eliminar',
+                    cancelButtonText: 'Cancelar'
+                }).then((result) => {
+                    if (!result.isConfirmed) return;
+
+                    $.ajax({
+                        url: `{{ url('admin/schedules') }}/${id}`,
+                        type: 'POST',
+                        data: { _token: '{{ csrf_token() }}', _method: 'DELETE' },
+                        headers: { 'Accept': 'application/json' },
+                        success: function(res) {
+                            Swal.fire('Eliminada', res.message, 'success');
+                            dataTable.ajax.reload(null, false);
+                        },
+                        error: function(xhr) {
+                            const msg = xhr.responseJSON?.message || 'No se pudo eliminar la programación.';
+                            Swal.fire(xhr.status === 422 ? 'No permitido' : 'Error', msg, xhr.status === 422 ? 'warning' : 'error');
+                        }
+                    });
+                });
+            });
+
+            // -------------------------------------------------------------------------
+            // FINALIZAR PROGRAMACIÓN EN RECORRIDO (Avance 04)
+            // -------------------------------------------------------------------------
+            $(document).on('click', '.btn-finish-schedule', function() {
+                const url = $(this).data('url');
+                const code = $(this).data('code');
+
+                Swal.fire({
+                    title: '¿Finalizar programación?',
+                    text: `Se dará por terminado el recorrido de ${code}. Después ya no se podrá modificar.`,
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, finalizar',
+                    cancelButtonText: 'Cancelar'
+                }).then((result) => {
+                    if (!result.isConfirmed) return;
+                    const form = $('<form>', { method: 'POST', action: url })
+                        .append($('<input>', { type: 'hidden', name: '_token', value: '{{ csrf_token() }}' }));
+                    $('body').append(form);
+                    form.trigger('submit');
+                });
+            });
+
+            // -------------------------------------------------------------------------
             // 2. MODIFICAR PROGRAMACIÓN (Modal)
             // -------------------------------------------------------------------------
             $(document).on('click', '.btn-modify-schedule', function() {
@@ -416,8 +480,9 @@
 
                         $('#modify-schedule-modal').modal('show');
                     },
-                    error: function() {
-                        Swal.fire('Error', 'No se pudieron cargar los datos de modificación.', 'error');
+                    error: function(xhr) {
+                        const msg = xhr.responseJSON?.message || 'No se pudieron cargar los datos de modificación.';
+                        Swal.fire(xhr.status === 422 ? 'No permitido' : 'Error', msg, xhr.status === 422 ? 'warning' : 'error');
                     }
                 });
             });

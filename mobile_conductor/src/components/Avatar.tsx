@@ -1,4 +1,3 @@
-/** Foto del conductor (del módulo de Personal) o sus iniciales si no tiene foto. */
 import { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { colors, fonts } from '../theme';

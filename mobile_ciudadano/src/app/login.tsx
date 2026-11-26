@@ -1,4 +1,3 @@
-/** Pantalla 1 — Acceso al sistema: correo y contraseña (con enlace a Registro). */
 import { Link, Redirect } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

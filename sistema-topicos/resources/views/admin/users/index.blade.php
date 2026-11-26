@@ -150,7 +150,6 @@
                             activateTitle: '¿Activar este usuario?',
                             deactivateText: 'No podrá iniciar sesión hasta que se vuelva a activar.',
                             activateText: 'Podrá volver a iniciar sesión con sus permisos.',
-                            // El Administrador siempre tiene acceso completo: su llave aparece bloqueada.
                             extraActions: !canManagePermissions ? '' : row.full_access
                                 ? `<span class="crud-action crud-action-permissions is-locked"
                                     title="Acceso completo (${esc(row.user_type_name)}): permisos bloqueados">

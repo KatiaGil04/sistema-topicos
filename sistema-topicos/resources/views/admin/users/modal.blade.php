@@ -165,7 +165,6 @@
         }));
         drop.addEventListener('drop', (e) => { if (!locked) useFile(e.dataTransfer.files[0]); });
 
-        // Igual que en marcas: se puede pegar una imagen con Ctrl + V mientras el modal está abierto.
         modal.addEventListener('paste', (e) => {
             if (locked) return;
             const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith('image/'));
@@ -183,13 +182,11 @@
             const mode = (trigger && trigger.dataset.crudMode) || 'create';
             locked = mode === 'view';
 
-            // setTimeout 0: crud.js primero resetea y rellena el formulario.
             setTimeout(() => {
                 input.value = '';
                 showPhoto(record.photo_url || null, locked ? '' : 'Clic o arrastra otra imagen para cambiarla.');
                 drop.classList.toggle('is-disabled', locked);
 
-                // Al editar, la contraseña es opcional (vacía = se conserva).
                 const isCreate = mode === 'create';
                 password.required = isCreate;
                 password.value = '';

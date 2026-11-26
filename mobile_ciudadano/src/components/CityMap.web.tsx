@@ -1,7 +1,3 @@
-/**
- * Versión web del mapa (solo para la vista previa en navegador con `npx expo start --web`):
- * react-native-webview no existe en web, así que el mismo HTML se carga en un <iframe>.
- */
 import { createElement, forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { colors } from '../theme';

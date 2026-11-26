@@ -2,7 +2,6 @@ import { REQUEST_TIMEOUT_MS } from '../config';
 import { apiBaseUrl, getServerConfig, loadServerConfig } from '../serverConfig';
 import { tokenStorage } from '../auth/tokenStorage';
 
-/** Error de la API con el mensaje listo para mostrar al usuario. */
 export class ApiError extends Error {
   status: number;
   errors?: Record<string, string[]>;
@@ -14,7 +13,6 @@ export class ApiError extends Error {
   }
 }
 
-/** Se llama cuando el servidor responde 401 (token vencido/revocado). Lo registra AuthContext. */
 let onUnauthorized: (() => void) | null = null;
 export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler;
@@ -22,10 +20,6 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-/**
- * fetch con: token Bearer de Sanctum, JSON, timeout y errores de Laravel
- * (422 de validación, 401, 403, 500) convertidos en ApiError con mensaje en español.
- */
 export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
   await loadServerConfig();
   if (!getServerConfig().serverUrl) {
@@ -79,7 +73,6 @@ export async function request<T>(method: Method, path: string, body?: unknown): 
     throw new ApiError(message, response.status, data?.errors);
   }
 
-  // Laravel API Resources envuelven en { data: ... }; aceptamos ambos formatos.
   return (data && typeof data === 'object' && 'data' in data && Object.keys(data).length === 1
     ? data.data
     : data) as T;

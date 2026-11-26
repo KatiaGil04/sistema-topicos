@@ -6,11 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Permisos por acción (ej. colors.view, vehicles.manage-images) y los que tiene
-     * marcados cada usuario. El catálogo vive en App\Support\PermissionRegistry y se
-     * sincroniza con PermissionSeeder.
-     */
     public function up(): void
     {
         Schema::create('permissions', function (Blueprint $table) {

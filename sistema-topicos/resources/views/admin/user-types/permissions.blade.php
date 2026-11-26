@@ -126,7 +126,6 @@
             const selectAll = document.getElementById('perm-select-all');
             const items = () => [...form.querySelectorAll('[data-perm-item]')];
 
-            // Marca un "Todo" según sus casillas: lleno, vacío o a medias (indeterminado).
             function syncToggle(toggle, boxes) {
                 const checked = boxes.filter((b) => b.checked).length;
                 toggle.checked = boxes.length > 0 && checked === boxes.length;

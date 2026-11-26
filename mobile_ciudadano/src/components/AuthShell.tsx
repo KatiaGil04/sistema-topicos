@@ -1,4 +1,3 @@
-/** Marco común de Ingreso y Registro: logo, lema y fondo con la ciudad (como en el Avance 09). */
 import { type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, spacing } from '../theme';
@@ -20,7 +19,6 @@ export function AuthShell({ header, children }: { header: ReactNode; children: R
   );
 }
 
-/** Silueta de edificios y árboles al pie (dibujada con vistas, sin imágenes externas). */
 function Skyline() {
   const buildings = [26, 40, 30, 52, 34, 46, 28, 38, 56, 32, 44, 30];
   return (

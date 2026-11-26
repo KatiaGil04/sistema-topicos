@@ -13,9 +13,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
-/**
- * Registro, acceso y perfil del ciudadano (Avance 09, pantalla 1 y Perfil).
- */
 class AuthController extends Controller
 {
     public function register(Request $request): JsonResponse
@@ -86,14 +83,12 @@ class AuthController extends Controller
         return response()->json(CitizenOperationPresenter::citizen($request->user()));
     }
 
-    /** Pantalla 2: "Seleccionar esta zona". */
     public function updateZone(Request $request): JsonResponse
     {
         $data = $request->validate([
             'zone_id' => ['required', Rule::exists('zones', 'id')->where('status', Zone::STATUS_ACTIVE)],
         ], ['zone_id.exists' => 'La zona seleccionada no está disponible.']);
 
-        /** @var Citizen $citizen */
         $citizen = $request->user();
         $citizen->update(['zone_id' => $data['zone_id']]);
 

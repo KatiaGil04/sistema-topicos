@@ -12,17 +12,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
-/**
- * Recorridos desde la app móvil (Avance 08): iniciar, registrar GPS cada 5 s,
- * finalizar con observación e historial. Usa las mismas reglas del panel web
- * (Operation::canStart / start / finish) y la tabla operation_gps_points.
- */
 class RouteController extends Controller
 {
-    /** Máximo de puntos por envío (la app manda lotes de ~6 y reenvía en bloques si estuvo sin red). */
     private const MAX_POINTS_PER_REQUEST = 500;
 
-    /** Historial de recorridos del conductor, del más reciente al más antiguo. */
     public function index(Request $request): JsonResponse
     {
         $operations = MobileOperationPresenter::forDriver($request->user())
@@ -36,7 +29,6 @@ class RouteController extends Controller
         return response()->json($operations->map(fn (Operation $op) => MobileOperationPresenter::route($op))->values());
     }
 
-    /** Detalle del recorrido con toda su trayectoria GPS. */
     public function show(Request $request, Operation $operation): JsonResponse
     {
         $this->ensureOwner($request->user(), $operation);
@@ -45,17 +37,14 @@ class RouteController extends Controller
         return response()->json(MobileOperationPresenter::routeWithPoints($operation));
     }
 
-    /** INICIAR RECORRIDO: valida con canStart() (asistencia, vehículo, vacaciones...) y cambia a EN_RECORRIDO. */
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate(['schedule_id' => ['required', 'integer']]);
 
-        /** @var Personnel $driver */
         $driver = $request->user();
         $operation = MobileOperationPresenter::forDriver($driver)->find($data['schedule_id']);
         abort_unless($operation, 404, 'Programación no encontrada.');
 
-        // Reintento desde el teléfono (p. ej. se cortó la red justo después de iniciar): devuelve el mismo.
         if ($operation->isInProgress()) {
             $operation->load(MobileOperationPresenter::WITH);
 
@@ -88,7 +77,6 @@ class RouteController extends Controller
         return response()->json(['route' => MobileOperationPresenter::route($operation)], 201);
     }
 
-    /** Lote de coordenadas GPS (uno cada 5 s, enviados cada ~30 s; más si el teléfono estuvo sin red). */
     public function storePoints(Request $request, Operation $operation): JsonResponse
     {
         $this->ensureOwner($request->user(), $operation);
@@ -111,7 +99,6 @@ class RouteController extends Controller
             'operation_id' => $operation->id,
             'latitude' => round((float) $point['latitude'], 7),
             'longitude' => round((float) $point['longitude'], 7),
-            // decimal(5,2) en la BD: se acota para no desbordar con lecturas erráticas del GPS.
             'speed' => isset($point['speed']) ? max(0, min(999.99, round((float) $point['speed'], 2))) : null,
             'recorded_at' => isset($point['recorded_at'])
                 ? Carbon::parse($point['recorded_at'])->setTimezone($timezone)->format('Y-m-d H:i:s')
@@ -125,7 +112,6 @@ class RouteController extends Controller
         return response()->json(['saved' => count($rows)]);
     }
 
-    /** FINALIZAR RECORRIDO con la observación obligatoria del conductor. */
     public function finish(Request $request, Operation $operation): JsonResponse
     {
         $this->ensureOwner($request->user(), $operation);
@@ -134,7 +120,6 @@ class RouteController extends Controller
             'observation' => ['required', 'string', 'max:500'],
         ], [], ['observation' => 'observación']);
 
-        // Reintento tras un corte de red: ya estaba finalizado, se devuelve tal cual.
         if ($operation->status === Operation::STATUS_FINISHED) {
             $operation->load(MobileOperationPresenter::WITH);
 

@@ -336,6 +336,95 @@ class OperationController extends Controller
     }
 
     /**
+     * Historial de recorridos (indicación del docente): recorridos iniciados y finalizados con su
+     * trayectoria GPS. Con ?operation={id} devuelve los puntos para ver el trazo en el mapa.
+     */
+    public function history(Request $request): View|JsonResponse
+    {
+        if ($request->filled('operation')) {
+            $operation = Operation::with('gpsPoints')->findOrFail($request->integer('operation'));
+
+            return response()->json([
+                'code' => $operation->code,
+                'zone' => $operation->zone,
+                'status' => $operation->status,
+                'polygon' => $operation->getZonePolygon() ?? [],
+                'points' => $operation->gpsPoints->sortBy('recorded_at')->map(fn ($p) => [
+                    (float) $p->latitude,
+                    (float) $p->longitude,
+                ])->values(),
+                'detail_url' => route('admin.operations.show', $operation),
+            ]);
+        }
+
+        if ($request->wantsJson() || $request->ajax()) {
+            $query = Operation::with(['activeCrews', 'zoneModel', 'shiftModel', 'vehicleModel'])
+                ->withCount('gpsPoints')
+                ->whereIn('status', [Operation::STATUS_IN_PROGRESS, Operation::STATUS_FINISHED])
+                ->orderByDesc('date')
+                ->orderByDesc('real_start_time');
+
+            if ($request->filled('start_date')) {
+                $query->whereDate('date', '>=', $request->start_date);
+            }
+            if ($request->filled('end_date')) {
+                $query->whereDate('date', '<=', $request->end_date);
+            }
+            if ($request->filled('zone')) {
+                $query->where('zone', $request->zone);
+            }
+            if ($request->filled('status')) {
+                $query->where('status', $request->status);
+            }
+
+            $data = $query->get()->map(function (Operation $op) {
+                $end = $op->real_end_time ?? ($op->isInProgress() ? now() : null);
+                $duration = '—';
+                if ($op->real_start_time && $end) {
+                    $diff = $op->real_start_time->diff($end);
+                    $duration = ($diff->days * 24 + $diff->h).' h '.sprintf('%02d', $diff->i).' min';
+                }
+
+                $statusBadge = $op->isInProgress()
+                    ? '<span class="badge bg-info text-dark"><i class="bi bi-broadcast me-1"></i>En recorrido</span>'
+                    : '<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Finalizado</span>';
+
+                return [
+                    'id' => $op->id,
+                    'code' => $op->code,
+                    'date' => $op->date?->format('d/m/Y'),
+                    'date_sort' => $op->date?->format('Y-m-d'),
+                    'zone' => $op->zone,
+                    'shift' => $op->shiftModel?->name ?? explode(' (', (string) $op->shift)[0],
+                    'vehicle' => $op->vehicleModel?->code ?? $op->vehicle,
+                    'driver' => $op->driverCrew()?->person_name ?? '—',
+                    'start' => $op->real_start_time?->format('H:i') ?? '—',
+                    'end' => $op->real_end_time?->format('H:i') ?? ($op->isInProgress() ? 'En curso' : '—'),
+                    'duration' => $duration,
+                    'points' => $op->gps_points_count,
+                    'compacted' => $op->compacted_count ?? 0,
+                    'status' => $op->status,
+                    'status_badge' => $statusBadge,
+                    'actions' => '<div class="d-flex justify-content-end gap-1">'.
+                        '<button type="button" class="btn btn-sm btn-outline-primary btn-route-map" data-id="'.$op->id.'" title="Ver trazo en el mapa"'.($op->gps_points_count ? '' : ' disabled').'>'.
+                            '<i class="bi bi-geo-alt"></i>'.
+                        '</button>'.
+                        '<a href="'.route('admin.operations.show', $op).'" class="btn btn-sm btn-outline-secondary" title="Detalle de operación (planificado vs. ejecutado)">'.
+                            '<i class="bi bi-file-earmark-bar-graph"></i>'.
+                        '</a>'.
+                    '</div>',
+                ];
+            });
+
+            return response()->json(['data' => $data]);
+        }
+
+        $zones = Zone::active()->orderBy('name')->get();
+
+        return view('admin.operations.history', compact('zones'));
+    }
+
+    /**
      * Monitoreo en tiempo real (Fila 6 / N° 5).
      */
     public function monitoring(Request $request): View

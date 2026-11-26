@@ -1,4 +1,3 @@
-/** Barra inferior: Inicio · Historial · Perfil (como en el Avance 09). */
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

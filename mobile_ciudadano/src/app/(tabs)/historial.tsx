@@ -1,4 +1,3 @@
-/** Pantalla 7 — Historial de recorridos finalizados, con su calificación promedio. */
 import { router } from 'expo-router';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { api } from '../../api';

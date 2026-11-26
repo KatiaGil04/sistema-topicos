@@ -1,7 +1,3 @@
-/**
- * Componentes visuales reutilizables con la identidad del panel web
- * (azul marino #002448, acento amarillo #f4c20d, Inter, tarjetas con borde suave).
- */
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
 import {
@@ -23,7 +19,6 @@ export function Icon(props: { name: IconName; size?: number; color?: string }) {
   return <MaterialCommunityIcons name={props.name} size={props.size ?? 22} color={props.color ?? colors.primary} />;
 }
 
-/** Barra superior azul marino con el subrayado amarillo del panel web. */
 export function AppHeader(props: {
   title: string;
   subtitle?: string;
@@ -71,7 +66,6 @@ export function Card(props: { children: ReactNode; style?: StyleProp<ViewStyle>;
   return <View style={[styles.card, props.style]}>{props.children}</View>;
 }
 
-/** Fila con ícono + etiqueta pequeña + valor (Zona, Vehículo, Ayudantes, Turno…). */
 export function InfoRow(props: { icon: IconName; label: string; value: ReactNode; bold?: boolean; last?: boolean }) {
   return (
     <View style={[styles.infoRow, !props.last && styles.infoRowDivider]}>
@@ -153,7 +147,6 @@ const TONES: Record<Tone, [string, string]> = {
   neutral: ['#eef1f4', colors.muted],
 };
 
-/** Píldora de estado, igual que "Activo / Inactivo" en las tablas del panel web. */
 export function Badge(props: { text: string; tone?: Tone; dot?: boolean; icon?: IconName }) {
   const [bg, fg] = TONES[props.tone ?? 'success'];
   return (
@@ -169,7 +162,6 @@ export function Badge(props: { text: string; tone?: Tone; dot?: boolean; icon?: 
   );
 }
 
-/** Estado de una programación, con los textos del Avance 09. */
 export function RouteStatusBadge({ status }: { status: 'scheduled' | 'in_progress' | 'completed' | 'cancelled' }) {
   if (status === 'completed') return <Badge text="Finalizado" tone="success" icon="check-circle" />;
   if (status === 'in_progress') return <Badge text="En curso" tone="info" dot />;
@@ -177,7 +169,6 @@ export function RouteStatusBadge({ status }: { status: 'scheduled' | 'in_progres
   return <Badge text="Cancelado" tone="danger" icon="close-circle" />;
 }
 
-/** Estrellas de calificación. Con onChange se pueden tocar (pantalla Calificar). */
 export function Stars(props: { value: number; size?: number; onChange?: (value: number) => void }) {
   const size = props.size ?? 18;
   return (
@@ -197,7 +188,6 @@ export function Stars(props: { value: number; size?: number; onChange?: (value: 
   );
 }
 
-/** Cuadro azul con día / mes / año (listas de programaciones). */
 export function DateBadge({ day, month, year }: { day: string; month: string; year: string }) {
   return (
     <View style={styles.dateBadge}>
@@ -208,7 +198,6 @@ export function DateBadge({ day, month, year }: { day: string; month: string; ye
   );
 }
 
-/** Título de sección con el subrayado amarillo de los encabezados del panel (crud-header__title). */
 export function SectionTitle({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.sectionTitleWrap, style]}>
@@ -218,7 +207,6 @@ export function SectionTitle({ children, style }: { children: ReactNode; style?:
   );
 }
 
-/** Ventana de confirmación/aviso (pantallas 4 y 7 del Avance 08). */
 export function DialogModal(props: {
   visible: boolean;
   icon?: IconName;

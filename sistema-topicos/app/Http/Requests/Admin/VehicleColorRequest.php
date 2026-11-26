@@ -42,7 +42,6 @@ class VehicleColorRequest extends FormRequest
 
         return [
             'name' => $nameRules,
-            // #RGB o #RRGGBB, como entrega el <input type="color"> del formulario.
             'rgb_code' => ['required', 'regex:/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/'],
             'description' => ['nullable', 'string', 'max:500'],
             'status' => ['required', Rule::in([VehicleColor::STATUS_ACTIVE, VehicleColor::STATUS_INACTIVE])],

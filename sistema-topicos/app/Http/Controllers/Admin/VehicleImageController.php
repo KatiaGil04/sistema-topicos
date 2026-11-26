@@ -12,10 +12,6 @@ use Illuminate\Support\Facades\Storage;
 
 class VehicleImageController extends Controller
 {
-    /**
-     * Máximo de imágenes por vehículo. Edítalo aquí si el equipo decide otro número;
-     * no depende de ninguna migración ni configuración externa.
-     */
     private const MAX_IMAGES_PER_VEHICLE = 8;
 
     public function store(Request $request, Vehicle $vehicle): JsonResponse
@@ -40,7 +36,6 @@ class VehicleImageController extends Controller
 
         $image = $vehicle->images()->create([
             'image' => $path,
-            // La primera imagen del vehículo queda como principal automáticamente.
             'profile' => $vehicle->images()->count() === 0,
             'position' => (int) $vehicle->images()->max('position') + 1,
         ]);
@@ -51,7 +46,6 @@ class VehicleImageController extends Controller
             'data' => [
                 'id' => $image->id,
                 'url' => Storage::disk('public')->url($image->image),
-                // La clave JSON sigue llamándose is_primary para no tocar el JS del modal de imágenes.
                 'is_primary' => $image->profile,
             ],
         ]);
@@ -82,7 +76,6 @@ class VehicleImageController extends Controller
         Storage::disk('public')->delete($image->image);
         $image->delete();
 
-        // Si se eliminó la principal y quedan otras, se promueve la más reciente automáticamente.
         if ($wasPrimary) {
             $next = $vehicle->images()->orderByDesc('position')->first();
             $next?->update(['profile' => true]);

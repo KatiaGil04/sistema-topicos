@@ -1,12 +1,7 @@
-/**
- * Conexión de la app: dirección del servidor Laravel.
- * Se guarda en el teléfono y se edita desde ⚙ Conexión en el login.
- */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_PREFIX, DEFAULT_SERVER_URL } from './config';
 
 export interface ServerConfig {
-  /** Origen del servidor, normalizado: "http://192.168.1.50:8000" (sin /api/mobile ni barra final). */
   serverUrl: string;
 }
 
@@ -15,7 +10,6 @@ const KEY = 'rsu_server_config_v1';
 let current: ServerConfig = { serverUrl: normalizeServerUrl(DEFAULT_SERVER_URL) };
 let loading: Promise<ServerConfig> | null = null;
 
-/** "192.168.1.50:8000/" → "http://192.168.1.50:8000". Acepta también URLs con /api/mobile. */
 export function normalizeServerUrl(input: string): string {
   let url = input.trim();
   if (!url) return '';
@@ -25,7 +19,6 @@ export function normalizeServerUrl(input: string): string {
   return url.replace(/\/+$/, '');
 }
 
-/** Carga la configuración guardada (una sola vez; también desde la tarea GPS en segundo plano). */
 export function loadServerConfig(): Promise<ServerConfig> {
   if (!loading) {
     loading = AsyncStorage.getItem(KEY)
@@ -55,10 +48,6 @@ export function apiBaseUrl(): string {
   return `${current.serverUrl}${API_PREFIX}`;
 }
 
-/**
- * Prueba si el servidor responde. Usa /up, la ruta de salud que Laravel trae
- * por defecto (bootstrap/app.php → health: '/up').
- */
 export async function testServer(serverUrl: string): Promise<{ ok: boolean; message: string }> {
   const url = normalizeServerUrl(serverUrl);
   if (!url) return { ok: false, message: 'Escribe la dirección del servidor.' };

@@ -1,4 +1,3 @@
-/** Pantalla 1 — Login (correo y contraseña del módulo de Personal, sin registro). */
 import { Redirect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState, type ReactNode } from 'react';

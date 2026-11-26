@@ -1,4 +1,3 @@
-/** Iniciales del ciudadano (o foto si la hubiera). */
 import { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { colors, fonts } from '../theme';

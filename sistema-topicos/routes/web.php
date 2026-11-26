@@ -9,6 +9,9 @@ use App\Http\Controllers\Admin\ContractTypeController;
 use App\Http\Controllers\Admin\HolidayController;
 use App\Http\Controllers\Admin\IncidentController;
 use App\Http\Controllers\Admin\IncidentTypeController;
+use App\Http\Controllers\Admin\MaintenanceController;
+use App\Http\Controllers\Admin\MaintenanceDayController;
+use App\Http\Controllers\Admin\MaintenanceScheduleController;
 use App\Http\Controllers\Admin\OperationController;
 use App\Http\Controllers\Admin\PersonnelController;
 use App\Http\Controllers\Admin\PersonnelGroupController;
@@ -82,6 +85,17 @@ Route::middleware([
             ->name('vehicles.images.primary');
         Route::delete('vehicles/{vehicle}/images/{image}', [VehicleImageController::class, 'destroy'])
             ->name('vehicles.images.destroy');
+
+        Route::resource('maintenances', MaintenanceController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+        Route::scopeBindings()->group(function () {
+            Route::resource('maintenances.schedules', MaintenanceScheduleController::class)
+                ->only(['index', 'store', 'update', 'destroy']);
+            Route::get('maintenances/{maintenance}/schedules/{schedule}/days', [MaintenanceDayController::class, 'index'])
+                ->name('maintenances.schedules.days.index');
+            Route::put('maintenances/{maintenance}/schedules/{schedule}/days/{day}', [MaintenanceDayController::class, 'update'])
+                ->name('maintenances.schedules.days.update');
+        });
 
         // Tipo personal
         Route::resource('personnel-types', PersonnelTypeController::class)
@@ -173,6 +187,9 @@ Route::middleware([
         Route::prefix('schedules')->name('schedules.')->group(function () {
             Route::get('/', [ScheduleController::class, 'index'])->name('index');
             Route::get('/dashboard', [ScheduleDashboardController::class, 'index'])->name('dashboard');
+            Route::get('/create', [ScheduleController::class, 'create'])->name('create');
+            Route::post('/validate', [ScheduleController::class, 'validateIndividual'])->name('validate-individual');
+            Route::post('/', [ScheduleController::class, 'store'])->name('store');
             Route::get('/massive', [ScheduleController::class, 'massive'])->name('massive');
             Route::post('/massive/validate', [ScheduleController::class, 'validateMassive'])->name('validate-massive');
             Route::post('/massive', [ScheduleController::class, 'storeMassive'])->name('store-massive');
@@ -181,12 +198,14 @@ Route::middleware([
             Route::get('/{operation}/group-details', [ScheduleController::class, 'groupDetails'])->name('group-details');
             Route::get('/{operation}/modify-data', [ScheduleController::class, 'modifyData'])->name('modify-data');
             Route::post('/{operation}/modify', [ScheduleController::class, 'modifySchedule'])->name('modify');
+            Route::delete('/{operation}', [ScheduleController::class, 'destroy'])->name('destroy');
         });
 
         // Operación del día y recorridos (rama hugo). Las rutas fijas van antes de {operation}.
         Route::prefix('operations')->name('operations.')->group(function () {
             Route::get('/', [OperationController::class, 'index'])->name('index');
             Route::get('/monitoring', [OperationController::class, 'monitoring'])->name('monitoring');
+            Route::get('/history', [OperationController::class, 'history'])->name('history');
             Route::get('/gps-polling', [OperationController::class, 'gpsPolling'])->name('gps-polling');
             Route::post('/{operation}/start', [OperationController::class, 'start'])->name('start');
             Route::get('/{operation}/tracking', [OperationController::class, 'tracking'])->name('tracking');

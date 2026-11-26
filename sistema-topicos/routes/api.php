@@ -13,11 +13,6 @@ Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
-/*
- * API de la app móvil del conductor (Avance 08) → /api/mobile/...
- * Login con el correo y contraseña del módulo de Personal; token de Sanctum.
- * Contrato: mobile_conductor/API_CONTRACT.md
- */
 Route::prefix('mobile')->name('mobile.')->group(function () {
     Route::post('login', [MobileAuthController::class, 'login'])->middleware('throttle:10,1')->name('login');
 
@@ -28,6 +23,7 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
         Route::get('schedules', [MobileScheduleController::class, 'index'])->name('schedules.index');
         Route::get('schedules/today', [MobileScheduleController::class, 'today'])->name('schedules.today');
         Route::get('schedules/{operation}/today', [MobileScheduleController::class, 'show'])->name('schedules.show');
+        Route::post('schedules/{operation}/attendance', [MobileScheduleController::class, 'markAttendance'])->name('schedules.attendance');
 
         Route::get('routes', [MobileRouteController::class, 'index'])->name('routes.index');
         Route::post('routes', [MobileRouteController::class, 'store'])->name('routes.store');
@@ -37,11 +33,6 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
     });
 });
 
-/*
- * API de la app móvil del ciudadano (Avance 09) → /api/citizen/...
- * Cuentas propias (tabla citizens) con token de Sanctum.
- * Contrato: mobile_ciudadano/API_CONTRACT.md
- */
 Route::prefix('citizen')->name('citizen.')->group(function () {
     Route::post('register', [CitizenAuthController::class, 'register'])->middleware('throttle:10,1')->name('register');
     Route::post('login', [CitizenAuthController::class, 'login'])->middleware('throttle:10,1')->name('login');

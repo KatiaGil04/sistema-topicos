@@ -16,9 +16,6 @@ use App\Models\Zone;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * API de la app móvil del conductor (Avance 08): /api/mobile/...
- */
 class MobileApiTest extends TestCase
 {
     use RefreshDatabase;
@@ -146,8 +143,8 @@ class MobileApiTest extends TestCase
     {
         $today = $this->operation();
         $this->operation(['date' => today()->addDays(2)]);
-        $this->operation(['date' => today()->subDay()]); // pasada: no aparece
-        $this->operation(['date' => today()->addDay(), 'driver_id' => $this->helperOne->id]); // otro conductor
+        $this->operation(['date' => today()->subDay()]);
+        $this->operation(['date' => today()->addDay(), 'driver_id' => $this->helperOne->id]);
         OperationCrew::where('operation_id', Operation::latest('id')->value('id'))->where('role', 'Conductor')->update(['personnel_id' => $this->helperOne->id]);
 
         $response = $this->getJson('/api/mobile/schedules', $this->auth())->assertOk();
@@ -202,7 +199,6 @@ class MobileApiTest extends TestCase
         $this->assertSame(Operation::STATUS_IN_PROGRESS, $op->fresh()->status);
         $this->assertNotNull($op->fresh()->real_start_time);
 
-        // Reintento: devuelve el mismo recorrido sin error.
         $this->postJson('/api/mobile/routes', ['schedule_id' => $op->id], $headers)->assertOk()->assertJsonPath('route.id', $op->id);
 
         $this->postJson("/api/mobile/routes/{$op->id}/points", ['points' => [
@@ -211,7 +207,6 @@ class MobileApiTest extends TestCase
         ]], $headers)->assertOk()->assertJsonPath('saved', 2);
 
         $this->assertSame(2, OperationGpsPoint::where('operation_id', $op->id)->count());
-        // 11:00 UTC = 06:00 en Lima (config app.timezone).
         $this->assertSame('06:00:00', OperationGpsPoint::where('operation_id', $op->id)->orderBy('recorded_at')->first()->recorded_at->format('H:i:s'));
 
         $this->postJson("/api/mobile/routes/{$op->id}/finish", ['observation' => ''], $headers)->assertStatus(422);
@@ -223,7 +218,6 @@ class MobileApiTest extends TestCase
         $this->assertSame(Operation::STATUS_FINISHED, $op->fresh()->status);
         $this->assertNotNull($op->fresh()->real_end_time);
 
-        // Puntos que llegan tarde ya no se aceptan.
         $this->postJson("/api/mobile/routes/{$op->id}/points", ['points' => [['latitude' => 1, 'longitude' => 1]]], $headers)->assertStatus(422);
 
         $this->getJson('/api/mobile/routes', $headers)->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $op->id);
@@ -240,6 +234,48 @@ class MobileApiTest extends TestCase
         $this->postJson('/api/mobile/routes', ['schedule_id' => $op->id], $this->auth())
             ->assertStatus(422)
             ->assertJsonPath('message', 'Solo puedes iniciar el recorrido el día programado.');
+    }
+
+    public function test_driver_marks_own_attendance_from_the_app(): void
+    {
+        $op = $this->operation();
+        OperationCrew::where('operation_id', $op->id)->where('personnel_id', $this->driver->id)->update(['attendance_status' => 'pendiente']);
+        $headers = $this->auth();
+
+        $this->getJson('/api/mobile/schedules/today', $headers)
+            ->assertOk()
+            ->assertJsonPath('attendance.0.status', 'pending')
+            ->assertJsonPath('attendance.1.full_name', 'Carlos López')
+            ->assertJsonPath('can_mark_attendance', true);
+
+        $this->postJson("/api/mobile/schedules/{$op->id}/attendance", [], $headers)
+            ->assertOk()
+            ->assertJsonPath('attendance.0.status', 'present')
+            ->assertJsonPath('can_mark_attendance', false);
+
+        $this->assertDatabaseHas('attendances', [
+            'personnel_id' => $this->driver->id,
+            'shift_id' => $op->shift_id,
+            'status' => Attendance::STATUS_PRESENT,
+            'type' => Attendance::TYPE_ENTRY,
+        ]);
+        $this->assertSame(1, Attendance::count());
+
+        $this->postJson("/api/mobile/schedules/{$op->id}/attendance", [], $headers)->assertStatus(422);
+    }
+
+    public function test_attendance_only_on_the_day_and_for_own_open_schedules(): void
+    {
+        $tomorrow = $this->operation(['date' => today()->addDay()]);
+        $finished = $this->operation(['status' => Operation::STATUS_FINISHED]);
+        $other = $this->operation(['driver_id' => $this->helperOne->id]);
+        OperationCrew::where('operation_id', $other->id)->where('role', 'Conductor')->update(['personnel_id' => $this->helperOne->id]);
+        $headers = $this->auth();
+
+        $this->postJson("/api/mobile/schedules/{$tomorrow->id}/attendance", [], $headers)->assertStatus(422);
+        $this->postJson("/api/mobile/schedules/{$finished->id}/attendance", [], $headers)->assertStatus(422);
+        $this->postJson("/api/mobile/schedules/{$other->id}/attendance", [], $headers)->assertNotFound();
+        $this->assertSame(0, Attendance::count());
     }
 
     public function test_driver_cannot_see_or_touch_other_drivers_routes(): void

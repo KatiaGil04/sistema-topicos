@@ -33,7 +33,6 @@ class BrandRequest extends FormRequest
         return [
             'name' => $nameRules,
             'description' => ['nullable', 'string', 'max:500'],
-            // La imagen es opcional, como pide la guía: una marca puede registrarse sin logo.
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'status' => ['required', Rule::in([Brand::STATUS_ACTIVE, Brand::STATUS_INACTIVE])],
         ];

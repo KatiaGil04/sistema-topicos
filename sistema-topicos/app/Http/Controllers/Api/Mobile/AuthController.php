@@ -14,10 +14,6 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
-/**
- * Acceso de la app móvil del conductor (Avance 08). Entra con el correo y la contraseña
- * del módulo de Personal, o con su usuario del panel si el DNI coincide (ver authenticate()).
- */
 class AuthController extends Controller
 {
     public function login(Request $request): JsonResponse
@@ -38,12 +34,6 @@ class AuthController extends Controller
         ]);
     }
 
-    /**
-     * Acepta dos tipos de cuenta y siempre devuelve el registro de Personal del conductor:
-     *  1. Correo y contraseña del módulo Gestión de personal (tabla personnels).
-     *  2. Correo y contraseña de un usuario del panel (Gestión de usuarios) cuyo DNI
-     *     corresponde a un personal de tipo Conductor.
-     */
     private function authenticate(string $email, string $password): Personnel
     {
         $personnel = Personnel::with('personnelType')->where('email', $email)->first();
@@ -95,10 +85,8 @@ class AuthController extends Controller
         return response()->noContent();
     }
 
-    /** Perfil del conductor: datos personales, licencia, contrato vigente y resumen de recorridos. */
     public function me(Request $request): JsonResponse
     {
-        /** @var Personnel $personnel */
         $personnel = $request->user()->load(['personnelType', 'driverProfile']);
 
         $license = $personnel->driverProfile;

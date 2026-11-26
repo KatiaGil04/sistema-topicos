@@ -1,14 +1,3 @@
-/**
- * HTML del mapa (Leaflet embebido, sin CDN ni API key) que se carga en un WebView.
- * Misma base que la app del conductor, con tres modos para el ciudadano:
- *
- * - 'zone'   → todas las zonas (gris) y la seleccionada resaltada, con su nombre.
- *              Tocar una zona la selecciona (mensaje 'zoneTap').
- * - 'live'   → recorrido en curso: trazo, camión en la última posición y punto de inicio.
- * - 'replay' → recorrido finalizado: trazo con marcador verde (inicio) y rojo (fin).
- *
- * En todos se puede mostrar "Tu ubicación" (punto azul).
- */
 import { DEFAULT_MAP_CENTER } from '../../config';
 import { LEAFLET_CSS, LEAFLET_JS } from './leafletAssets';
 
@@ -23,7 +12,6 @@ export const MAP_COLORS = {
   end: '#D32F2F',
 };
 
-// Ícono de camión (Material Design Icons "truck", licencia Apache 2.0).
 const TRUCK_SVG =
   '<svg viewBox="0 0 24 24" width="20" height="20"><path fill="#fff" d="M18,18.5A1.5,1.5 0 0,1 16.5,17A1.5,1.5 0 0,1 18,15.5A1.5,1.5 0 0,1 19.5,17A1.5,1.5 0 0,1 18,18.5M19.5,9.5L21.46,12H17V9.5M6,18.5A1.5,1.5 0 0,1 4.5,17A1.5,1.5 0 0,1 6,15.5A1.5,1.5 0 0,1 7.5,17A1.5,1.5 0 0,1 6,18.5M20,8H17V4H3C1.89,4 1,4.89 1,6V17H3A3,3 0 0,0 6,20A3,3 0 0,0 9,17H15A3,3 0 0,0 18,20A3,3 0 0,0 21,17H23V12L20,8Z"/></svg>';
 
@@ -63,7 +51,6 @@ export function buildMapHtml(): string {
   var map = L.map('map', { zoomControl: false, attributionControl: true })
     .setView([${DEFAULT_MAP_CENTER.latitude}, ${DEFAULT_MAP_CENTER.longitude}], 14);
 
-  // OpenStreetMap (mismo mapa que el módulo de Zonas del panel); Esri como respaldo.
   var TILE_SERVERS = [
     { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', opts: { maxZoom: 19, attribution: '&copy; OpenStreetMap' } },
     { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', opts: { maxZoom: 19, attribution: 'Tiles &copy; Esri' } }
@@ -129,7 +116,6 @@ export function buildMapHtml(): string {
       L.marker([data.user.latitude, data.user.longitude], { zIndexOffset: 900, icon: L.divIcon({ className: '', html: '<div class="user"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(markers);
     }
 
-    // Se encuadra la primera vez y cada vez que cambia lo principal (otra zona u otro recorrido).
     var key = data.mode + ':' + (data.fitKey || '');
     if (key !== fitKey) { fitKey = key; window.recenter(); }
   };

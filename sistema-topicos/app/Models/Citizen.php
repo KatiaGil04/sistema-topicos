@@ -8,10 +8,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
-/**
- * Ciudadano registrado desde la app móvil (Avance 09). Se autentica con token de Sanctum
- * en /api/citizen/...; no tiene acceso al panel web.
- */
 class Citizen extends Authenticatable
 {
     use HasApiTokens, HasFactory;

@@ -842,6 +842,13 @@ return [
                     'can' => 'vehicles.view',
                     'icon' => 'bi bi-truck-front-fill',
                 ],
+                [
+                    'text' => 'Mantenimiento',
+                    'route' => 'admin.maintenances.index',
+                    'can' => 'maintenances.view',
+                    'icon' => 'bi bi-tools',
+                    'active' => ['admin/maintenances', 'admin/maintenances/*'],
+                ],
             ],
         ],
         [
@@ -911,6 +918,13 @@ return [
                     'can' => 'operations.view',
                     'icon' => 'bi bi-broadcast',
                     'active' => ['operations/monitoring*'],
+                ],
+                [
+                    'text' => 'Historial de recorridos',
+                    'route' => 'admin.operations.history',
+                    'can' => 'operations.view',
+                    'icon' => 'bi bi-clock-history',
+                    'active' => ['operations/history*'],
                 ],
             ],
         ],

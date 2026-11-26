@@ -12,14 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/**
- * Permisos por defecto de un tipo de usuario.
- *
- * Son una PLANTILLA: se copian al usuario cuando se le asigna el tipo (al crearlo o al
- * cambiarle el tipo). Guardar aquí NO modifica a los usuarios que ya tienen el tipo,
- * así se respetan los permisos que se les personalizaron. Para traer los nuevos permisos
- * a un usuario existente, en su pantalla de permisos está el botón "Permisos del tipo".
- */
 class UserTypePermissionController extends Controller
 {
     public function edit(UserType $userType): View
