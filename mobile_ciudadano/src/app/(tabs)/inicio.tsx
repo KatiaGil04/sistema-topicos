@@ -1,4 +1,3 @@
-/** Pantalla 3 — Mis programaciones: recojos programados en mi zona, por mes. */
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';

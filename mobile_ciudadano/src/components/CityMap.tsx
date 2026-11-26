@@ -1,7 +1,3 @@
-/**
- * Mapa de la app del ciudadano: Leaflet + OpenStreetMap dentro de un WebView
- * (ver map/mapHtml.ts). No necesita API key y funciona igual en Expo Go y en el APK.
- */
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, type ComponentType, type Ref } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { WebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
@@ -10,7 +6,6 @@ import { colors } from '../theme';
 import { buildMapHtml } from './map/mapHtml';
 import { Icon } from './ui';
 
-// Los tipos de react-native-webview 14 resuelven sus props a `never` con React 19; solo se corrige el tipado.
 type WebViewRef = { injectJavaScript(script: string): void };
 const Web = WebView as unknown as ComponentType<WebViewProps & { ref?: Ref<WebViewRef> }>;
 
@@ -27,16 +22,11 @@ export interface LatLng {
 
 interface Props {
   mode: 'zone' | 'live' | 'replay';
-  /** Zona resaltada. */
   zone?: Zone | null;
-  /** Mostrar el nombre de la zona sobre el polígono. */
   showZoneLabel?: boolean;
-  /** Otras zonas (modo 'zone'), en gris y seleccionables. */
   zones?: Zone[];
   points?: LatLng[];
-  /** "Tu ubicación". */
   user?: LatLng | null;
-  /** Cambiar este valor vuelve a encuadrar el mapa. */
   fitKey?: string | number;
   onZoneTap?: (id: number) => void;
   showRecenterButton?: boolean;

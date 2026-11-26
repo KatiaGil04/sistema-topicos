@@ -17,8 +17,6 @@
 
     <div class="mb-3">
         <label for="color-picker" class="form-label">Código del color (RGB) <span class="text-danger">*</span></label>
-        {{-- El propio selector ES el campo del formulario (name="rgb_code"): lo que se ve
-             seleccionado es exactamente lo que se envía, sin un segundo campo que sincronizar. --}}
         <div class="crud-color-field">
             <input type="color" id="color-picker" name="rgb_code" class="form-control form-control-color" required>
             <span id="color-picker-value" class="crud-color-value">#104CAD</span>
@@ -49,7 +47,7 @@
 </x-admin.crud-modal>
 
 <script>
-    window._AdminLTE_Ready(() => {
+    document.addEventListener('DOMContentLoaded', () => {
         const modal = document.getElementById('color-modal');
         const picker = document.getElementById('color-picker');
         const value = document.getElementById('color-picker-value');
@@ -58,8 +56,6 @@
 
         picker.addEventListener('input', sync);
 
-        // 'shown.bs.modal' se dispara DESPUÉS de que crud.js terminó de rellenar el campo
-        // (en 'show.bs.modal'), así que aquí el picker ya trae el valor correcto en cualquier modo.
         modal.addEventListener('shown.bs.modal', sync);
     });
 </script>

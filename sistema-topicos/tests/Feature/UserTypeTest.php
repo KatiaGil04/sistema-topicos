@@ -9,10 +9,6 @@ use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * Tipos de usuario configurables: sus permisos son una plantilla que se copia al usuario
- * al asignarle el tipo; cambiarlos después no afecta a quienes ya lo tienen.
- */
 class UserTypeTest extends TestCase
 {
     use RefreshDatabase;
@@ -104,38 +100,28 @@ class UserTypeTest extends TestCase
         $this->assertModelMissing($empty);
     }
 
-    /**
-     * El requisito completo: asignar copia; cambiar el tipo no altera a usuarios existentes
-     * (ni a los personalizados); un usuario nuevo recibe los permisos actualizados.
-     */
     public function test_type_permissions_are_a_template_copied_on_assignment(): void
     {
         $type = $this->typeWith(['colors.view', 'brands.view']);
 
-        // 1. Usuario creado con el tipo: recibe sus permisos.
         $this->ajax()->post(route('admin.users.store'), $this->userPayload($type, '45879632', 'ana@rsu.pe'))->assertOk();
         $first = User::where('email', 'ana@rsu.pe')->firstOrFail();
         $this->assertEqualsCanonicalizing(['colors.view', 'brands.view'], $first->permissions()->pluck('name')->all());
 
-        // 2. Se le personaliza un permiso extra solo a él.
         $this->ajax()->put(route('admin.users.permissions.update', $first), ['permissions' => ['colors.view', 'brands.view', 'vehicles.view']])->assertOk();
 
-        // 3. Se cambian los permisos del TIPO.
         $this->get(route('admin.user-types.permissions.edit', $type))->assertOk()->assertSee('conservan sus permisos actuales', false);
         $this->ajax()->put(route('admin.user-types.permissions.update', $type), ['permissions' => ['zones.view', 'shifts.view']])
             ->assertOk()
             ->assertJsonPath('success', true);
         $this->assertEqualsCanonicalizing(['zones.view', 'shifts.view'], $type->permissions()->pluck('name')->all());
 
-        // El usuario existente conserva sus permisos (incluido el personalizado).
         $this->assertEqualsCanonicalizing(['colors.view', 'brands.view', 'vehicles.view'], $first->fresh()->permissions()->pluck('name')->all());
 
-        // 4. Un usuario nuevo con el tipo recibe los permisos actualizados.
         $this->ajax()->post(route('admin.users.store'), $this->userPayload($type, '41234567', 'luis@rsu.pe'))->assertOk();
         $second = User::where('email', 'luis@rsu.pe')->firstOrFail();
         $this->assertEqualsCanonicalizing(['zones.view', 'shifts.view'], $second->permissions()->pluck('name')->all());
 
-        // 5. Y a un usuario existente al que se le ASIGNA el tipo también le llegan los actuales.
         $other = $this->typeWith(['incidents.view'], 'Operador de prueba');
         $third = User::factory()->create(['user_type_id' => $other->id]);
         $third->applyTypePermissions();

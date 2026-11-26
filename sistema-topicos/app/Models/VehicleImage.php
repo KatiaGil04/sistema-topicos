@@ -11,8 +11,8 @@ class VehicleImage extends Model
 
     protected $fillable = [
         'vehicle_id',
-        'image',     // ruta relativa dentro del disco "public"
-        'profile',   // true = imagen principal (de perfil) del vehículo
+        'image',
+        'profile',
         'position',
     ];
 

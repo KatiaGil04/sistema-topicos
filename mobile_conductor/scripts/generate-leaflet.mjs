@@ -1,6 +1,3 @@
-// Genera src/components/map/leafletAssets.ts con Leaflet embebido (JS + CSS) para que
-// el mapa no dependa de descargar la librería de un CDN. Ejecutar tras actualizar leaflet:
-//   node scripts/generate-leaflet.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const js = readFileSync('node_modules/leaflet/dist/leaflet.js', 'utf8').replace(/<\/script/gi, '<\\/script');

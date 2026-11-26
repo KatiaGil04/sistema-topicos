@@ -11,10 +11,6 @@ import type {
 } from './types';
 import type { RsuApi } from './index';
 
-/**
- * Implementación real: llama a la API de Laravel.
- * Cada método corresponde a una ruta de API_CONTRACT.md.
- */
 export const httpApi: RsuApi = {
   login: (email, password, deviceName) =>
     request<LoginResponse>('POST', '/login', { email, password, device_name: deviceName }),
@@ -27,6 +23,8 @@ export const httpApi: RsuApi = {
 
   getToday: (scheduleId) =>
     request<TodaySchedule>('GET', scheduleId ? `/schedules/${scheduleId}/today` : '/schedules/today'),
+
+  markAttendance: (scheduleId) => request<TodaySchedule>('POST', `/schedules/${scheduleId}/attendance`),
 
   startRoute: (scheduleId, startedAt) =>
     request<StartRouteResponse>('POST', '/routes', { schedule_id: scheduleId, started_at: startedAt }),

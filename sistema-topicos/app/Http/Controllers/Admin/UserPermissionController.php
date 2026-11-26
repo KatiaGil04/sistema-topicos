@@ -13,10 +13,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/**
- * Pantalla "Permisos de Usuario" (Avance 07): marca qué acciones puede hacer cada usuario.
- * Los usuarios con tipo de acceso total (Administrador) pueden todo aunque no tengan nada marcado.
- */
 class UserPermissionController extends Controller
 {
     public function edit(User $user): View
@@ -27,17 +23,12 @@ class UserPermissionController extends Controller
         return view('admin.users.permissions', [
             'user' => $user,
             'modules' => self::permissionModules(),
-            // Administrador: bloqueado y todo marcado, porque siempre tiene acceso completo.
             'locked' => $locked,
             'selected' => $locked ? PermissionRegistry::names() : $user->permissions()->pluck('name')->all(),
             'typeDefaults' => $user->userType?->permissions()->pluck('name')->all() ?? [],
         ]);
     }
 
-    /**
-     * Módulo → grupos → permisos, en el orden del catálogo y solo con permisos que existen en la BD.
-     * También la usa la pantalla de permisos por tipo de usuario.
-     */
     public static function permissionModules(): Collection
     {
         $permissions = Permission::orderBy('sort')->get()->keyBy('name');

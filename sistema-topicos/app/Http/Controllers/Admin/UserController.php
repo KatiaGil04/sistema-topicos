@@ -13,13 +13,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
-/**
- * Gestión de usuarios del sistema (Avance 07). Mismo patrón que Vehículos:
- * listado por AJAX (AdminCrud.initListing), modal genérico async y baja lógica.
- */
 class UserController extends Controller
 {
-    /** Disco y carpeta de las fotos de perfil (la misma columna profile_photo_path de Jetstream). */
     private const PHOTO_DISK = 'public';
 
     private const PHOTO_FOLDER = 'profile-photos';
@@ -45,12 +40,10 @@ class UserController extends Controller
         $data = $request->safe()->except('photo');
 
         $user = new User($data);
-        // Creado por un administrador: no necesita verificar su correo.
         $user->forceFill(['email_verified_at' => now()])->save();
 
         $this->storePhoto($request, $user);
 
-        // Perfil: el usuario arranca con los permisos por defecto de su tipo.
         $user->applyTypePermissions();
 
         return $this->respond($request, 'Usuario registrado correctamente.', $user);
@@ -61,7 +54,6 @@ class UserController extends Controller
         $data = $request->safe()->except('photo');
 
         if (empty($data['password'])) {
-            // Sin contraseña nueva: se conserva la actual.
             unset($data['password']);
         }
 
@@ -72,12 +64,10 @@ class UserController extends Controller
 
         $user->update($data);
 
-        // Al cambiar de tipo se cargan los permisos del nuevo perfil (los personalizados se pierden).
         if ($typeChanged) {
             $user->load('userType')->applyTypePermissions();
         }
 
-        // Reemplaza la foto anterior; sin archivo nuevo se conserva la que tenía.
         $this->storePhoto($request, $user);
 
         return $this->respond(
@@ -89,10 +79,6 @@ class UserController extends Controller
         );
     }
 
-    /**
-     * Baja lógica: un usuario inactivo no puede iniciar sesión y, si estaba conectado,
-     * sale en su siguiente acción. Se conserva su historial (cambios, incidencias...).
-     */
     public function toggleStatus(Request $request, User $user): JsonResponse|RedirectResponse
     {
         $newStatus = $user->isActive() ? User::STATUS_INACTIVE : User::STATUS_ACTIVE;
@@ -113,10 +99,6 @@ class UserController extends Controller
         );
     }
 
-    /**
-     * Eliminación física. Sus registros de historial (cambios de programación, incidencias)
-     * se conservan sin autor (FK con nullOnDelete). Para conservarlo, usa la baja lógica.
-     */
     public function destroy(Request $request, User $user): JsonResponse|RedirectResponse
     {
         if ($request->user()->is($user)) {
@@ -139,7 +121,6 @@ class UserController extends Controller
         return $this->respond($request, 'Usuario eliminado correctamente.', null);
     }
 
-    /** Guarda la foto nueva (si se envió) y borra la anterior del disco. */
     private function storePhoto(Request $request, User $user): void
     {
         if (! $request->hasFile('photo')) {
@@ -156,7 +137,6 @@ class UserController extends Controller
         }
     }
 
-    /** No se puede desactivar ni quitarse el acceso total a uno mismo desde aquí. */
     private function ensureNotSelfLockout(Request $request, User $user, int $newStatus, int $newTypeId): void
     {
         if (! $request->user()->is($user)) {
@@ -172,7 +152,6 @@ class UserController extends Controller
         }
     }
 
-    /** Siempre debe quedar al menos un usuario activo con acceso total (Administrador). */
     private function ensureAnotherFullAccessUser(User $user, int $newStatus, ?int $newTypeId): void
     {
         if (! $user->hasFullAccess() || ! $user->isActive()) {
@@ -216,8 +195,6 @@ class UserController extends Controller
             'full_access' => $user->hasFullAccess(),
             'permissions_count' => $user->permissions_count ?? $user->permissions()->count(),
             'status' => (int) ($user->status ?? User::STATUS_ACTIVE),
-            // asset() arma la URL con la dirección con la que se abrió la página (localhost, 127.0.0.1
-            // o la IP de la PC). Storage::url() usaba APP_URL fijo y la foto no cargaba con otra dirección.
             'photo_url' => $user->profile_photo_path
                 ? asset('storage/'.$user->profile_photo_path)
                 : null,

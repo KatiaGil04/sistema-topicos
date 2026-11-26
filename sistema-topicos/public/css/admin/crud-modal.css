@@ -1,9 +1,7 @@
-/* Ancho del modal: antes el selector apuntaba al elemento equivocado y no se aplicaba. */
 .crud-modal-dialog {
     --bs-modal-width: 28rem;
 }
 
-/* El modal de personal tiene muchos campos (incluye datos de conductor): se ensancha. */
 #personnel-modal .crud-modal-dialog {
     --bs-modal-width: 46rem;
 }
@@ -23,7 +21,6 @@
     overflow: hidden;
 }
 
-/* El formulario envuelve cuerpo y pie: debe ser flex para que el cuerpo haga scroll. */
 .crud-modal > form {
     display: flex;
     flex-direction: column;
@@ -208,9 +205,6 @@
     }
 }
 
-/* =====================================================================
-   Select2 Integrado en Modales CRUD (Tema adaptativo Claro / Oscuro)
-   ===================================================================== */
 .crud-modal .select2-container,
 .modal[data-crud-modal] .select2-container {
     width: 100% !important;
@@ -266,7 +260,6 @@
     opacity: 0.85;
 }
 
-/* Validación is-invalid para Select2 */
 select.is-invalid + .select2-container--default .select2-selection--single {
     border-color: #dc3545 !important;
 }
@@ -276,7 +269,6 @@ select.is-invalid + .select2-container--default.select2-container--open .select2
     box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25) !important;
 }
 
-/* Dropdown de Select2 (abierto dentro o fuera del modal) */
 .select2-container--open {
     z-index: 1060 !important;
 }

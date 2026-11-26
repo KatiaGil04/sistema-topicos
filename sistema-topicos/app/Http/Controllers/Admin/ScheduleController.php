@@ -87,7 +87,12 @@ class ScheduleController extends Controller
 
             $operations = $query->get();
 
-            $data = $operations->map(function (Operation $op) {
+            $user = $request->user();
+            $canEdit = ! $user || $user->can('scheduling.edit');
+            $canDelete = ! $user || $user->can('scheduling.delete');
+            $canFinish = ! $user || $user->can('operations.manage');
+
+            $data = $operations->map(function (Operation $op) use ($canEdit, $canDelete, $canFinish) {
                 $driver = $op->driverCrew();
                 $driverName = $driver ? $driver->person_name : '—';
                 $assistantsName = $op->assistantsText() ?: '—';
@@ -119,9 +124,26 @@ class ScheduleController extends Controller
                     '<button type="button" class="btn btn-sm btn-outline-info btn-view-group" data-id="'.$op->id.'" title="Detalles del Grupo">'.
                         '<i class="bi bi-eye"></i>'.
                     '</button>'.
-                    '<button type="button" class="btn btn-sm btn-outline-primary btn-modify-schedule" data-id="'.$op->id.'" title="Modificar Programación">'.
-                        '<i class="bi bi-pencil-square"></i>'.
-                    '</button>'.
+                    ($op->isInProgress() && $canFinish
+                        ? '<button type="button" class="btn btn-sm btn-outline-success btn-finish-schedule" data-url="'.route('admin.operations.finish', $op).'" data-code="'.e($op->code).'" title="Finalizar Programación">'.
+                            '<i class="bi bi-flag-fill"></i>'.
+                          '</button>'
+                        : '').
+                    ($op->isLocked()
+                        // Indicación del docente: iniciadas, finalizadas o canceladas no se modifican ni eliminan.
+                        ? '<span class="btn btn-sm btn-outline-secondary disabled" title="'.e($op->lockedMessage()).'">'.
+                            '<i class="bi bi-lock-fill"></i>'.
+                          '</span>'
+                        : ($canEdit
+                            ? '<button type="button" class="btn btn-sm btn-outline-primary btn-modify-schedule" data-id="'.$op->id.'" title="Modificar Programación">'.
+                                '<i class="bi bi-pencil-square"></i>'.
+                              '</button>'
+                            : '').
+                          ($canDelete
+                            ? '<button type="button" class="btn btn-sm btn-outline-danger btn-delete-schedule" data-id="'.$op->id.'" data-code="'.e($op->code).'" title="Eliminar Programación">'.
+                                '<i class="bi bi-trash"></i>'.
+                              '</button>'
+                            : '')).
                 '</div>';
 
                 return [
@@ -138,6 +160,7 @@ class ScheduleController extends Controller
                     'driver' => $driverName,
                     'assistants' => $assistantsName,
                     'group_name' => $op->personnelGroup?->name ?? 'Grupo Operativo',
+                    'is_locked' => $op->isLocked(),
                     'actions' => $actionsHtml,
                 ];
             });
@@ -614,100 +637,12 @@ class ScheduleController extends Controller
                         continue;
                     }
 
-                    $shiftName = $group->shift ? "{$group->shift->name} ({$group->shift->start_time} - {$group->shift->end_time})" : 'General';
-                    $vehicleName = $group->vehicle ? ($group->vehicle->code.' - '.$group->vehicle->plate) : 'Vehículo Asignado';
-                    $zoneName = $group->zone?->name ?? 'Zona General';
-
-                    // Buscar si ya existe una operación para este día y grupo/zona
-                    // whereDate: compara solo la fecha (en SQLite la columna guarda también la hora y no coincidía).
-                    $operation = Operation::whereDate('date', $dateStr)
-                        ->where(function ($q) use ($group, $zoneName) {
-                            $q->where('personnel_group_id', $group->id)
-                                ->orWhere('zone', $zoneName);
-                        })
-                        ->where('shift', $shiftName)
-                        ->first();
-
-                    if ($operation) {
-                        // No sobrescribir operaciones en curso o finalizadas
-                        if (in_array($operation->status, [Operation::STATUS_IN_PROGRESS, Operation::STATUS_FINISHED], true)) {
-                            continue;
-                        }
-
-                        $operation->update([
-                            'personnel_group_id' => $group->id,
-                            'shift_id' => $group->shift_id,
-                            'zone_id' => $group->zone_id,
-                            'vehicle_id' => $group->vehicle_id,
-                            'vehicle' => $vehicleName,
-                            'vehicle_status' => 'disponible',
-                            'scheduled_start_time' => $group->shift?->start_time ? substr($group->shift->start_time, 0, 5) : '06:00',
-                            'scheduled_end_time' => $group->shift?->end_time ? substr($group->shift->end_time, 0, 5) : '14:00',
-                            'status' => Operation::STATUS_SCHEDULED,
-                        ]);
-
-                        $updatedCount++;
-                    } else {
-                        $operation = Operation::create([
-                            'personnel_group_id' => $group->id,
-                            'date' => $dateStr,
-                            'shift' => $shiftName,
-                            'shift_id' => $group->shift_id,
-                            'zone' => $zoneName,
-                            'zone_id' => $group->zone_id,
-                            'route_name' => "Recorrido {$zoneName}",
-                            'vehicle' => $vehicleName,
-                            'vehicle_id' => $group->vehicle_id,
-                            'vehicle_status' => 'disponible',
-                            'status' => Operation::STATUS_SCHEDULED,
-                            'scheduled_start_time' => $group->shift?->start_time ? substr($group->shift->start_time, 0, 5) : '06:00',
-                            'scheduled_end_time' => $group->shift?->end_time ? substr($group->shift->end_time, 0, 5) : '14:00',
-                        ]);
-
+                    $result = $this->upsertOperationForDay($group, $dateStr, $driver, $asst1, $asst2);
+                    if ($result === 'created') {
                         $createdCount++;
+                    } elseif ($result === 'updated') {
+                        $updatedCount++;
                     }
-
-                    // Sincronizar tripulación (OperationCrew)
-                    $operation->crews()->delete();
-
-                    if ($driver) {
-                        OperationCrew::create([
-                            'operation_id' => $operation->id,
-                            'personnel_id' => $driver->id,
-                            'person_name' => "{$driver->first_name} {$driver->last_name}",
-                            'dni' => $driver->dni,
-                            'role' => 'Conductor',
-                            'attendance_status' => 'asistio',
-                            'is_active' => true,
-                        ]);
-                    }
-
-                    if ($asst1) {
-                        OperationCrew::create([
-                            'operation_id' => $operation->id,
-                            'personnel_id' => $asst1->id,
-                            'person_name' => "{$asst1->first_name} {$asst1->last_name}",
-                            'dni' => $asst1->dni,
-                            'role' => 'Ayudante',
-                            'attendance_status' => 'asistio',
-                            'is_active' => true,
-                        ]);
-                    }
-
-                    if ($asst2) {
-                        OperationCrew::create([
-                            'operation_id' => $operation->id,
-                            'personnel_id' => $asst2->id,
-                            'person_name' => "{$asst2->first_name} {$asst2->last_name}",
-                            'dni' => $asst2->dni,
-                            'role' => 'Ayudante',
-                            'attendance_status' => 'asistio',
-                            'is_active' => true,
-                        ]);
-                    }
-
-                    // Sincronizar asistencia real por fecha y turno (refleja asistencias/faltas y doble turno)
-                    $operation->syncCrewAttendances();
                 }
             }
         });
@@ -724,6 +659,463 @@ class ScheduleController extends Controller
         }
 
         return redirect()->route('admin.schedules.index')->with('success', $message);
+    }
+
+    /**
+     * Nueva programación individual (Avance 04 – 2) Nueva Programación): fecha de inicio, fecha de fin
+     * y grupo de personal. El grupo trae conductor, ayudantes y días, que se pueden cambiar.
+     */
+    public function create(): View
+    {
+        $groups = PersonnelGroup::active()
+            ->with(['shift', 'zone', 'vehicle'])
+            ->orderBy('name')
+            ->get();
+
+        $drivers = Personnel::active()
+            ->whereHas('personnelType', fn ($q) => $q->where('name', PersonnelType::DRIVER_NAME))
+            ->orderBy('first_name')
+            ->get();
+
+        $assistants = Personnel::active()
+            ->whereHas('personnelType', fn ($q) => $q->where('name', 'Ayudante'))
+            ->orderBy('first_name')
+            ->get();
+
+        $weekDays = ['lunes' => 'Lunes', 'martes' => 'Martes', 'miercoles' => 'Miércoles', 'jueves' => 'Jueves',
+            'viernes' => 'Viernes', 'sabado' => 'Sábado', 'domingo' => 'Domingo'];
+
+        $groupsData = $groups->mapWithKeys(fn (PersonnelGroup $g) => [$g->id => [
+            'zone' => $g->zone?->name ?? '—',
+            'shift' => $g->shift ? "{$g->shift->name} ({$g->shift->start_time} - {$g->shift->end_time})" : '—',
+            'vehicle' => $g->vehicle ? "{$g->vehicle->code} - {$g->vehicle->plate}" : '—',
+            'driver_id' => $g->driver_id,
+            'assistant1_id' => $g->assistant1_id,
+            'assistant2_id' => $g->assistant2_id,
+            'work_days' => array_values(array_map([self::class, 'normalizeDay'], $g->work_days ?? [])),
+        ]]);
+
+        return view('admin.schedules.create', compact('groups', 'drivers', 'assistants', 'weekDays', 'groupsData'));
+    }
+
+    /**
+     * Botón "Validar Disponibilidad" de la programación individual (AJAX).
+     */
+    public function validateIndividual(Request $request): JsonResponse
+    {
+        $data = $this->validatedIndividualData($request);
+        $result = $this->checkIndividualAvailability($data);
+
+        return response()->json([
+            'is_valid' => $result['errors'] === [],
+            'dates_count' => count($result['dates']),
+            'dates_preview' => array_map(fn ($d) => Carbon::parse($d)->format('d/m/Y'), array_slice($result['dates'], 0, 31)),
+            'holidays_found' => $result['holidays'],
+            'feedback' => $result['feedback'],
+            'summary' => [
+                'errors_count' => count($result['errors']),
+                'warnings_count' => count($result['warnings']),
+                'error_list' => $result['errors'],
+                'warning_list' => $result['warnings'],
+            ],
+        ]);
+    }
+
+    /**
+     * Guarda la programación individual. Se vuelve a validar en el servidor: con inconsistencias no se guarda.
+     */
+    public function store(Request $request): JsonResponse|RedirectResponse
+    {
+        $data = $this->validatedIndividualData($request);
+        $result = $this->checkIndividualAvailability($data);
+
+        if ($result['errors'] !== []) {
+            return response()->json([
+                'message' => 'Existen inconsistencias. Corríjalas y vuelva a validar la disponibilidad antes de guardar.',
+                'errors_list' => $result['errors'],
+            ], 422);
+        }
+
+        $group = PersonnelGroup::with(['shift', 'zone', 'vehicle'])->findOrFail($data['group_id']);
+        $driver = Personnel::find($data['driver_id']);
+        $asst1 = Personnel::find($data['assistant1_id']);
+        $asst2 = ! empty($data['assistant2_id']) ? Personnel::find($data['assistant2_id']) : null;
+
+        $createdCount = 0;
+        $updatedCount = 0;
+
+        DB::transaction(function () use ($result, $group, $driver, $asst1, $asst2, &$createdCount, &$updatedCount) {
+            foreach ($result['dates'] as $dateStr) {
+                $status = $this->upsertOperationForDay($group, $dateStr, $driver, $asst1, $asst2);
+                if ($status === 'created') {
+                    $createdCount++;
+                } elseif ($status === 'updated') {
+                    $updatedCount++;
+                }
+            }
+        });
+
+        $total = $createdCount + $updatedCount;
+        $message = "Programación de {$group->name} registrada: {$total} días ({$createdCount} nuevos, {$updatedCount} actualizados).";
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'redirect' => route('admin.schedules.index'),
+            ]);
+        }
+
+        return redirect()->route('admin.schedules.index')->with('success', $message);
+    }
+
+    /**
+     * Elimina una programación desde el listado (Avance 04). Solo si aún no inició.
+     */
+    public function destroy(Request $request, Operation $operation): JsonResponse|RedirectResponse
+    {
+        if ($operation->isLocked()) {
+            $message = $operation->lockedMessage();
+
+            return $request->wantsJson() || $request->ajax()
+                ? response()->json(['message' => $message], 422)
+                : back()->with('error', $message);
+        }
+
+        $code = $operation->code;
+
+        DB::transaction(function () use ($operation) {
+            $operation->crews()->delete();
+            $operation->substitutions()->delete();
+            $operation->delete();
+        });
+
+        $message = "La programación {$code} fue eliminada.";
+
+        return $request->wantsJson() || $request->ajax()
+            ? response()->json(['success' => true, 'message' => $message])
+            : redirect()->route('admin.schedules.index')->with('success', $message);
+    }
+
+    /**
+     * @return array{start_date: string, end_date: string, group_id: int, driver_id: int, assistant1_id: int, assistant2_id: ?int, work_days: list<string>, con_descanso_feriados: bool}
+     */
+    protected function validatedIndividualData(Request $request): array
+    {
+        $validated = $request->validate([
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'group_id' => ['required', 'exists:personnel_groups,id'],
+            'driver_id' => ['required', 'exists:personnels,id'],
+            'assistant1_id' => ['required', 'exists:personnels,id'],
+            'assistant2_id' => ['nullable', 'exists:personnels,id'],
+            'work_days' => ['required', 'array', 'min:1'],
+            'work_days.*' => ['string', 'in:lunes,martes,miercoles,jueves,viernes,sabado,domingo'],
+            'con_descanso_feriados' => ['nullable'],
+        ], [
+            'start_date.required' => 'La fecha de inicio es obligatoria.',
+            'end_date.required' => 'La fecha de fin es obligatoria.',
+            'end_date.after_or_equal' => 'La fecha de fin no puede ser anterior a la fecha de inicio.',
+            'group_id.required' => 'Debe seleccionar un grupo de personal.',
+            'driver_id.required' => 'Debe seleccionar un conductor.',
+            'assistant1_id.required' => 'Debe seleccionar al menos un ayudante.',
+            'work_days.required' => 'Debe marcar al menos un día de la semana.',
+        ]);
+
+        $validated['con_descanso_feriados'] = $request->boolean('con_descanso_feriados');
+        $validated['assistant2_id'] = $validated['assistant2_id'] ?? null;
+
+        return $validated;
+    }
+
+    /**
+     * Revisa inconsistencias de una programación individual: tripulación repetida, vacaciones,
+     * contratos, cruces con otras programaciones del mismo turno y vehículo ocupado.
+     *
+     * @return array{dates: list<string>, errors: list<string>, warnings: list<string>, holidays: list<array{date: string, name: string}>, feedback: array<string, array{status: string, message: string}>}
+     */
+    protected function checkIndividualAvailability(array $data): array
+    {
+        $group = PersonnelGroup::with(['shift', 'zone', 'vehicle'])->findOrFail($data['group_id']);
+        $startDate = Carbon::parse($data['start_date'])->startOfDay();
+        $endDate = Carbon::parse($data['end_date'])->startOfDay();
+        $workDays = array_map([self::class, 'normalizeDay'], $data['work_days']);
+
+        $errors = [];
+        $warnings = [];
+
+        if ($startDate->lt(today())) {
+            $errors[] = 'La fecha de inicio no puede ser anterior a hoy.';
+        }
+        if ($startDate->diffInDays($endDate) > 92) {
+            $errors[] = 'El rango no puede superar los 3 meses; use la Programación Masiva para periodos mayores.';
+        }
+
+        $holidays = Holiday::active()
+            ->whereBetween('date', [$startDate->format('Y-m-d'), $endDate->format('Y-m-d')])
+            ->orderBy('date')
+            ->get();
+        $holidayDates = $holidays->map(fn ($h) => $h->date->format('Y-m-d'))->all();
+
+        // Días a programar según los días marcados (y feriados si se descansan)
+        $dates = [];
+        foreach (CarbonPeriod::create($startDate, $endDate) as $date) {
+            $dateStr = $date->format('Y-m-d');
+            if (! in_array(self::ISO_DAYS[$date->dayOfWeekIso], $workDays, true)) {
+                continue;
+            }
+            if ($data['con_descanso_feriados'] && in_array($dateStr, $holidayDates, true)) {
+                continue;
+            }
+            $dates[] = $dateStr;
+        }
+        if ($dates === []) {
+            $errors[] = 'En el rango elegido no hay ningún día que coincida con los días de trabajo marcados.';
+        }
+
+        $members = array_filter([
+            'driver' => ['id' => (int) $data['driver_id'], 'label' => 'Conductor'],
+            'assistant1' => ['id' => (int) $data['assistant1_id'], 'label' => 'Ayudante 1'],
+            'assistant2' => $data['assistant2_id'] ? ['id' => (int) $data['assistant2_id'], 'label' => 'Ayudante 2'] : null,
+        ]);
+        $people = Personnel::with(['personnelType', 'contracts'])->whereIn('id', array_column($members, 'id'))->get()->keyBy('id');
+
+        $feedback = [];
+        foreach ($members as $key => $m) {
+            $feedback[$key] = ['status' => 'ok', 'message' => "{$m['label']} disponible para el período"];
+        }
+        $setError = function (string $key, string $message) use (&$feedback, &$errors): void {
+            $feedback[$key] = ['status' => 'error', 'message' => $message];
+            $errors[] = $message;
+        };
+        $setWarning = function (string $key, string $message) use (&$feedback, &$warnings): void {
+            if ($feedback[$key]['status'] === 'ok') {
+                $feedback[$key] = ['status' => 'warning', 'message' => $message];
+            }
+            $warnings[] = $message;
+        };
+
+        $ids = array_column($members, 'id');
+        if (count($ids) !== count(array_unique($ids))) {
+            $errors[] = 'El conductor y los ayudantes deben ser personas diferentes.';
+        }
+
+        $sample = function (array $list): string {
+            $text = implode(', ', array_map(fn ($d) => Carbon::parse($d)->format('d/m/Y'), array_slice($list, 0, 3)));
+
+            return count($list) > 3 ? $text.' (+'.(count($list) - 3).' más)' : $text;
+        };
+
+        $shiftName = $group->shift ? "{$group->shift->name} ({$group->shift->start_time} - {$group->shift->end_time})" : 'General';
+        $zoneName = $group->zone?->name ?? 'Zona General';
+
+        // Programaciones de otros grupos/zonas en el mismo turno y fechas (para cruces)
+        $others = $dates === [] ? collect() : Operation::with('activeCrews')
+            ->whereIn(DB::raw('date(date)'), $dates)
+            ->where('status', '!=', Operation::STATUS_CANCELLED)
+            ->where(fn ($q) => $q->where('shift_id', $group->shift_id)->orWhere('shift', $shiftName))
+            ->where(fn ($q) => $q->where('zone', '!=', $zoneName)->where(fn ($q2) => $q2->whereNull('personnel_group_id')->orWhere('personnel_group_id', '!=', $group->id)))
+            ->get();
+
+        foreach ($members as $key => $m) {
+            $person = $people->get($m['id']);
+            if (! $person || ! $person->isActive()) {
+                $setError($key, "{$m['label']}: el trabajador está inactivo.");
+
+                continue;
+            }
+            $name = trim("{$person->first_name} {$person->last_name}");
+            $typeName = $person->personnelType?->name;
+            if ($key === 'driver' && $typeName !== PersonnelType::DRIVER_NAME) {
+                $setError($key, "Conductor {$name}: su tipo de personal no es Conductor.");
+
+                continue;
+            }
+
+            // Vacaciones aprobadas
+            $vacation = Vacation::where('personnel_id', $person->id)->approved()
+                ->where('start_date', '<=', $endDate->format('Y-m-d'))
+                ->where('end_date', '>=', $startDate->format('Y-m-d'))
+                ->first();
+            if ($vacation) {
+                $onVacation = array_values(array_filter($dates, fn ($d) => $d >= $vacation->start_date->format('Y-m-d') && $d <= $vacation->end_date->format('Y-m-d')));
+                if ($onVacation !== []) {
+                    $setError($key, "{$m['label']} {$name}: en vacaciones del {$vacation->start_date->format('d/m/Y')} al {$vacation->end_date->format('d/m/Y')}.");
+
+                    continue;
+                }
+            }
+
+            // Contrato vigente (si el trabajador tiene contratos registrados)
+            if ($person->contracts->isNotEmpty()) {
+                $withoutContract = array_values(array_filter($dates, fn ($d) => ! $person->contracts->contains(fn ($c) => $c->isActive()
+                    && $c->start_date->format('Y-m-d') <= $d
+                    && (! $c->end_date || $c->end_date->format('Y-m-d') >= $d))));
+                if ($withoutContract !== []) {
+                    $setError($key, "{$m['label']} {$name}: sin contrato vigente el {$sample($withoutContract)}.");
+
+                    continue;
+                }
+            }
+
+            // Ya asignado en otra programación del mismo turno
+            $clashes = $others->filter(fn (Operation $op) => $op->activeCrews->contains('personnel_id', $person->id))
+                ->map(fn (Operation $op) => $op->date->format('Y-m-d'))->unique()->values()->all();
+            if ($clashes !== []) {
+                $setError($key, "{$m['label']} {$name}: ya está programado el {$sample($clashes)} en otra zona del mismo turno.");
+
+                continue;
+            }
+
+            // Inasistencias registradas (advertencia)
+            $absences = Attendance::where('personnel_id', $person->id)
+                ->whereIn(DB::raw('date(date)'), $dates === [] ? ['0000-00-00'] : $dates)
+                ->where('status', Attendance::STATUS_ABSENT)
+                ->pluck('date')->map(fn ($d) => Carbon::parse($d)->format('Y-m-d'))->unique()->values()->all();
+            if ($absences !== []) {
+                $setWarning($key, "{$m['label']} {$name}: registra inasistencia el {$sample($absences)}.");
+            }
+        }
+
+        // Vehículo del grupo ocupado en otra zona en el mismo turno
+        if ($group->vehicle_id) {
+            $busy = $others->where('vehicle_id', $group->vehicle_id)->map(fn ($op) => $op->date->format('Y-m-d'))->unique()->values()->all();
+            if ($busy !== []) {
+                $errors[] = "Vehículo {$group->vehicle?->code}: ya está programado el {$sample($busy)} en otra zona del mismo turno.";
+            }
+        } else {
+            $errors[] = "El grupo {$group->name} no tiene vehículo asignado.";
+        }
+
+        // Programaciones existentes de esta zona/grupo: se actualizan o, si están bloqueadas, se respetan
+        if ($dates !== []) {
+            $existing = Operation::whereIn(DB::raw('date(date)'), $dates)
+                ->where('shift', $shiftName)
+                ->where(fn ($q) => $q->where('personnel_group_id', $group->id)->orWhere('zone', $zoneName))
+                ->get();
+            $locked = $existing->filter->isLocked()->map(fn ($op) => $op->date->format('Y-m-d'))->values()->all();
+            $editable = $existing->reject->isLocked()->map(fn ($op) => $op->date->format('Y-m-d'))->values()->all();
+            if ($editable !== []) {
+                $warnings[] = "Ya existen programaciones de {$zoneName} el {$sample($editable)}: serán actualizadas.";
+            }
+            if ($locked !== []) {
+                $warnings[] = "Las programaciones del {$sample($locked)} ya iniciaron, finalizaron o se cancelaron: no se modificarán.";
+            }
+        }
+
+        return [
+            'dates' => $dates,
+            'errors' => array_values(array_unique($errors)),
+            'warnings' => array_values(array_unique($warnings)),
+            'holidays' => $holidays->map(fn ($h) => ['date' => $h->date->format('d/m/Y'), 'name' => $h->description])->values()->all(),
+            'feedback' => $feedback,
+        ];
+    }
+
+    /**
+     * Crea o actualiza la programación de un grupo para un día y sincroniza su tripulación.
+     * Lo usan la programación masiva y la individual. No toca programaciones bloqueadas.
+     *
+     * @return string created|updated|skipped
+     */
+    protected function upsertOperationForDay(PersonnelGroup $group, string $dateStr, ?Personnel $driver, ?Personnel $asst1, ?Personnel $asst2): string
+    {
+        $shiftName = $group->shift ? "{$group->shift->name} ({$group->shift->start_time} - {$group->shift->end_time})" : 'General';
+        $vehicleName = $group->vehicle ? ($group->vehicle->code.' - '.$group->vehicle->plate) : 'Vehículo Asignado';
+        $zoneName = $group->zone?->name ?? 'Zona General';
+
+        // Buscar si ya existe una operación para este día y grupo/zona
+        // whereDate: compara solo la fecha (en SQLite la columna guarda también la hora y no coincidía).
+        $operation = Operation::whereDate('date', $dateStr)
+            ->where(function ($q) use ($group, $zoneName) {
+                $q->where('personnel_group_id', $group->id)
+                    ->orWhere('zone', $zoneName);
+            })
+            ->where('shift', $shiftName)
+            ->first();
+
+        if ($operation) {
+            // No sobrescribir operaciones iniciadas, finalizadas o canceladas
+            if ($operation->isLocked()) {
+                return 'skipped';
+            }
+
+            $operation->update([
+                'personnel_group_id' => $group->id,
+                'shift_id' => $group->shift_id,
+                'zone_id' => $group->zone_id,
+                'vehicle_id' => $group->vehicle_id,
+                'vehicle' => $vehicleName,
+                'vehicle_status' => 'disponible',
+                'scheduled_start_time' => $group->shift?->start_time ? substr($group->shift->start_time, 0, 5) : '06:00',
+                'scheduled_end_time' => $group->shift?->end_time ? substr($group->shift->end_time, 0, 5) : '14:00',
+                'status' => Operation::STATUS_SCHEDULED,
+            ]);
+
+            $result = 'updated';
+        } else {
+            $operation = Operation::create([
+                'personnel_group_id' => $group->id,
+                'date' => $dateStr,
+                'shift' => $shiftName,
+                'shift_id' => $group->shift_id,
+                'zone' => $zoneName,
+                'zone_id' => $group->zone_id,
+                'route_name' => "Recorrido {$zoneName}",
+                'vehicle' => $vehicleName,
+                'vehicle_id' => $group->vehicle_id,
+                'vehicle_status' => 'disponible',
+                'status' => Operation::STATUS_SCHEDULED,
+                'scheduled_start_time' => $group->shift?->start_time ? substr($group->shift->start_time, 0, 5) : '06:00',
+                'scheduled_end_time' => $group->shift?->end_time ? substr($group->shift->end_time, 0, 5) : '14:00',
+            ]);
+
+            $result = 'created';
+        }
+
+        // Sincronizar tripulación (OperationCrew)
+        $operation->crews()->delete();
+
+        if ($driver) {
+            OperationCrew::create([
+                'operation_id' => $operation->id,
+                'personnel_id' => $driver->id,
+                'person_name' => "{$driver->first_name} {$driver->last_name}",
+                'dni' => $driver->dni,
+                'role' => 'Conductor',
+                'attendance_status' => 'asistio',
+                'is_active' => true,
+            ]);
+        }
+
+        if ($asst1) {
+            OperationCrew::create([
+                'operation_id' => $operation->id,
+                'personnel_id' => $asst1->id,
+                'person_name' => "{$asst1->first_name} {$asst1->last_name}",
+                'dni' => $asst1->dni,
+                'role' => 'Ayudante',
+                'attendance_status' => 'asistio',
+                'is_active' => true,
+            ]);
+        }
+
+        if ($asst2) {
+            OperationCrew::create([
+                'operation_id' => $operation->id,
+                'personnel_id' => $asst2->id,
+                'person_name' => "{$asst2->first_name} {$asst2->last_name}",
+                'dni' => $asst2->dni,
+                'role' => 'Ayudante',
+                'attendance_status' => 'asistio',
+                'is_active' => true,
+            ]);
+        }
+
+        // Sincronizar asistencia real por fecha y turno (refleja asistencias/faltas y doble turno)
+        $operation->syncCrewAttendances();
+
+        return $result;
     }
 
     /**
@@ -773,6 +1165,10 @@ class ScheduleController extends Controller
      */
     public function modifyData(Operation $operation): JsonResponse
     {
+        if ($operation->isLocked()) {
+            return response()->json(['message' => $operation->lockedMessage()], 422);
+        }
+
         $operation->load(['activeCrews', 'shiftModel', 'vehicleModel']);
 
         $shifts = Shift::active()->orderBy('name')->get()->map(fn ($s) => [
@@ -843,6 +1239,10 @@ class ScheduleController extends Controller
      */
     public function modifySchedule(Request $request, Operation $operation): JsonResponse
     {
+        if ($operation->isLocked()) {
+            return response()->json(['message' => $operation->lockedMessage()], 422);
+        }
+
         $validated = $request->validate([
             'changes' => ['required', 'array', 'min:1'],
             'changes.*.type' => ['required', 'string', 'in:Turno,Vehículo,Personal,Fecha'],

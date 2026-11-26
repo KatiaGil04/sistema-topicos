@@ -10,9 +10,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/**
- * Avance 07: CRUD de usuarios (lista, nuevo, editar, activar/desactivar, eliminar).
- */
 class UserManagementTest extends TestCase
 {
     use RefreshDatabase;
@@ -192,7 +189,6 @@ class UserManagementTest extends TestCase
         $this->assertTrue($user->hasPermission('vehicles.create'));
         $this->assertFalse($user->hasPermission('employees.view'));
 
-        // Personalizado (además de vehículos, ver programación) y luego cambio de tipo: carga el nuevo perfil.
         $user->permissions()->attach(\App\Models\Permission::where('name', 'scheduling.view')->value('id'));
 
         $this->sendAjax(route('admin.users.update', $user), $this->payload([
@@ -204,7 +200,6 @@ class UserManagementTest extends TestCase
         $this->assertNotContains('vehicles.create', $names);
         $this->assertNotContains('scheduling.view', $names);
 
-        // Editar sin cambiar el tipo conserva los permisos personalizados.
         $user->permissions()->attach(\App\Models\Permission::where('name', 'scheduling.view')->value('id'));
         $this->sendAjax(route('admin.users.update', $user), $this->payload([
             '_method' => 'PUT', 'user_type_id' => $personal->id, 'password' => '', 'name' => 'María E.',

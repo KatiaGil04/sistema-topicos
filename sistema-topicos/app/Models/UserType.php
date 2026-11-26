@@ -13,7 +13,6 @@ class UserType extends Model
 
     public const STATUS_INACTIVE = 0;
 
-    /** Tipo sembrado con acceso total (no depende de los permisos marcados). */
     public const ADMINISTRATOR = 'Administrador';
 
     protected $fillable = ['name', 'description', 'full_access', 'status'];
@@ -36,7 +35,6 @@ class UserType extends Model
         return $this->hasMany(User::class);
     }
 
-    /** Permisos por defecto del perfil: se copian al usuario al crearlo o al cambiarle el tipo. */
     public function permissions(): BelongsToMany
     {
         return $this->belongsToMany(Permission::class);

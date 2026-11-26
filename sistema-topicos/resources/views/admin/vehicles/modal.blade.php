@@ -131,7 +131,7 @@
         const modelSelect = document.getElementById('veh-model');
 
         const BRANDS_URL = @json(route('admin.vehicles.options.brands'));
-        const MODELS_URL = @json(url('admin/vehicles/options/brands')); // + /{brand}/models
+        const MODELS_URL = @json(url('admin/vehicles/options/brands'));
 
         let brandTicket = 0;
         let modelTicket = 0;
@@ -162,7 +162,7 @@
             resetModels('Cargando modelos...');
             try {
                 const models = await fetchOptions(`${MODELS_URL}/${brandId}/models`, selectedModelId);
-                if (ticket !== modelTicket) return; // llegó una respuesta más nueva
+                if (ticket !== modelTicket) return;
                 if (models.length === 0) {
                     resetModels('Esta marca no tiene modelos activos');
                     return;
@@ -212,7 +212,6 @@
 
         brandSelect.addEventListener('change', () => loadModels(brandSelect.value, null, false));
 
-        // Las marcas se piden al servidor cada vez que se abre el modal (no vienen en el index).
         modal.addEventListener('show.bs.modal', (event) => {
             const trigger = event.relatedTarget;
             let record = {};
@@ -223,7 +222,6 @@
             }
             const locked = !!trigger && trigger.dataset.crudMode === 'view';
 
-            // setTimeout 0: deja que crud.js termine de resetear/rellenar el formulario primero.
             setTimeout(() => {
                 loadBrands(record.brand_id || null, record.model_id || null, locked).then(() => {
                     brandSelect.disabled = locked;

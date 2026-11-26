@@ -6,10 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Perfiles: cada tipo de usuario trae permisos por defecto. Al crear un usuario (o
-     * cambiarle el tipo) se le copian, y luego se pueden personalizar en su pantalla de permisos.
-     */
     public function up(): void
     {
         Schema::create('permission_user_type', function (Blueprint $table) {
@@ -18,7 +14,6 @@ return new class extends Migration
             $table->primary(['permission_id', 'user_type_id']);
         });
 
-        // Quien ya migró la primera versión del Avance 07 tiene la columna "license": se quita.
         if (Schema::hasColumn('users', 'license')) {
             Schema::table('users', function (Blueprint $table) {
                 $table->dropColumn('license');

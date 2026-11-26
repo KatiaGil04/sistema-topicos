@@ -27,19 +27,12 @@ class VehicleController extends Controller
             return response()->json(['data' => $vehicles]);
         }
 
-        // Marcas y modelos NO se envían aquí: el modal los pide por AJAX solo cuando se abre
-        // (brandOptions) y cuando se elige una marca (modelOptions). Tipos y colores son catálogos pequeños.
         return view('admin.vehicles.index', [
             'types' => VehicleType::active()->orderBy('name')->get(['id', 'name']),
             'colors' => VehicleColor::active()->orderBy('name')->get(['id', 'name', 'rgb_code']),
         ]);
     }
 
-    /**
-     * Marcas para el select del modal: solo activas y que tengan al menos un modelo activo.
-     * ?include=ID agrega esa marca aunque no cumpla (al editar un vehículo cuya marca ya no califica,
-     * para no perder el valor guardado).
-     */
     public function brandOptions(Request $request): JsonResponse
     {
         $include = $request->integer('include');
@@ -61,10 +54,6 @@ class VehicleController extends Controller
         return response()->json(['data' => $brands]);
     }
 
-    /**
-     * Modelos de una marca para el select del modal: solo los activos.
-     * ?include=ID agrega ese modelo (de la misma marca) aunque esté inactivo, por la misma razón de arriba.
-     */
     public function modelOptions(Request $request, Brand $brand): JsonResponse
     {
         $include = $request->integer('include');
@@ -98,14 +87,9 @@ class VehicleController extends Controller
         return $this->respond($request, 'Vehículo actualizado correctamente.', $vehicle->fresh());
     }
 
-    /**
-     * Baja lógica: activa o desactiva el vehículo sin borrar el registro ni sus imágenes,
-     * para conservar el historial de programaciones y operaciones.
-     */
     public function toggleStatus(Request $request, Vehicle $vehicle): JsonResponse|RedirectResponse
     {
         if ($vehicle->isActive()) {
-            // TODO (Programación/Operación): bloquear si tiene programaciones futuras vigentes.
             $vehicle->update(['status' => Vehicle::STATUS_INACTIVE]);
             $message = 'Vehículo desactivado.';
         } else {
@@ -133,10 +117,6 @@ class VehicleController extends Controller
         return $this->respond($request, $message, $vehicle->fresh());
     }
 
-    /**
-     * Eliminación física: borra el vehículo y sus imágenes (las filas se eliminan en cascada por la FK;
-     * los archivos del disco se borran aquí). Para conservar el historial, usa la baja lógica.
-     */
     public function destroy(Request $request, Vehicle $vehicle): JsonResponse|RedirectResponse
     {
         $paths = $vehicle->images()->pluck('image')->all();
@@ -180,7 +160,6 @@ class VehicleController extends Controller
             'images' => $vehicle->images->map(fn ($img) => [
                 'id' => $img->id,
                 'url' => Storage::disk('public')->url($img->image),
-                // La clave JSON sigue llamándose is_primary para no tocar el JS del modal de imágenes.
                 'is_primary' => $img->profile,
             ])->values(),
             'created_at' => $vehicle->created_at?->format('d/m/Y'),

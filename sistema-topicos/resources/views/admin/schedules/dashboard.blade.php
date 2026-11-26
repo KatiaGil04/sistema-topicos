@@ -351,6 +351,9 @@
                     </div>
 
                     <div class="modal-body p-4">
+                        <div id="de-locked-alert" class="alert alert-warning d-flex align-items-center gap-2 py-2 small d-none" role="alert">
+                            <i class="bi bi-lock-fill"></i><span></span>
+                        </div>
                         <div class="row g-3 mb-3">
                             {{-- Bloque 0: Cambio de Fecha (Reprogramación de Día) --}}
                             <div class="col-md-12">
@@ -566,6 +569,14 @@
                                 `;
                             }).join('');
                         }
+
+                        // Programaciones iniciadas, finalizadas o canceladas: solo lectura (indicación del docente)
+                        const lockAlert = document.getElementById('de-locked-alert');
+                        lockAlert.classList.toggle('d-none', !op.is_locked);
+                        lockAlert.querySelector('span').textContent = op.locked_message || '';
+                        editorForm.querySelectorAll('select, input:not([readonly]):not([type="hidden"]), button[type="submit"]').forEach(el => {
+                            el.disabled = !!op.is_locked;
+                        });
 
                         const modal = new bootstrap.Modal(editorModalEl);
                         modal.show();

@@ -1,5 +1,3 @@
-// Registra la tarea de GPS en segundo plano. Debe importarse aquí, en la raíz,
-// para que exista aunque Android despierte la app solo para entregar ubicaciones.
 import '../tracking/tracker';
 
 import {
@@ -20,7 +18,6 @@ import { loadServerConfig } from '../serverConfig';
 import { colors } from '../theme';
 
 export default function RootLayout() {
-  // Inter: la misma tipografía del panel web.
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,

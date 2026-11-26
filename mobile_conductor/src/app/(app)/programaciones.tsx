@@ -1,4 +1,3 @@
-/** Pantalla 2 — Mis programaciones (lista por conductor, agrupada por fecha). */
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';

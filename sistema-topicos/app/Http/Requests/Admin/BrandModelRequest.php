@@ -33,7 +33,6 @@ class BrandModelRequest extends FormRequest
         $nameRules = ['required', 'string', 'max:100'];
 
         if ((int) $this->input('status') === BrandModel::STATUS_ACTIVE) {
-            // Código único a nivel global (es el identificador), nombre único solo dentro de la misma marca.
             $codeRules[] = Rule::unique('brandmodels', 'code')
                 ->where('status', BrandModel::STATUS_ACTIVE)
                 ->ignore($this->route('brand_model')?->id);

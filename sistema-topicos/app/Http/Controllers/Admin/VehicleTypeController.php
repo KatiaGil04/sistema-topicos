@@ -49,14 +49,9 @@ class VehicleTypeController extends Controller
         return $this->respond($request, 'Tipo de vehículo actualizado correctamente.', $vehicleType->fresh());
     }
 
-    /**
-     * Baja lógica: activa o desactiva el tipo sin borrar el registro,
-     * para conservar los vehículos históricos que lo usan.
-     */
     public function toggleStatus(Request $request, VehicleType $vehicleType): JsonResponse|RedirectResponse
     {
         if ($vehicleType->isActive()) {
-            // TODO (módulo Vehículos): bloquear si tiene vehículos activos asociados.
             $vehicleType->update(['status' => VehicleType::STATUS_INACTIVE]);
             $message = 'Tipo de vehículo desactivado.';
         } else {
@@ -82,10 +77,6 @@ class VehicleTypeController extends Controller
         return $this->respond($request, $message, $vehicleType->fresh());
     }
 
-    /**
-     * Eliminación física: borra el registro de la base de datos. Solo se permite si nada depende de él;
-     * en caso contrario conviene usar la baja lógica (desactivar), que conserva el historial.
-     */
     public function destroy(Request $request, VehicleType $vehicleType): JsonResponse|RedirectResponse
     {
         if ($vehicleType->vehicles()->exists()) {

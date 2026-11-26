@@ -1,11 +1,9 @@
-/** Tipos de la API del ciudadano (/api/citizen). Contrato completo: API_CONTRACT.md */
 
 export interface Zone {
   id: number;
   name: string;
   sector: string | null;
   description: string | null;
-  /** Perímetro [[lat, lng], ...] */
   coordinates: [number, number][];
 }
 
@@ -61,7 +59,7 @@ export interface RatingSummary {
 export interface ScheduleSummary {
   id: number;
   code: string;
-  date: string; // YYYY-MM-DD
+  date: string;
   status: ScheduleStatus;
   zone: { id: number; name: string };
   vehicle: Vehicle;
@@ -79,7 +77,7 @@ export interface ScheduleDetail extends ScheduleSummary {
 }
 
 export interface MonthSchedules {
-  month: string; // YYYY-MM
+  month: string;
   zone: Zone | null;
   schedules: ScheduleSummary[];
 }

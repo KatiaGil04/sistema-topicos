@@ -1,4 +1,3 @@
-/** Pantalla 8 — Historial de recorridos. */
 import { router } from 'expo-router';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { api } from '../../../api';

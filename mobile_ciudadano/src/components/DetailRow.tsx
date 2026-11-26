@@ -2,7 +2,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors, fonts } from '../theme';
 import { Icon, type IconName } from './ui';
 
-/** "📍 Zona: Zona Norte" — fila compacta de los detalles (Avance 09, pantallas 4 y 8). */
 export function DetailRow({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   return (
     <View style={styles.row}>

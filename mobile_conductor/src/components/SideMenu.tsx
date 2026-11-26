@@ -1,4 +1,3 @@
-/** Menú lateral (☰), con la mascota de fondo como el sidebar del panel web. */
 import { router } from 'expo-router';
 import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

@@ -10,9 +10,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
-/**
- * Avance 07: permisos por usuario (tabla propia + Gates) aplicados a rutas, menú y botones.
- */
 class PermissionTest extends TestCase
 {
     use RefreshDatabase;
@@ -58,7 +55,6 @@ class PermissionTest extends TestCase
         $this->get(route('admin.users.index'))->assertForbidden();
         $this->get(route('admin.brands.index'))->assertForbidden();
 
-        // Ver no implica crear: el POST se bloquea con JSON 403.
         $this->withHeaders($this->ajax)
             ->post(route('admin.vehicle-colors.store'), ['name' => 'Rojo'])
             ->assertForbidden()
@@ -81,7 +77,7 @@ class PermissionTest extends TestCase
         $this->assertStringContainsString(route('admin.vehicle-colors.index'), $html);
         $this->assertStringNotContainsString(route('admin.brands.index'), $html);
         $this->assertStringNotContainsString('Lista de Usuarios', $html);
-        $this->assertStringContainsString('"create":false', $html); // window.AdminCrudCan
+        $this->assertStringContainsString('"create":false', $html);
         $this->assertStringNotContainsString('crud-header__button', $html);
     }
 
@@ -122,7 +118,6 @@ class PermissionTest extends TestCase
         $this->get(route('admin.vehicles.index'))->assertOk();
         $this->get(route('admin.brands.index'))->assertForbidden();
 
-        // Desmarcar todo deja al usuario sin permisos.
         $this->actingAs(User::factory()->create());
         $this->withHeaders($this->ajax)
             ->put(route('admin.users.permissions.update', $target), [])

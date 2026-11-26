@@ -1,37 +1,3 @@
-/**
- * Comportamiento compartido de los CRUD con modal del panel admin — versión asíncrona.
- *
- * Modal genérico (<x-admin.crud-modal crud ...>):
- *   - Botones que lo abren: data-bs-toggle="modal" data-bs-target="#id"
- *       data-crud-mode="view|edit"   (sin este atributo se abre en modo crear)
- *       data-record='{"campo":"valor"}'  valores que rellenan los campos por su atributo name
- *       data-action="/ruta/update"   solo en modo editar
- *   - Los campos con name que empieza por "_" (_token, _method...) se ignoran.
- *   - Los campos <input type="file"> NUNCA se rellenan con record[name] (el navegador lo
- *     impide por seguridad): si el módulo necesita mostrar algo (ej. una vista previa de
- *     imagen), hazlo en un script propio escuchando "show.bs.modal" en ese modal.
- *   - Elementos con data-detail="campo" se rellenan en modo ver.
- *
- * Envío: el formulario del modal se manda con fetch (FormData), sin recargar la página.
- *   - 2xx con JSON {success, message, data} -> cierra el modal, SweetAlert de éxito,
- *     refresca la tabla (AdminCrud.refreshTable) y dispara el evento "crud:saved" en el modal.
- *   - 422 con JSON {message, errors: {campo: [...]}} -> pinta errores bajo cada campo.
- *   - Cualquier otro error -> SweetAlert de error con el mensaje recibido o uno genérico.
- *
- * Confirmación: <form data-confirm data-confirm-title data-confirm-text data-confirm-button>
- *   también se envía por fetch; úsalo para activar/desactivar o eliminar sin recargar.
- *
- * Formularios de página completa (crear/editar fuera de un modal, ej. Zonas con su mapa):
- *   <form data-crud-page data-redirect="/ruta/listado"> se envía igual que el modal (fetch + errores
- *   bajo cada campo con 422) y, al guardar, muestra el SweetAlert de éxito y vuelve a data-redirect.
- *
- * Listados: AdminCrud.initListing({...}) arma un DataTable con fuente AJAX (ver documentación
- * en la función) para que crear/editar/activar sólo repinten esa tabla, nunca la página entera.
- *
- * Imágenes del listado: cualquier <img class="crud-logo-thumb"> se amplía al hacer clic (SweetAlert2).
- *   Atributos opcionales: data-zoom-title (título) y data-zoom-gallery (JSON con las URL de todas
- *   las imágenes del registro; si hay más de una se muestran miniaturas para cambiar de imagen).
- */
 (function () {
     'use strict';
 
@@ -59,10 +25,6 @@
             window.Swal.fire({ title: 'Ocurrió un error', text: message || 'Inténtalo de nuevo.', icon: 'error' });
         }
     }
-
-    // ---------------------------------------------------------------------
-    // Modal genérico: configurar según el modo (crear / editar / ver)
-    // ---------------------------------------------------------------------
 
     function dataFields(form) {
         return Array.from(form.elements).filter((el) =>
@@ -119,7 +81,6 @@
             el.disabled = isView;
         });
 
-        // Sincronizar Select2 u otros selects personalizados
         if (window.jQuery) {
             window.jQuery(form).find('select').each(function () {
                 const $s = window.jQuery(this);
@@ -129,7 +90,6 @@
             });
         }
 
-        // Bloques que no aplican al crear (ej. estado): se ocultan y sus campos no se envían.
         form.querySelectorAll('[data-crud-hide-on-create]').forEach((block) => {
             const isCreate = !isView && !isEdit;
             block.hidden = isCreate;
@@ -228,10 +188,6 @@
         });
     }
 
-    // ---------------------------------------------------------------------
-    // Envío asíncrono de los formularios del modal
-    // ---------------------------------------------------------------------
-
     async function submitCrudForm(form) {
         const modal = form.closest('[data-crud-modal]');
         const submit = form.querySelector('button[type="submit"]');
@@ -246,7 +202,7 @@
 
         try {
             const res = await fetch(form.action, {
-                method: 'POST', // Laravel lee _method para simular PUT con multipart/form-data.
+                method: 'POST',
                 headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
                 body: formData,
             });
@@ -287,7 +243,6 @@
         submitCrudForm(form);
     });
 
-    // Confirmación con SweetAlert2 para formularios marcados con data-confirm (activar/desactivar, eliminar).
     document.addEventListener('submit', (event) => {
         const form = event.target.closest('form[data-confirm]');
         if (!form) return;
@@ -330,7 +285,7 @@
 
         try {
             const res = await fetch(form.action, {
-                method: 'POST', // el _method del formulario (PUT al editar) lo interpreta Laravel.
+                method: 'POST',
                 headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
                 body: new FormData(form),
             });
@@ -404,10 +359,6 @@
         }
     });
 
-    // ---------------------------------------------------------------------
-    // Listados: DataTable con datos AJAX o filas existentes + filtros reutilizables
-    // ---------------------------------------------------------------------
-
     function initListing(opts) {
         if (!window.jQuery) return null;
         const $ = window.jQuery;
@@ -478,8 +429,6 @@
         return table;
     }
 
-    // status es tinyint (1 = activo, 0 = inactivo). Se acepta también 'active' / true para que los
-    // módulos que aún usen texto (otras ramas) sigan funcionando con estas mismas funciones.
     function isActiveValue(value) {
         return value === 'active' || value === true || Number(value) === 1;
     }
@@ -497,8 +446,6 @@
         const statusValue = record[cfg.activeField || 'status'];
         const isActive = cfg.activeValue !== undefined ? statusValue === cfg.activeValue : isActiveValue(statusValue);
         const label = cfg.entityLabel ? cfg.entityLabel(record) : '';
-        // Hooks opcionales por registro (ej. tipos protegidos): devolver false oculta el botón.
-        // window.AdminCrudCan (layout crud) trae los permisos del usuario en este módulo.
         const can = window.AdminCrudCan || { edit: true, delete: true };
         const canEdit = can.edit !== false && (cfg.canEdit ? cfg.canEdit(record) : true);
         const canToggle = can.edit !== false && (cfg.canToggle ? cfg.canToggle(record) : true);
@@ -510,7 +457,6 @@
             ? cfg.deactivateText || 'No aparecerá en nuevos registros, pero se conserva en el historial.'
             : cfg.activateText || 'Volverá a estar disponible para nuevos registros.';
 
-        // Con viewUrl / editUrl (módulos de página completa, ej. Zonas) ver y editar son enlaces en vez de abrir el modal.
         const viewButton = cfg.viewUrl
             ? `<a href="${escapeAttr(cfg.viewUrl(record.id))}" class="crud-action crud-action-view"
                     title="Ver detalle" aria-label="Ver detalle de ${escapeAttr(label)}">
@@ -572,10 +518,6 @@
         return `<span class="crud-status crud-status-${active ? 'active' : 'inactive'}">${text}</span>`;
     }
 
-    // ---------------------------------------------------------------------
-    // Ampliar las imágenes (miniaturas) de los listados
-    // ---------------------------------------------------------------------
-
     function zoomImage(src, title, gallery) {
         if (!src) return;
         if (!window.Swal) {
@@ -620,7 +562,7 @@
         }
 
         window.Swal.fire({
-            titleText: title || '', // titleText (no title) para que un nombre con "<" no se interprete como HTML
+            titleText: title || '',
             html: wrap,
             showConfirmButton: false,
             showCloseButton: true,

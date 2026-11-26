@@ -919,6 +919,13 @@ return [
                     'icon' => 'bi bi-broadcast',
                     'active' => ['operations/monitoring*'],
                 ],
+                [
+                    'text' => 'Historial de recorridos',
+                    'route' => 'admin.operations.history',
+                    'can' => 'operations.view',
+                    'icon' => 'bi bi-clock-history',
+                    'active' => ['operations/history*'],
+                ],
             ],
         ],
         [

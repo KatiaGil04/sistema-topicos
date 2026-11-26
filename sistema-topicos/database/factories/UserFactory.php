@@ -11,21 +11,10 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Jetstream\Features;
 
-/**
- * @extends Factory<User>
- */
 class UserFactory extends Factory
 {
-    /**
-     * The current password being used by the factory.
-     */
     protected static ?string $password;
 
-    /**
-     * Define the model's default state.
-     *
-     * @return array<string, mixed>
-     */
     public function definition(): array
     {
         return [
@@ -38,17 +27,11 @@ class UserFactory extends Factory
             'remember_token' => Str::random(10),
             'profile_photo_path' => null,
             'current_team_id' => null,
-            // Por defecto los usuarios de prueba son Administradores (acceso total), para que las
-            // pruebas de los demás módulos no dependan de marcar permisos. Usa withoutFullAccess()
-            // u ofType() para probar permisos.
             'user_type_id' => fn () => UserType::administrator()->id,
             'status' => User::STATUS_ACTIVE,
         ];
     }
 
-    /**
-     * Usuario sin acceso total: solo puede lo que tenga marcado en sus permisos.
-     */
     public function withoutFullAccess(): static
     {
         return $this->state(fn () => [
@@ -59,11 +42,6 @@ class UserFactory extends Factory
         ]);
     }
 
-    /**
-     * Usuario con permisos marcados (ej. ['colors.view', 'colors.create']).
-     *
-     * @param  list<string>  $permissions
-     */
     public function withPermissions(array $permissions): static
     {
         return $this->withoutFullAccess()->afterCreating(function (User $user) use ($permissions): void {
@@ -80,9 +58,6 @@ class UserFactory extends Factory
         return $this->state(fn () => ['status' => User::STATUS_INACTIVE]);
     }
 
-    /**
-     * Indicate that the model's email address should be unverified.
-     */
     public function unverified(): static
     {
         return $this->state(fn (array $attributes) => [
@@ -90,9 +65,6 @@ class UserFactory extends Factory
         ]);
     }
 
-    /**
-     * Indicate that the user should have a personal team.
-     */
     public function withPersonalTeam(?callable $callback = null): static
     {
         if (! Features::hasTeamFeatures()) {

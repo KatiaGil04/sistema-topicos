@@ -69,14 +69,32 @@ class Operation extends Model
     {
         static::creating(function ($operation) {
             if (empty($operation->code)) {
-                $year = now()->format('Y');
-                $nextId = (static::max('id') ?? 0) + 1;
-                $operation->code = sprintf('OP-%s-%04d', $year, $nextId);
+                $operation->code = static::nextCode();
             }
             if (empty($operation->date)) {
                 $operation->date = today();
             }
         });
+    }
+
+    /**
+     * Siguiente código OP-AAAA-NNNN libre. Antes se usaba solo max(id) + 1 y chocaba con códigos
+     * ya usados (seeders o programaciones eliminadas), lo que rompía la programación masiva/individual.
+     */
+    public static function nextCode(): string
+    {
+        $prefix = 'OP-'.now()->format('Y').'-';
+        $lastCode = static::where('code', 'like', $prefix.'%')->orderByDesc('code')->value('code');
+        $next = max(
+            $lastCode ? ((int) substr($lastCode, strlen($prefix))) + 1 : 1,
+            (static::max('id') ?? 0) + 1,
+        );
+
+        while (static::where('code', sprintf('%s%04d', $prefix, $next))->exists()) {
+            $next++;
+        }
+
+        return sprintf('%s%04d', $prefix, $next);
     }
 
     public function personnelGroup(): BelongsTo
@@ -361,6 +379,34 @@ class Operation extends Model
     public function acceptsSubstitutions(): bool
     {
         return in_array($this->status, [self::STATUS_SCHEDULED, self::STATUS_RESCHEDULED, self::STATUS_IN_PROGRESS], true);
+    }
+
+    /**
+     * Estados en los que la programación ya no se puede modificar ni eliminar
+     * (indicación del docente: no alterar programaciones iniciadas, finalizadas o canceladas).
+     *
+     * @var list<string>
+     */
+    public const LOCKED_STATUSES = [self::STATUS_IN_PROGRESS, self::STATUS_FINISHED, self::STATUS_CANCELLED];
+
+    public function isLocked(): bool
+    {
+        return in_array($this->status, self::LOCKED_STATUSES, true);
+    }
+
+    /**
+     * Mensaje para el usuario cuando intenta alterar una programación bloqueada.
+     */
+    public function lockedMessage(): string
+    {
+        $reason = match ($this->status) {
+            self::STATUS_IN_PROGRESS => 'ya inició su recorrido',
+            self::STATUS_FINISHED => 'ya fue finalizada',
+            self::STATUS_CANCELLED => 'fue cancelada',
+            default => 'no admite cambios',
+        };
+
+        return "La programación {$this->code} {$reason}; no se puede modificar ni eliminar.";
     }
 
     /**

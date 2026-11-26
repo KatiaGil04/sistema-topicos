@@ -9,11 +9,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Exige el permiso de cada ruta del panel admin según PermissionRegistry
- * (ej. admin.vehicle-colors.store → colors.create). También saca de la sesión
- * a un usuario que fue desactivado mientras estaba conectado.
- */
 class EnsureRoutePermission
 {
     public function handle(Request $request, Closure $next): Response
