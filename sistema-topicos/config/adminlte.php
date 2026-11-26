@@ -842,6 +842,13 @@ return [
                     'can' => 'vehicles.view',
                     'icon' => 'bi bi-truck-front-fill',
                 ],
+                [
+                    'text' => 'Mantenimiento',
+                    'route' => 'admin.maintenances.index',
+                    'can' => 'maintenances.view',
+                    'icon' => 'bi bi-tools',
+                    'active' => ['admin/maintenances', 'admin/maintenances/*'],
+                ],
             ],
         ],
         [

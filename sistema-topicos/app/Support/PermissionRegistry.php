@@ -41,6 +41,7 @@ class PermissionRegistry
                 ['key' => 'vehicletypes', 'label' => 'Tipos de Vehículos', 'icon' => 'bi bi-diagram-3', 'actions' => ['view', 'create', 'edit', 'delete']],
                 ['key' => 'vehicles', 'label' => 'Vehículos', 'icon' => 'bi bi-truck', 'actions' => ['view', 'create', 'edit', 'delete'],
                     'extra' => ['manage-images' => 'Gestionar Imágenes de Vehículos']],
+                ['key' => 'maintenances', 'label' => 'Mantenimientos', 'icon' => 'bi bi-tools', 'actions' => ['view', 'create', 'edit', 'delete']],
             ],
         ],
         [
@@ -117,6 +118,7 @@ class PermissionRegistry
         'brand-models' => 'brandmodels',
         'vehicle-types' => 'vehicletypes',
         'vehicles' => 'vehicles',
+        'maintenances' => 'maintenances',
         'personnel-types' => 'employeetypes',
         'personnel' => 'employees',
         'contract-types' => 'contracttypes',

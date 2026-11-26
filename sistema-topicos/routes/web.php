@@ -9,6 +9,9 @@ use App\Http\Controllers\Admin\ContractTypeController;
 use App\Http\Controllers\Admin\HolidayController;
 use App\Http\Controllers\Admin\IncidentController;
 use App\Http\Controllers\Admin\IncidentTypeController;
+use App\Http\Controllers\Admin\MaintenanceController;
+use App\Http\Controllers\Admin\MaintenanceDayController;
+use App\Http\Controllers\Admin\MaintenanceScheduleController;
 use App\Http\Controllers\Admin\OperationController;
 use App\Http\Controllers\Admin\PersonnelController;
 use App\Http\Controllers\Admin\PersonnelGroupController;
@@ -82,6 +85,17 @@ Route::middleware([
             ->name('vehicles.images.primary');
         Route::delete('vehicles/{vehicle}/images/{image}', [VehicleImageController::class, 'destroy'])
             ->name('vehicles.images.destroy');
+
+        Route::resource('maintenances', MaintenanceController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+        Route::scopeBindings()->group(function () {
+            Route::resource('maintenances.schedules', MaintenanceScheduleController::class)
+                ->only(['index', 'store', 'update', 'destroy']);
+            Route::get('maintenances/{maintenance}/schedules/{schedule}/days', [MaintenanceDayController::class, 'index'])
+                ->name('maintenances.schedules.days.index');
+            Route::put('maintenances/{maintenance}/schedules/{schedule}/days/{day}', [MaintenanceDayController::class, 'update'])
+                ->name('maintenances.schedules.days.update');
+        });
 
         // Tipo personal
         Route::resource('personnel-types', PersonnelTypeController::class)
