@@ -1,0 +1,38 @@
+# ==============================================================================
+# DOCKER COMPOSE: PRUEBA LOCAL DE LA IMAGEN UNIFICADA PARA RENDER
+# Utiliza la imagen todo-en-uno (Nginx + PHP-FPM) conectándose a Alwaysdata MySQL
+# ==============================================================================
+name: sistema_topicos_render
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.render
+    image: ${DOCKER_RENDER_IMAGE:-alexistorres04/sistema-topicos:render}
+    container_name: sistema_topicos_render_test
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:80"
+    environment:
+      APP_NAME: ${APP_NAME:-"Sistema Topicos"}
+      APP_ENV: ${APP_ENV:-production}
+      APP_KEY: ${APP_KEY:-base64:zOIqB7xc/9StOw8BttN5RNUapkTjjzWScKz3y7gd2+8=}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      
+      # Configuración de base de datos MySQL en Alwaysdata
+      DB_CONNECTION: ${DB_CONNECTION:-mysql}
+      DB_HOST: ${DB_HOST:-mysql-[tu_usuario].alwaysdata.net}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_DATABASE: ${DB_DATABASE:-[tu_usuario]_[nombre_bd]}
+      DB_USERNAME: ${DB_USERNAME:-[tu_usuario]}
+      DB_PASSWORD: ${DB_PASSWORD:-[tu_password]}
+      
+      # Migraciones automáticas
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      RUN_SEEDER: ${RUN_SEEDER:-false}
+      
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database

@@ -13,6 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(at: '*');
+
         // Permisos por ruta del panel admin (Avance 07), ver App\Support\PermissionRegistry.
         $middleware->alias([
             'permission.route' => \App\Http\Middleware\EnsureRoutePermission::class,
