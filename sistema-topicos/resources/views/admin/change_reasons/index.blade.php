@@ -1,7 +1,6 @@
 @extends('layouts.admin.crud')
 
 @section('title', 'Lista de Motivos - Proyecto RSU')
-
 @section('plugins.Jquery', true)
 @section('plugins.Datatables', true)
 
@@ -10,52 +9,8 @@
         title="Lista de Motivos"
         description="Muestra el listado de motivos registrados que serán asignados a los cambios en las programaciones"
         button-text="Nuevo Motivo"
-        button-target="#change-reason-crud-modal"
+        button-target="#change-reason-modal"
     />
-
-    @php
-        $heads = [
-            'Nombre',
-            'Descripción',
-            'Fecha Creación',
-            'Fecha Actualización',
-            ['label' => 'Acciones', 'no-export' => true],
-        ];
-
-        $config = [
-            'order' => [[0, 'asc']],
-            'pageLength' => 5,
-            'lengthMenu' => [5, 10, 25, 50],
-            'layout' => [
-                'topStart' => null,
-                'topEnd' => null,
-                'bottomStart' => ['pageLength', 'info'],
-                'bottomEnd' => 'paging',
-            ],
-            'columnDefs' => [
-                [
-                    'targets' => [4],
-                    'orderable' => false,
-                    'searchable' => false,
-                ],
-            ],
-            'language' => [
-                'emptyTable' => 'No hay motivos de cambio registrados',
-                'info' => 'Mostrando _START_ a _END_ de _TOTAL_ registros',
-                'infoEmpty' => 'Mostrando 0 a 0 de 0 registros',
-                'infoFiltered' => '(filtrado de _MAX_ registros)',
-                'lengthMenu' => 'Mostrar _MENU_ registros',
-                'search' => 'Buscar:',
-                'zeroRecords' => 'No se encontraron registros coincidentes',
-                'paginate' => [
-                    'first' => 'Primero',
-                    'last' => 'Último',
-                    'next' => 'Siguiente',
-                    'previous' => 'Anterior',
-                ],
-            ],
-        ];
-    @endphp
 
     <div class="card crud-table-card">
         <div class="card-body">
@@ -66,7 +21,6 @@
                         <input type="search" id="reason-filter-global" class="form-control"
                             placeholder="Buscar por nombre o descripción...">
                     </label>
-
                     <button type="button" id="reason-filter-clear" class="btn btn-outline-secondary crud-filter-clear">
                         <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
                         <span>Limpiar</span>
@@ -75,49 +29,18 @@
             </div>
 
             <div class="crud-data-panel">
-                <x-adminlte-datatable id="change-reasons-table" class="crud-table" :heads="$heads" :config="$config">
-                    @foreach ($changeReasons as $reason)
+                <table id="change-reasons-table" class="table crud-table" style="width:100%">
+                    <thead>
                         <tr>
-                            <td class="fw-semibold" style="color: var(--crud-text-strong);">
-                                <i class="bi bi-tag text-muted me-2"></i>{{ $reason->name }}
-                            </td>
-                            <td>{{ $reason->description ?? 'Sin descripción' }}</td>
-                            <td>
-                                <div>{{ $reason->created_at?->format('d/m/Y') ?? '—' }}</div>
-                                <small class="text-muted">{{ $reason->created_at?->format('H:i') ?? '' }}</small>
-                            </td>
-                            <td>
-                                <div>{{ $reason->updated_at?->format('d/m/Y') ?? '—' }}</div>
-                                <small class="text-muted">{{ $reason->updated_at?->format('H:i') ?? '' }}</small>
-                            </td>
-                            <td class="crud-actions-cell">
-                                <div class="crud-actions">
-                                    {{-- Editar --}}
-                                    <button type="button" class="crud-action crud-action-edit js-reason-edit"
-                                        data-bs-toggle="modal" data-bs-target="#change-reason-crud-modal"
-                                        data-action="{{ route('admin.change-reasons.update', $reason) }}"
-                                        data-name="{{ $reason->name }}"
-                                        data-description="{{ $reason->description ?? '' }}"
-                                        title="Editar {{ $reason->name }}">
-                                        <i class="bi bi-pencil-square"></i>
-                                    </button>
-
-                                    {{-- Eliminar --}}
-                                    <form action="{{ route('admin.change-reasons.destroy', $reason) }}" method="POST"
-                                        class="frmEliminar d-inline"
-                                        data-item-name="{{ $reason->name }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="crud-action crud-action-delete"
-                                            title="Eliminar {{ $reason->name }}">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
+                            <th>Nombre</th>
+                            <th>Descripción</th>
+                            <th>Fecha Creación</th>
+                            <th>Fecha Actualización</th>
+                            <th>Acciones</th>
                         </tr>
-                    @endforeach
-                </x-adminlte-datatable>
+                    </thead>
+                    <tbody></tbody>
+                </table>
             </div>
         </div>
     </div>
@@ -128,25 +51,39 @@
 @section('js')
     <script>
         window._AdminLTE_Ready(() => {
-            const table = window.jQuery('#change-reasons-table').DataTable();
-            const globalInput = document.getElementById('reason-filter-global');
-            const clearButton = document.getElementById('reason-filter-clear');
+            const baseUrl = @json(route('admin.change-reasons.index'));
+            const text = window.jQuery.fn.dataTable.render.text();
 
-            if (globalInput) {
-                globalInput.addEventListener('input', (event) => {
-                    table.search(event.target.value).draw();
-                });
-            }
-
-            if (clearButton) {
-                clearButton.addEventListener('click', () => {
-                    if (globalInput) {
-                        globalInput.value = '';
-                    }
-                    table.search('').draw();
-                });
-            }
+            AdminCrud.initListing({
+                table: '#change-reasons-table',
+                ajaxUrl: baseUrl,
+                order: [[0, 'asc']],
+                globalFilter: '#reason-filter-global',
+                clearButton: '#reason-filter-clear',
+                language: {
+                    emptyTable: 'No hay motivos de cambio registrados',
+                    zeroRecords: 'No se encontraron motivos',
+                    info: 'Mostrando _START_ a _END_ de _TOTAL_ motivos',
+                },
+                columns: [
+                    { data: 'name', render: text },
+                    { data: 'description', render: text },
+                    { data: 'created_at_sort', render: (value, type, row) => type === 'display' ? row.created_at_full : value },
+                    { data: 'updated_at_sort', render: (value, type, row) => type === 'display' ? row.updated_at_full : value },
+                    {
+                        data: null, orderable: false, searchable: false,
+                        render: (row) => AdminCrud.actionsCell(row, {
+                            modal: '#change-reason-modal',
+                            editRoute: (id) => `${baseUrl}/${id}`,
+                            canToggle: () => false,
+                            deleteRoute: (id) => `${baseUrl}/${id}`,
+                            deleteTitle: '¿Eliminar este motivo?',
+                            deleteText: 'Solo se puede eliminar si no se ha usado en ningún cambio de programación.',
+                            entityLabel: (record) => record.name,
+                        }),
+                    },
+                ],
+            });
         });
     </script>
 @stop
-

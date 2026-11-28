@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\DriverProfile;
 use App\Models\Personnel;
 use App\Models\PersonnelType;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,7 +67,7 @@ class PersonnelController extends Controller
             'last_name' => 'required|string|max:100',
             'birth_date' => 'nullable|date',
             'phone' => 'nullable|string|max:20',
-            'email' => 'required|email|max:255|unique:personnels,email',
+            'email' => ['required', 'email', 'max:255', 'unique:personnels,email', $this->emailNotUsedByUser()],
             'password' => 'required|string|min:6|confirmed',
             'address' => 'nullable|string|max:255',
             'photo' => 'nullable|image|mimes:jpeg,png,webp|max:2048',
@@ -98,7 +99,7 @@ class PersonnelController extends Controller
             'last_name' => 'required|string|max:100',
             'birth_date' => 'nullable|date',
             'phone' => 'nullable|string|max:20',
-            'email' => 'required|email|max:255|unique:personnels,email,'.$personnel->id,
+            'email' => ['required', 'email', 'max:255', 'unique:personnels,email,'.$personnel->id, $this->emailNotUsedByUser()],
             'password' => 'nullable|string|min:6|confirmed',
             'address' => 'nullable|string|max:255',
             'photo' => 'nullable|image|mimes:jpeg,png,webp|max:2048',
@@ -149,6 +150,15 @@ class PersonnelController extends Controller
         $personnel->delete();
 
         return $this->respond($request, 'Personal eliminado correctamente.', null);
+    }
+
+    private function emailNotUsedByUser(): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) {
+            if (User::where('email', $value)->exists()) {
+                $fail('Este correo ya está registrado por un usuario del sistema.');
+            }
+        };
     }
 
     /**
