@@ -56,6 +56,19 @@ class Contract extends Model
             ->whereDate('end_date', '<', today());
     }
 
+    /**
+     * Contratos vigentes en la fecha indicada: empezaron en o antes de esa fecha y no habían terminado.
+     * Un contrato sin fecha de fin (Permanente o Nombrado) solo cuenta mientras siga activo.
+     */
+    public function scopeValidOn(Builder $query, string $date): Builder
+    {
+        return $query->whereDate('start_date', '<=', $date)
+            ->where(function (Builder $query) use ($date) {
+                $query->whereDate('end_date', '>=', $date)
+                    ->orWhere(fn (Builder $query) => $query->whereNull('end_date')->where('status', self::STATUS_ACTIVE));
+            });
+    }
+
     public function isActive(): bool
     {
         return $this->status === self::STATUS_ACTIVE;

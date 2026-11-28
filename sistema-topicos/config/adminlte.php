@@ -1034,11 +1034,11 @@ return [
                 ],
             ],
         ],
-        [
-            'text' => 'Configuración',
-            'url' => '#',
-            'icon' => 'bi bi-gear',
-        ],
+        // [
+        //     'text' => 'Configuración',
+        //     'url' => '#',
+        //     'icon' => 'bi bi-gear',
+        // ],
     ],
 
     /*

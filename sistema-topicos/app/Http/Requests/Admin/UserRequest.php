@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Personnel;
 use App\Models\User;
 use App\Models\UserType;
 use Illuminate\Foundation\Http\FormRequest;
@@ -34,7 +35,7 @@ class UserRequest extends FormRequest
             'last_name' => ['required', 'string', 'max:100'],
             'dni' => ['required', 'digits:8', Rule::unique('users', 'dni')->ignore($userId)],
             'birth_date' => ['required', 'date', 'before_or_equal:'.now()->subYears(self::MIN_AGE)->toDateString()],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId), $this->emailNotUsedByPersonnel()],
             'phone' => ['nullable', 'regex:/^9\d{8}$/'],
             'user_type_id' => ['required', 'integer', Rule::exists('user_types', 'id')->where('status', UserType::STATUS_ACTIVE)],
             'address' => ['required', 'string', 'max:255'],
@@ -42,6 +43,15 @@ class UserRequest extends FormRequest
             'status' => ['required', Rule::in([User::STATUS_ACTIVE, User::STATUS_INACTIVE])],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
+    }
+
+    private function emailNotUsedByPersonnel(): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) {
+            if (Personnel::where('email', $value)->exists()) {
+                $fail('Este correo ya está registrado por un miembro del personal.');
+            }
+        };
     }
 
     public function messages(): array

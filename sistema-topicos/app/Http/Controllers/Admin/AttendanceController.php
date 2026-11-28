@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
+use App\Models\Contract;
 use App\Models\Operation;
 use App\Models\OperationCrew;
 use App\Models\Personnel;
@@ -12,6 +13,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AttendanceController extends Controller
@@ -88,6 +90,8 @@ class AttendanceController extends Controller
         $currentDate = $request->filled('date')
             ? Carbon::parse($request->input('date'))->toDateString()
             : $now->toDateString();
+
+        $this->ensureContractIsValid((int) $request->input('personnel_id'), $currentDate);
 
         $rawTime = $request->input('time');
         if (! empty($rawTime)) {
@@ -183,6 +187,8 @@ class AttendanceController extends Controller
             ? Carbon::parse($request->input('date'))->toDateString()
             : $previousDate;
 
+        $this->ensureContractIsValid((int) $request->input('personnel_id'), $newDate);
+
         $rawTime = $request->input('time');
         $newTime = ! empty($rawTime)
             ? (strlen($rawTime) === 5 ? $rawTime.':00' : $rawTime)
@@ -236,6 +242,20 @@ class AttendanceController extends Controller
         $this->syncOperationsForDate($dateStr);
 
         return $this->respond($request, 'Asistencia eliminada correctamente.', null);
+    }
+
+    /**
+     * REGLA DE NEGOCIO: solo se registra asistencia en fechas cubiertas por un contrato vigente del trabajador.
+     */
+    private function ensureContractIsValid(int $personnelId, string $date): void
+    {
+        $hasContract = Contract::where('personnel_id', $personnelId)->validOn($date)->exists();
+
+        if (! $hasContract) {
+            throw ValidationException::withMessages([
+                'date' => 'El trabajador no tiene un contrato vigente el '.Carbon::parse($date)->format('d/m/Y').'.',
+            ]);
+        }
     }
 
     /**
