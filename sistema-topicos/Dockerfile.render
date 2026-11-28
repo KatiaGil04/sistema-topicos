@@ -1,0 +1,109 @@
+# ==============================================================================
+# ETAPA 1: Construcción de assets del frontend (Vite / Tailwind / JS)
+# ==============================================================================
+FROM node:20-alpine AS node_builder
+
+WORKDIR /app
+
+# Copiar manifiestos de dependencias e instalarlas limpiamente
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+
+# Copiar archivos fuente necesarios para compilar assets
+COPY resources/ ./resources/
+COPY vite.config.js postcss.config.js tailwind.config.js ./
+
+# Compilar assets para producción
+RUN npm run build
+
+# ==============================================================================
+# ETAPA 2: Instalación de dependencias de PHP (Composer sin dev tools)
+# ==============================================================================
+FROM composer:2 AS composer_builder
+
+WORKDIR /app
+
+COPY composer.json composer.lock ./
+
+# Instalar dependencias excluyendo las de desarrollo
+RUN composer install \
+    --no-dev \
+    --no-interaction \
+    --prefer-dist \
+    --optimize-autoloader \
+    --no-scripts \
+    --ignore-platform-reqs
+
+# ==============================================================================
+# ETAPA 3: Imagen unificada de producción para Render (Nginx + PHP 8.4 FPM)
+# ==============================================================================
+FROM php:8.4-fpm-alpine AS final
+
+LABEL maintainer="Alexis - USAT" \
+      description="Imagen unificada (Nginx + PHP-FPM) para despliegue en Render"
+
+# Instalar Nginx, Supervisor, dependencias del sistema y utilidades de red
+RUN apk add --no-cache \
+    nginx \
+    supervisor \
+    bash \
+    netcat-openbsd \
+    curl \
+    libpng-dev \
+    libjpeg-turbo-dev \
+    freetype-dev \
+    libzip-dev \
+    icu-dev \
+    oniguruma-dev \
+    linux-headers
+
+# Configurar e instalar extensiones de PHP requeridas por Laravel y MySQL
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j$(nproc) \
+        pdo_mysql \
+        mbstring \
+        exif \
+        pcntl \
+        bcmath \
+        gd \
+        zip \
+        intl \
+        calendar \
+        opcache
+
+# Copiar configuración personalizada de PHP
+COPY docker/php/php.ini /usr/local/etc/php/conf.d/custom.ini
+
+# Limpiar configuraciones previas y copiar Nginx y Supervisord para Render
+RUN rm -rf /etc/nginx/conf.d/* /etc/nginx/http.d/*
+COPY docker/render/nginx.conf /etc/nginx/nginx.conf
+COPY docker/render/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+
+# Copiar binario de Composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /var/www/html
+
+# Copiar código fuente de la aplicación (respetando .dockerignore)
+COPY . .
+
+# Copiar vendor de la etapa de Composer
+COPY --from=composer_builder /app/vendor ./vendor
+
+# Copiar assets compilados de la etapa de Node
+COPY --from=node_builder /app/public/build ./public/build
+
+# Optimizar el autoloader de Composer con todo el código presente
+RUN composer dump-autoload --optimize --no-dev --classmap-authoritative
+
+# Crear carpetas de runtime de Nginx y ajustar permisos
+RUN mkdir -p /run/nginx /var/log/nginx \
+    && chown -R www-data:www-data /var/www/html \
+    && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache \
+    && chmod +x /var/www/html/docker/render/entrypoint.sh
+
+# Render asigna el puerto en la variable $PORT y Nginx lo toma en el entrypoint
+EXPOSE 80 10000
+
+# Script de entrada para configuración, migraciones y arranque de Supervisord
+ENTRYPOINT ["/var/www/html/docker/render/entrypoint.sh"]
