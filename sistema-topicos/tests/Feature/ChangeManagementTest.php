@@ -357,6 +357,8 @@ class ChangeManagementTest extends TestCase
             'status' => 1,
         ]);
 
+        Contract::factory()->create(['personnel_id' => $worker->id]);
+
         $opMorning = Operation::create([
             'code' => 'OP-2026-MORN',
             'date' => today()->format('Y-m-d'),
