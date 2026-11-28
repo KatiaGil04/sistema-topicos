@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Attendance;
 use App\Models\ChangeReason;
+use App\Models\Contract;
 use App\Models\Operation;
 use App\Models\OperationCrew;
 use App\Models\OperationSubstitution;
@@ -36,9 +37,10 @@ class ChangeManagementTest extends TestCase
         $reason = ChangeReason::firstOrFail();
         $this->assertSame('REPROGRAMACIÓN POR OBRAS', $reason->name);
 
-        $this->get(route('admin.change-reasons.index'))
+        $this->get(route('admin.change-reasons.index'))->assertOk();
+        $this->getJson(route('admin.change-reasons.index'))
             ->assertOk()
-            ->assertSee('REPROGRAMACIÓN POR OBRAS');
+            ->assertJsonPath('data.0.name', 'REPROGRAMACIÓN POR OBRAS');
 
         $this->put(route('admin.change-reasons.update', $reason), [
             'name' => 'Reprogramación Vial',
@@ -281,6 +283,7 @@ class ChangeManagementTest extends TestCase
             'dni' => '70000011',
             'status' => 1,
         ]);
+        Contract::factory()->create(['personnel_id' => $driver->id]);
 
         $attendance = Attendance::create([
             'personnel_id' => $driver->id,
