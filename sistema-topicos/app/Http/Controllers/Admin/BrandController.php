@@ -56,7 +56,6 @@ class BrandController extends Controller
             $this->deleteLogo($brand);
             $data['logo'] = $this->storeLogo($request);
         } else {
-            // Sin archivo nuevo: se conserva el logo que ya tenía (nunca se borra por omisión).
             unset($data['logo']);
         }
 
@@ -65,14 +64,9 @@ class BrandController extends Controller
         return $this->respond($request, 'Marca actualizada correctamente.', $brand->fresh());
     }
 
-    /**
-     * Baja lógica: activa o desactiva la marca sin borrar el registro ni su logo,
-     * para conservar los vehículos históricos que la usan.
-     */
     public function toggleStatus(Request $request, Brand $brand): JsonResponse|RedirectResponse
     {
         if ($brand->isActive()) {
-            // TODO (módulo Vehículos): bloquear si tiene modelos o vehículos activos asociados.
             $brand->update(['status' => Brand::STATUS_INACTIVE]);
             $message = 'Marca desactivada.';
         } else {
@@ -114,10 +108,6 @@ class BrandController extends Controller
         }
     }
 
-    /**
-     * Eliminación física: borra el registro de la base de datos. Solo se permite si nada depende de él;
-     * en caso contrario conviene usar la baja lógica (desactivar), que conserva el historial.
-     */
     public function destroy(Request $request, Brand $brand): JsonResponse|RedirectResponse
     {
         if ($brand->models()->exists()) {

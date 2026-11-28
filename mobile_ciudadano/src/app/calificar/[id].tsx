@@ -1,4 +1,3 @@
-/** Pantalla 6 — Calificar el servicio: 1 a 5 estrellas y comentario opcional. */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -26,7 +25,7 @@ export default function CalificarScreen() {
       setRating(s.rating.mine.rating);
       setComment(s.rating.mine.comment ?? '');
     }
-  }, [s?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [s?.id]);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/historial'));
   const header = <AppHeader title="Calificar Servicio" left={{ icon: 'chevron-left', onPress: back, label: 'Volver' }} />;

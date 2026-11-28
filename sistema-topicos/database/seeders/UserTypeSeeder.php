@@ -7,14 +7,8 @@ use App\Models\UserType;
 use App\Support\PermissionRegistry;
 use Illuminate\Database\Seeder;
 
-/**
- * Tipos de usuario (perfiles). El Administrador tiene acceso total; los demás traen
- * permisos por defecto de uno o más módulos que luego se personalizan por usuario.
- * Requiere PermissionSeeder antes.
- */
 class UserTypeSeeder extends Seeder
 {
-    /** nombre => [descripción, acceso total, módulos del catálogo, permisos sueltos extra] */
     private const PROFILES = [
         UserType::ADMINISTRATOR => ['Acceso total al sistema.', true, [], []],
         'Gestión Vehicular' => ['Administra colores, marcas, modelos, tipos y vehículos.', false, ['Gestión de Vehículos'], []],
@@ -46,7 +40,6 @@ class UserTypeSeeder extends Seeder
                 ->pluck('name')
                 ->merge($extra);
 
-            // El Administrador no necesita permisos marcados (full_access ya da todo).
             $type->permissions()->sync(
                 $fullAccess ? [] : Permission::whereIn('name', $names)->pluck('id')
             );

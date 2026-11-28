@@ -113,9 +113,11 @@
                             <dt class="col-sm-4 text-muted small">Duración real:</dt>
                             <dd class="col-sm-8">
                                 @if ($operation->real_start_time && $operation->real_end_time)
-                                    {{ $operation->real_start_time->diffInHours($operation->real_end_time) }} hrs {{ $operation->real_start_time->diff($operation->real_end_time)->format('%I min') }}
+                                    @php($elapsed = $operation->real_start_time->diff($operation->real_end_time))
+                                    {{ $elapsed->days * 24 + $elapsed->h }} h {{ sprintf('%02d', $elapsed->i) }} min
                                 @elseif ($operation->real_start_time)
-                                    {{ $operation->real_start_time->diffInHours(now()) }} hrs {{ $operation->real_start_time->diff(now())->format('%I min') }} (transcurridos)
+                                    @php($elapsed = $operation->real_start_time->diff(now()))
+                                    {{ $elapsed->days * 24 + $elapsed->h }} h {{ sprintf('%02d', $elapsed->i) }} min (transcurridos)
                                 @else
                                     --
                                 @endif

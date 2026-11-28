@@ -7,7 +7,7 @@ import { tokenStorage } from './tokenStorage';
 
 interface AuthState {
   user: Driver | null;
-  loading: boolean; // true mientras se lee la sesión guardada al abrir la app
+  loading: boolean;
   signIn(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
 }
@@ -18,7 +18,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Driver | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Sesión persistente: si hay token guardado, se entra directo sin volver a loguearse.
   useEffect(() => {
     tokenStorage
       .getUser()
@@ -46,7 +45,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await api.logout();
     } catch {
-      // si no hay red igual cerramos la sesión local
     }
     await clearSession();
   }, [clearSession]);

@@ -10,7 +10,6 @@ interface AuthState {
   loading: boolean;
   signIn(email: string, password: string): Promise<void>;
   register(data: RegisterData): Promise<void>;
-  /** Actualiza los datos guardados (por ejemplo, al cambiar de zona). */
   setUser(user: Citizen): Promise<void>;
   signOut(): Promise<void>;
 }
@@ -22,7 +21,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<Citizen | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Sesión persistente: con token guardado se entra directo.
   useEffect(() => {
     tokenStorage
       .getUser()
@@ -61,7 +59,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await api.logout();
     } catch {
-      // sin red igual se cierra la sesión local
     }
     await clearSession();
   }, [clearSession]);

@@ -1,11 +1,3 @@
-/**
- * Mapa del recorrido: Leaflet + OpenStreetMap dentro de un WebView (ver map/mapHtml.ts).
- * No necesita API key de Google Maps y funciona igual en Expo Go y en el APK.
- *
- * - mode="live"   → trayecto en vivo, punto pulsante en la posición actual.
- * - mode="replay" → trayecto completo con marcador verde (inicio) y rojo (fin).
- * - zone          → perímetro de la zona (del módulo de Zonas), en línea discontinua.
- */
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, type ComponentType, type Ref } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
@@ -14,8 +6,6 @@ import { colors } from '../theme';
 import { buildMapHtml } from './map/mapHtml';
 import { Icon } from './ui';
 
-// Los tipos de react-native-webview 14 resuelven sus props a `never` con React 19;
-// este alias solo corrige el tipado, el componente es el mismo.
 type WebViewRef = { injectJavaScript(script: string): void };
 const Web = WebView as unknown as ComponentType<WebViewProps & { ref?: Ref<WebViewRef> }>;
 
@@ -28,7 +18,6 @@ export interface RouteMapHandle {
 interface Props {
   points: Pick<RoutePoint, 'latitude' | 'longitude'>[];
   mode: 'live' | 'replay';
-  /** Perímetro de la zona como [[lat, lng], ...]. */
   zone?: [number, number][];
   showRecenterButton?: boolean;
 }

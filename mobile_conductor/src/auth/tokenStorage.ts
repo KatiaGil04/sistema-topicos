@@ -6,14 +6,11 @@ import type { Driver } from '../api/types';
 const TOKEN_KEY = 'rsu_token';
 const USER_KEY = 'rsu_user';
 
-// En Android/iOS el token va cifrado (SecureStore). En la vista web de desarrollo
-// SecureStore no existe, así que ahí se usa el almacenamiento normal.
 const store =
   Platform.OS === 'web'
     ? { get: AsyncStorage.getItem, set: AsyncStorage.setItem, del: AsyncStorage.removeItem }
     : { get: SecureStore.getItemAsync, set: SecureStore.setItemAsync, del: SecureStore.deleteItemAsync };
 
-/** Token y datos del conductor guardados en el teléfono (sesión persistente). */
 export const tokenStorage = {
   get: () => store.get(TOKEN_KEY),
   async getUser(): Promise<Driver | null> {

@@ -12,7 +12,6 @@ return new class extends Migration
             $table->id();
             $table->string('name', 100)->index();
             $table->text('description')->nullable();
-            // 1 = activo, 0 = inactivo (baja lógica).
             $table->unsignedTinyInteger('status')->default(1)->index();
             $table->timestamps();
         });

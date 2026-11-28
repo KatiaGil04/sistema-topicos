@@ -251,6 +251,8 @@ class ScheduleDashboardController extends Controller
                 'vehicle_id' => $operation->vehicle_id,
                 'vehicle_label' => $currentVehicleLabel,
                 'update_url' => route('admin.schedules.dashboard-update', $operation),
+                'is_locked' => $operation->isLocked(),
+                'locked_message' => $operation->isLocked() ? $operation->lockedMessage() : null,
             ],
             'crews' => $crews,
             'available_shifts' => $shifts,
@@ -265,6 +267,10 @@ class ScheduleDashboardController extends Controller
      */
     public function updateFromDashboard(Request $request, Operation $operation): RedirectResponse
     {
+        if ($operation->isLocked()) {
+            return back()->with('error', $operation->lockedMessage());
+        }
+
         $validated = $request->validate([
             'new_date' => ['nullable', 'date'],
             'new_shift_id' => ['nullable', 'integer', 'exists:shifts,id'],

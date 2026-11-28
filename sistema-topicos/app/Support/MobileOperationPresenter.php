@@ -9,13 +9,6 @@ use App\Models\Personnel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
-/**
- * Convierte las operaciones (programaciones diarias) al JSON que consume la app móvil
- * del conductor (Avance 08). Contrato completo en mobile_conductor/API_CONTRACT.md.
- *
- * Una "programación" de la app = una fila de `operations` (una fecha concreta).
- * Un "recorrido" de la app = esa misma operación una vez iniciada (EN_RECORRIDO / FINALIZADA).
- */
 class MobileOperationPresenter
 {
     private const DAY_LABELS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -25,13 +18,11 @@ class MobileOperationPresenter
         'jueves' => 4, 'viernes' => 5, 'sabado' => 6,
     ];
 
-    /** Relaciones que necesita cualquier respuesta de la app. */
     public const WITH = [
         'shiftModel', 'zoneModel', 'vehicleModel', 'schedule', 'personnelGroup',
         'assistantOne', 'assistantTwo', 'activeCrews.personnel',
     ];
 
-    /** Operaciones donde el personal es el conductor (columna driver_id o tripulación activa). */
     public static function forDriver(Personnel $driver): Builder
     {
         return Operation::query()->where(function (Builder $query) use ($driver) {
@@ -94,12 +85,6 @@ class MobileOperationPresenter
         return self::route($operation) + ['points' => $points];
     }
 
-    /**
-     * Asistencia del personal de la operación. Usa la misma fuente que el panel web
-     * (syncCrewAttendances + operation_crews) para que la app y canStart() coincidan.
-     *
-     * @return list<array<string, mixed>>
-     */
     public static function attendance(Operation $operation, Personnel $me): array
     {
         $crews = $operation->activeCrews;
@@ -113,6 +98,8 @@ class MobileOperationPresenter
                     return [
                         'employee_id' => $crew->personnel_id ?? $crew->id,
                         'name' => $isMe ? 'Conductor (Tú)' : $crew->person_name,
+                        'full_name' => $crew->person_name,
+                        'dni' => $crew->dni,
                         'role' => self::isDriverRole($crew->role) ? 'driver' : 'helper',
                         'is_me' => $isMe,
                         'status' => match ($crew->attendance_status) {
@@ -124,7 +111,6 @@ class MobileOperationPresenter
                 })->values()->all();
         }
 
-        // Operaciones sin tripulación registrada: se arma con driver/assistant_* y la tabla attendances.
         $date = $operation->date?->toDateString() ?? today()->toDateString();
         $people = collect([
             ['person' => $operation->driver, 'role' => 'driver'],
@@ -133,7 +119,6 @@ class MobileOperationPresenter
         ])->filter(fn ($row) => $row['person'] !== null);
 
         return $people->map(function ($row) use ($date, $me) {
-            /** @var Personnel $person */
             $person = $row['person'];
             $mark = Attendance::where('personnel_id', $person->id)->whereDate('date', $date)->latest('time')->first();
             $isMe = $person->id === $me->id;
@@ -141,6 +126,8 @@ class MobileOperationPresenter
             return [
                 'employee_id' => $person->id,
                 'name' => $isMe ? 'Conductor (Tú)' : self::fullName($person),
+                'full_name' => self::fullName($person),
+                'dni' => $person->dni,
                 'role' => $row['role'],
                 'is_me' => $isMe,
                 'status' => $mark === null ? 'pending' : ((int) $mark->status === Attendance::STATUS_PRESENT ? 'present' : 'absent'),
@@ -167,7 +154,6 @@ class MobileOperationPresenter
         return [
             'id' => $zone?->id ?? 0,
             'name' => $zone?->name ?? (string) $operation->zone,
-            // Perímetro de la zona [[lat, lng], ...] para dibujarlo en el mapa.
             'coordinates' => $zone?->coordinates ?? [],
         ];
     }
@@ -196,7 +182,6 @@ class MobileOperationPresenter
         ];
     }
 
-    /** @return list<array{id: int, name: string}> */
     public static function helpers(Operation $operation): array
     {
         $assistants = collect([$operation->assistantOne, $operation->assistantTwo])->filter();
@@ -211,7 +196,6 @@ class MobileOperationPresenter
             ->values()->all();
     }
 
-    /** @return list<string> Días de la programación: ["Lun", "Mar", ...] */
     private static function days(Operation $operation): array
     {
         $raw = $operation->schedule?->weekdays ?? $operation->personnelGroup?->work_days ?? [];
@@ -222,7 +206,6 @@ class MobileOperationPresenter
                 : (self::DAY_NUMBERS[strtr(mb_strtolower(trim((string) $day)), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u'])] ?? null))
             ->filter(fn ($day) => $day !== null && $day >= 0 && $day <= 6)
             ->unique()
-            // Lunes primero, domingo al final.
             ->sortBy(fn ($day) => $day === 0 ? 7 : $day)
             ->values();
 

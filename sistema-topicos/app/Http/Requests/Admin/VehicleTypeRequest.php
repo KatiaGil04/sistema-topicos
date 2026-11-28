@@ -24,7 +24,6 @@ class VehicleTypeRequest extends FormRequest
     {
         $nameRules = ['required', 'string', 'max:100'];
 
-        // Nombre único solo entre los registros activos: uno inactivo puede repetirse.
         if ((int) $this->input('status') === VehicleType::STATUS_ACTIVE) {
             $nameRules[] = Rule::unique('vehicletypes', 'name')
                 ->where('status', VehicleType::STATUS_ACTIVE)

@@ -16,7 +16,6 @@ return new class extends Migration
             $table->foreignId('model_id')->constrained('brandmodels')->restrictOnDelete();
             $table->foreignId('color_id')->constrained('vehiclecolors')->restrictOnDelete();
             $table->string('name', 100);
-            // Formatos que exige la guía: XXXXXX, XX-XXXX o XXX-XXX.
             $table->string('plate', 10)->index();
             $table->unsignedSmallInteger('year');
             $table->decimal('load_capacity', 8, 2);
@@ -24,7 +23,6 @@ return new class extends Migration
             $table->decimal('compaction_capacity_tn', 8, 2);
             $table->unsignedSmallInteger('occupant_capacity');
             $table->text('description')->nullable();
-            // 1 = activo, 0 = inactivo (baja lógica).
             $table->unsignedTinyInteger('status')->default(1)->index();
             $table->timestamps();
         });

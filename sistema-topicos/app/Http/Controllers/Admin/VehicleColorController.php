@@ -50,14 +50,9 @@ class VehicleColorController extends Controller
         return $this->respond($request, 'Color actualizado correctamente.', $vehicleColor->fresh());
     }
 
-    /**
-     * Baja lógica: activa o desactiva el color sin borrar el registro,
-     * para conservar los vehículos históricos que lo usan.
-     */
     public function toggleStatus(Request $request, VehicleColor $vehicleColor): JsonResponse|RedirectResponse
     {
         if ($vehicleColor->isActive()) {
-            // TODO (módulo Vehículos): bloquear si tiene vehículos activos con este color.
             $vehicleColor->update(['status' => VehicleColor::STATUS_INACTIVE]);
             $message = 'Color desactivado.';
         } else {
@@ -83,10 +78,6 @@ class VehicleColorController extends Controller
         return $this->respond($request, $message, $vehicleColor->fresh());
     }
 
-    /**
-     * Eliminación física: borra el registro de la base de datos. Solo se permite si nada depende de él;
-     * en caso contrario conviene usar la baja lógica (desactivar), que conserva el historial.
-     */
     public function destroy(Request $request, VehicleColor $vehicleColor): JsonResponse|RedirectResponse
     {
         if ($vehicleColor->vehicles()->exists()) {

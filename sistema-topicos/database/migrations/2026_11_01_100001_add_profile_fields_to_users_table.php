@@ -6,12 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Datos del usuario que pide el Avance 07. Son nulos para no romper los usuarios
-     * que ya existen ni el registro de Jetstream; el formulario de Usuarios los exige.
-     * "name" se mantiene como los nombres del usuario. Sin licencia: según la clase, los
-     * usuarios solo usan la plataforma web (la licencia es del personal conductor).
-     */
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {

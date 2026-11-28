@@ -3,27 +3,22 @@
 namespace App\Http\Controllers\Api\Mobile;
 
 use App\Http\Controllers\Controller;
+use App\Models\Attendance;
 use App\Models\Operation;
 use App\Models\Personnel;
 use App\Support\MobileOperationPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/**
- * Pantallas "Mis programaciones" y "Programación de hoy" de la app móvil (Avance 08).
- */
 class ScheduleController extends Controller
 {
-    /** Programaciones vigentes del conductor (hoy y próximas), ordenadas por fecha. */
     public function index(Request $request): JsonResponse
     {
-        /** @var Personnel $driver */
         $driver = $request->user();
 
         $operations = MobileOperationPresenter::forDriver($driver)
             ->with(MobileOperationPresenter::WITH)
             ->where(fn ($query) => $query
-                // El recorrido en curso aparece aunque sea de ayer (turno noche que cruza la medianoche).
                 ->where('status', Operation::STATUS_IN_PROGRESS)
                 ->orWhere(fn ($pending) => $pending
                     ->whereDate('date', '>=', today())
@@ -36,13 +31,8 @@ class ScheduleController extends Controller
         return response()->json($operations->map(fn (Operation $op) => MobileOperationPresenter::schedule($op))->values());
     }
 
-    /**
-     * Programación del día con la asistencia del personal: el recorrido en curso del
-     * conductor o, si no hay, su próxima programación de hoy.
-     */
     public function today(Request $request): JsonResponse
     {
-        /** @var Personnel $driver */
         $driver = $request->user();
         $base = MobileOperationPresenter::forDriver($driver);
 
@@ -55,14 +45,48 @@ class ScheduleController extends Controller
         return $this->detail($driver, $operation);
     }
 
-    /** Lo mismo que today(), para una programación elegida en "Mis programaciones". */
     public function show(Request $request, Operation $operation): JsonResponse
     {
-        /** @var Personnel $driver */
         $driver = $request->user();
         abort_unless(MobileOperationPresenter::forDriver($driver)->whereKey($operation->id)->exists(), 404, 'Programación no encontrada.');
 
         return $this->detail($driver, $operation);
+    }
+
+    public function markAttendance(Request $request, Operation $operation): JsonResponse
+    {
+        $driver = $request->user();
+        abort_unless(MobileOperationPresenter::forDriver($driver)->whereKey($operation->id)->exists(), 404, 'Programación no encontrada.');
+
+        if (! $operation->date?->isToday()) {
+            return response()->json(['message' => 'Solo puedes marcar tu asistencia el día de la programación.'], 422);
+        }
+        if (in_array($operation->status, [Operation::STATUS_FINISHED, Operation::STATUS_CANCELLED], true)) {
+            return response()->json(['message' => 'La programación ya fue finalizada o cancelada.'], 422);
+        }
+
+        $shiftId = $operation->resolveShiftId();
+        $alreadyPresent = Attendance::where('personnel_id', $driver->id)
+            ->whereDate('date', today())
+            ->when($shiftId, fn ($q) => $q->where('shift_id', $shiftId))
+            ->where('status', Attendance::STATUS_PRESENT)
+            ->exists();
+
+        if ($alreadyPresent) {
+            return response()->json(['message' => 'Ya registraste tu asistencia para este turno.'], 422);
+        }
+
+        Attendance::create([
+            'personnel_id' => $driver->id,
+            'shift_id' => $shiftId,
+            'date' => today()->toDateString(),
+            'time' => now()->format('H:i:s'),
+            'type' => Attendance::TYPE_ENTRY,
+            'status' => Attendance::STATUS_PRESENT,
+            'notes' => "Marcada desde la app del conductor ({$operation->code})",
+        ]);
+
+        return $this->detail($driver, $operation->fresh());
     }
 
     private function detail(Personnel $driver, ?Operation $operation): JsonResponse
@@ -75,10 +99,10 @@ class ScheduleController extends Controller
                 'all_present' => false,
                 'active_route_id' => null,
                 'blocking_reasons' => [],
+                'can_mark_attendance' => false,
             ]);
         }
 
-        // Misma fuente de asistencia que el panel web: marcaciones reales → operation_crews.
         $operation->syncCrewAttendances();
         $operation->load(MobileOperationPresenter::WITH);
 
@@ -101,6 +125,9 @@ class ScheduleController extends Controller
             'all_present' => $allPresent,
             'active_route_id' => $operation->isInProgress() ? $operation->id : null,
             'blocking_reasons' => array_values($reasons),
+            'can_mark_attendance' => $operation->date?->isToday()
+                && ! in_array($operation->status, [Operation::STATUS_FINISHED, Operation::STATUS_CANCELLED], true)
+                && collect($attendance)->contains(fn ($row) => $row['is_me'] && $row['status'] !== 'present'),
         ]);
     }
 }

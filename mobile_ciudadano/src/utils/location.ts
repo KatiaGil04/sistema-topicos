@@ -3,7 +3,6 @@ import type { LatLng } from '../components/CityMap';
 
 export class LocationError extends Error {}
 
-/** Ubicación actual del teléfono (solo con la app abierta; el ciudadano no necesita segundo plano). */
 export async function getCurrentLocation(): Promise<LatLng> {
   const { status } = await Location.requestForegroundPermissionsAsync();
   if (status !== 'granted') {
@@ -17,7 +16,6 @@ export async function getCurrentLocation(): Promise<LatLng> {
   return { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
 }
 
-/** Igual que getCurrentLocation pero sin pedir permiso ni lanzar errores (para mostrar "Tu ubicación"). */
 export async function tryCurrentLocation(): Promise<LatLng | null> {
   try {
     const perm = await Location.getForegroundPermissionsAsync();

@@ -1,7 +1,3 @@
-/**
- * Perfil del conductor: datos del módulo de Personal (persona, licencia, contrato)
- * y un resumen de sus recorridos. Datos de GET /api/mobile/me.
- */
 import { router } from 'expo-router';
 import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api } from '../../api';

@@ -1,4 +1,3 @@
-/** Pantalla 5 — Recorrido en curso: ubicación cada 5 s y mapa en tiempo real. */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -21,13 +20,10 @@ export default function RecorridoScreen() {
   const [now, setNow] = useState(Date.now());
   const mapRef = useRef<RouteMapHandle>(null);
 
-  // Carga inicial + recarga del trazo al volver de segundo plano.
   useEffect(() => {
     const load = async () => {
-      // reconcile(): si el recorrido guardado ya no está en curso en el servidor, se descarta.
       let current = await tracker.reconcile().catch(() => tracker.getActive());
       if (!current) {
-        // ¿El servidor tiene un recorrido en curso hoy que este teléfono no registra? Se retoma.
         const today = await api.getToday().catch(() => null);
         if (today?.active_route_id) {
           await tracker.adopt(today.active_route_id).catch(() => undefined);
@@ -38,16 +34,13 @@ export default function RecorridoScreen() {
       setTrail(current ? await tracker.getTrail() : []);
       return current;
     };
-    // Si el GPS se detuvo (p. ej. se canceló "Finalizar" por falta de red), lo reanuda.
     void load().then((current) => (current ? tracker.resume() : null)).catch(() => undefined);
     const sub = AppState.addEventListener('change', (s) => s === 'active' && void load());
     return () => sub.remove();
   }, []);
 
-  // Puntos nuevos en vivo.
   useEffect(() => subscribeToPoints((pts) => setTrail((t) => [...t, ...pts])), []);
 
-  // Cronómetro.
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);

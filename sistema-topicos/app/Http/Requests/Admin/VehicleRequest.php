@@ -8,7 +8,6 @@ use Illuminate\Validation\Rule;
 
 class VehicleRequest extends FormRequest
 {
-    // Formatos que exige la guía: XXXXXX, XX-XXXX o XXX-XXX (caracteres alfanuméricos).
     private const PLATE_REGEX = '/^[A-Z0-9]{6}$|^[A-Z0-9]{2}-[A-Z0-9]{4}$|^[A-Z0-9]{3}-[A-Z0-9]{3}$/';
 
     public function authorize(): bool

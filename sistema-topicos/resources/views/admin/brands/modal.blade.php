@@ -104,9 +104,7 @@
             showImage(record.logo_url || '');
         });
 
-
         modal.addEventListener('paste', (event) => {
-            // No interceptar si el usuario está pegando texto en Nombre o Descripción.
             const active = document.activeElement;
             const isTextField = active && (active.tagName === 'TEXTAREA'
                 || (active.tagName === 'INPUT' && active.type === 'text'));
@@ -121,13 +119,10 @@
             const file = item.getAsFile();
             if (!file) return;
 
-            // Los input[type=file] no se llenan con "input.value = archivo" por seguridad;
-            // DataTransfer es el único camino para asignarle un archivo "a mano" desde JS.
             const transfer = new DataTransfer();
             transfer.items.add(new File([file], `logo-pegado.${file.type.split('/')[1] || 'png'}`, { type: file.type }));
             input.files = transfer.files;
             input.dispatchEvent(new Event('change'));
         });
-
     })();
 </script>

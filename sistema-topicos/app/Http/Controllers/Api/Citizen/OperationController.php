@@ -11,17 +11,11 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
-/**
- * Programaciones de la zona del ciudadano, seguimiento en vivo, calificación e historial
- * (Avance 09, pantallas 3 a 8).
- */
 class OperationController extends Controller
 {
-    /** Pantalla 3: programaciones de mi zona en un mes (?month=2026-11). */
     public function index(Request $request): JsonResponse
     {
         $data = $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
-        /** @var Citizen $citizen */
         $citizen = $request->user();
         $month = isset($data['month']) ? Carbon::createFromFormat('Y-m-d', $data['month'].'-01') : today()->startOfMonth();
 
@@ -43,7 +37,6 @@ class OperationController extends Controller
         ]);
     }
 
-    /** Pantalla 4: detalle. */
     public function show(Request $request, Operation $operation): JsonResponse
     {
         $operation->load([...CitizenOperationPresenter::WITH, 'ratings']);
@@ -51,7 +44,6 @@ class OperationController extends Controller
         return response()->json(CitizenOperationPresenter::detail($operation, $request->user()));
     }
 
-    /** Pantalla 5: recorrido (la app consulta cada 5 s mientras está en curso). */
     public function tracking(Operation $operation): JsonResponse
     {
         $operation->load(['zoneModel.sector', 'vehicleModel']);
@@ -59,10 +51,8 @@ class OperationController extends Controller
         return response()->json(CitizenOperationPresenter::tracking($operation));
     }
 
-    /** Pantalla 6: calificar el servicio (1–5 y comentario opcional). Se puede corregir. */
     public function rate(Request $request, Operation $operation): JsonResponse
     {
-        /** @var Citizen $citizen */
         $citizen = $request->user();
 
         if ($operation->status !== Operation::STATUS_FINISHED) {
@@ -88,10 +78,8 @@ class OperationController extends Controller
         return response()->json(CitizenOperationPresenter::detail($operation, $citizen));
     }
 
-    /** Pantalla 7: recorridos finalizados de mi zona (y los que califiqué), del más reciente al más antiguo. */
     public function history(Request $request): JsonResponse
     {
-        /** @var Citizen $citizen */
         $citizen = $request->user();
 
         $operations = Operation::with([...CitizenOperationPresenter::WITH, 'ratings'])

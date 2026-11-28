@@ -1,4 +1,3 @@
-/** Campos de formulario de las pantallas de acceso y registro (estilo del Avance 09). */
 import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -48,7 +47,6 @@ export function PasswordInput(props: TextInputProps) {
   );
 }
 
-/** Lista desplegable de zonas, con botón para elegirla según la ubicación del teléfono. */
 export function ZoneSelect(props: {
   zones: Zone[];
   value: Zone | null;

@@ -9,7 +9,6 @@ use Illuminate\Validation\Rule;
 
 class UserRequest extends FormRequest
 {
-    /** Edad mínima para registrar un usuario del sistema. */
     public const MIN_AGE = 18;
 
     public function authorize(): bool
@@ -33,14 +32,12 @@ class UserRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
-            // DNI y email identifican al usuario (el email es su login): únicos entre todos los usuarios.
             'dni' => ['required', 'digits:8', Rule::unique('users', 'dni')->ignore($userId)],
             'birth_date' => ['required', 'date', 'before_or_equal:'.now()->subYears(self::MIN_AGE)->toDateString()],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
             'phone' => ['nullable', 'regex:/^9\d{8}$/'],
             'user_type_id' => ['required', 'integer', Rule::exists('user_types', 'id')->where('status', UserType::STATUS_ACTIVE)],
             'address' => ['required', 'string', 'max:255'],
-            // Al editar, la contraseña solo cambia si se escribe una nueva.
             'password' => [$isCreate ? 'required' : 'nullable', 'string', 'min:8', 'max:100'],
             'status' => ['required', Rule::in([User::STATUS_ACTIVE, User::STATUS_INACTIVE])],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],

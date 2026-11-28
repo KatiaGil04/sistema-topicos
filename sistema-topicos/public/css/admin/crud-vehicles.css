@@ -1,11 +1,8 @@
-/* Marca/modelo en dos líneas dentro de una celda del listado de vehículos. */
 .crud-subtext {
     color: var(--crud-text-muted);
     display: block;
     font-size: 0.72rem;
 }
-
-/* ---- Modal "Gestión de imágenes" ---- */
 
 .crud-images-dialog {
     --bs-modal-width: 36rem;

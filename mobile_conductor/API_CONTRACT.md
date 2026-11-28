@@ -1,6 +1,6 @@
 # API móvil del conductor — `/api/mobile`
 
-**Ya implementada** en `sistema-topicos` y probada (`tests/Feature/MobileApiTest.php`, 13 pruebas).
+**Ya implementada** en `sistema-topicos` y probada (`tests/Feature/MobileApiTest.php`, 15 pruebas).
 Este documento describe lo que la app espera, para quien la mantenga o despliegue.
 
 ## Archivos en Laravel
@@ -47,6 +47,7 @@ Este documento describe lo que la app espera, para quien la mantenga o despliegu
 | `GET /schedules` | Mis programaciones | `Schedule[]` (hoy en adelante PROGRAMADA/REPROGRAMADO + la EN_RECORRIDO) |
 | `GET /schedules/today` | Programación de hoy | `TodaySchedule` (la EN_RECORRIDO o la próxima de hoy) |
 | `GET /schedules/{operation}/today` | Programación de hoy (desde la lista) | `TodaySchedule` |
+| `POST /schedules/{operation}/attendance` | Programación de hoy → "Marcar mi asistencia" | `TodaySchedule` actualizado. Registra en `attendances` la asistencia **del conductor que usa la app** (entrada, presente, turno de la operación). `422` si no es el día, si la programación ya finalizó o se canceló, o si ya marcó en ese turno |
 | `POST /routes` `{schedule_id}` | Iniciar recorrido | `201 { route }` (si ya estaba en curso: `200` con la misma) |
 | `POST /routes/{operation}/points` `{points: RoutePoint[]}` | Recorrido en curso | `{ saved }` (máx. 500 por envío; solo EN_RECORRIDO) |
 | `POST /routes/{operation}/finish` `{observation}` | Finalizar | `RouteSummary` (observación obligatoria, máx. 500) |
@@ -73,12 +74,13 @@ Este documento describe lo que la app espera, para quien la mantenga o despliegu
 {
   "date": "2026-11-07", "schedule": { Schedule } | null,
   "attendance": [
-    { "employee_id": 7, "name": "Conductor (Tú)", "role": "driver", "is_me": true, "status": "present" },
-    { "employee_id": 9, "name": "Luis García", "role": "helper", "is_me": false, "status": "absent" }
+    { "employee_id": 7, "name": "Conductor (Tú)", "full_name": "Rosa Quispe Távara", "dni": "45678912", "role": "driver", "is_me": true, "status": "present" },
+    { "employee_id": 9, "name": "Luis García", "full_name": "Luis García", "dni": "41234567", "role": "helper", "is_me": false, "status": "absent" }
   ],
   "all_present": false,
   "active_route_id": null,
-  "blocking_reasons": ["El tripulante Luis García (Ayudante) no tiene asistencia confirmada (Estado: falto)."]
+  "blocking_reasons": ["El tripulante Luis García (Ayudante) no tiene asistencia confirmada (Estado: falto)."],
+  "can_mark_attendance": false   // true si es hoy, no finalizó y el conductor aún no figura como presente
 }
 
 // RouteSummary (status: scheduled | in_progress | completed | cancelled)

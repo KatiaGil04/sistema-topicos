@@ -2,10 +2,6 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorMessage } from '../api/client';
 
-/**
- * Carga datos cada vez que la pantalla gana el foco (al volver de otra pantalla la
- * información está actualizada) y cuando cambian `deps`. Devuelve data/error/loading/reload.
- */
 export function useFocusData<T>(loader: () => Promise<T>, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +39,6 @@ export function useFocusData<T>(loader: () => Promise<T>, deps: unknown[] = []) 
     }
     setData(null);
     void run(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
   return { data, error, loading, refreshing, reload: () => run(false), refresh: () => run(true) };

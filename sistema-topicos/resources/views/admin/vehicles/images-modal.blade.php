@@ -1,8 +1,3 @@
-{{--
-    Modal independiente del modal "crud" genérico: no es un formulario de un solo registro,
-    sino varias acciones (subir, marcar principal, eliminar) que se guardan al instante,
-    cada una con su propia petición. Por eso no usa <x-admin.crud-modal crud ...>.
---}}
 <div class="modal fade" id="vehicle-images-modal" tabindex="-1" aria-labelledby="vehicle-images-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable crud-modal-dialog crud-images-dialog">
         <div class="modal-content crud-modal">
@@ -46,7 +41,7 @@
 
 <script>
     (() => {
-        const MAX_IMAGES = 8; // debe coincidir con VehicleImageController::MAX_IMAGES_PER_VEHICLE
+        const MAX_IMAGES = 8;
 
         const modal = document.getElementById('vehicle-images-modal');
         const subtitle = document.getElementById('vehicle-images-modal-subtitle');
@@ -120,7 +115,6 @@
         });
         input.addEventListener('change', () => { uploadFiles(input.files); input.value = ''; });
 
-        // Pegar imágenes desde el portapapeles (Ctrl + V) mientras el modal está abierto.
         document.addEventListener('paste', (event) => {
             if (!modal.classList.contains('show')) return;
 
@@ -183,7 +177,6 @@
                     const res = await fetch(urls.primary(vehicleId, imageId), {
                         method: 'POST',
                         headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
-                        // Laravel simula PATCH/DELETE leyendo "_method" del cuerpo (igual que el resto de crud.js).
                         body: new URLSearchParams({ _token: csrf(), _method: 'PATCH' }),
                     });
                     const payload = await res.json().catch(() => ({}));
@@ -248,7 +241,6 @@
             dropzone.classList.toggle('is-disabled', atLimit);
         }
 
-        // La miniatura y el conteo de imágenes del listado se actualizan recargando esa tabla.
         function refreshTableRow() {
             if (window.jQuery && window.jQuery('#vehicles-table').length) {
                 AdminCrud.refreshTable('#vehicles-table');

@@ -1,4 +1,3 @@
-/** Pantallas 6 y 7 — Finalizar recorrido (observación obligatoria) + confirmación. */
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -54,7 +53,6 @@ export default function FinalizarScreen() {
     setSaving(true);
     setSubmitError(null);
     try {
-      // 1) Detener el GPS y enviar los puntos que falten.
       let allSent = await tracker.stop();
       if (!allSent) allSent = await flushPoints();
       if (!allSent) {
@@ -62,7 +60,6 @@ export default function FinalizarScreen() {
           'No se pudieron enviar las últimas ubicaciones por falta de conexión. Conéctate a internet y vuelve a intentarlo.',
         );
       }
-      // 2) Cerrar el recorrido en el servidor (registra la hora de fin).
       const route = await api.finishRoute(active.route.id, observation.trim(), new Date().toISOString());
       await tracker.clear();
       setFinishedId(route.id);

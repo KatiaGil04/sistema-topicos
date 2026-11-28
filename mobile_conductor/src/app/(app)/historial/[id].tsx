@@ -1,4 +1,3 @@
-/** Pantalla 9 — Detalle del recorrido: trayectoria real en el mapa + datos + observación. */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';

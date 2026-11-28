@@ -1,6 +1,4 @@
-/* Gestión de usuarios y permisos (Avance 07). Usa las variables de crud-base.css. */
 
-/* Foto del usuario en el listado. */
 .crud-avatar {
     border: 1px solid var(--crud-border);
     border-radius: 50%;
@@ -22,7 +20,6 @@
     width: 2.4rem;
 }
 
-/* Tipo de usuario: verde para el de acceso total, neutro para el resto. */
 .crud-user-type {
     border-radius: 999px;
     display: inline-block;
@@ -50,12 +47,10 @@
     text-transform: none;
 }
 
-/* Botón de permisos (llave) en la columna de acciones. */
 .crud-action-permissions {
     color: var(--crud-accent);
 }
 
-/* Foto de perfil dentro del modal: zona de arrastre con vista previa. */
 .crud-photo-drop {
     position: relative;
 }
@@ -72,8 +67,6 @@
 .crud-photo-drop.has-photo .crud-photo-hint {
     display: none;
 }
-
-/* ---------- Pantalla de permisos ---------- */
 
 .crud-permissions-banner {
     align-items: center;
@@ -256,7 +249,6 @@
     z-index: 5;
 }
 
-/* El modal de usuario tiene dos columnas de campos, como el de personal. */
 #user-modal .crud-modal-dialog {
     --bs-modal-width: 46rem;
 }
@@ -273,7 +265,6 @@
     opacity: 0.85;
 }
 
-/* Llave de permisos bloqueada para usuarios con acceso total. */
 .crud-action-permissions.is-locked {
     color: var(--crud-text-muted);
     cursor: not-allowed;

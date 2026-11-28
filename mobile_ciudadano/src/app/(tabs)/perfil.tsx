@@ -1,4 +1,3 @@
-/** Perfil del ciudadano: datos, zona (con opción de cambiarla) y cerrar sesión. */
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -14,7 +13,6 @@ import { useFocusData } from '../../utils/useAsync';
 export default function PerfilScreen() {
   const { user, setUser, signOut } = useAuth();
   const [confirmOut, setConfirmOut] = useState(false);
-  // Se refrescan los datos del servidor (zona, calificaciones) al entrar.
   const { refreshing, refresh } = useFocusData(async () => {
     const me = await api.me();
     await setUser(me);

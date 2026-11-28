@@ -29,7 +29,6 @@
     color: var(--crud-text);
 }
 
-/* Contenedor de DataTables: hereda el fondo del panel (claro u oscuro). */
 [id$='_wrapper'],
 [id$='_wrapper'] .dt-layout-row,
 [id$='_wrapper'] .dt-layout-cell {
@@ -56,7 +55,6 @@
     font-size: 0.75rem;
 }
 
-/* Paginación (Bootstrap 5 dentro de DataTables 2). */
 [id$='_wrapper'] .pagination {
     --bs-pagination-active-bg: var(--crud-primary);
     --bs-pagination-active-border-color: var(--crud-primary);
@@ -79,7 +77,6 @@
 }
 
 @media (max-width: 575.98px) {
-    /* En móvil se dejan solo Anterior / Siguiente y el número actual. */
     [id$='_wrapper'] .pagination .page-item.first,
     [id$='_wrapper'] .pagination .page-item.last {
         display: none;

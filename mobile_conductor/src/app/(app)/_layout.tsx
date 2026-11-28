@@ -1,4 +1,3 @@
-/** Todo lo que está en (app)/ requiere sesión iniciada. */
 import { Redirect, Stack } from 'expo-router';
 import { useEffect } from 'react';
 import { Alert } from 'react-native';
@@ -10,10 +9,8 @@ import { colors } from '../../theme';
 export default function ProtectedLayout() {
   const { user, loading } = useAuth();
 
-  // Si la app se cerró en pleno recorrido, al volver a abrirla reanuda el GPS.
   useEffect(() => {
     if (!user) return;
-    // Primero se valida contra el servidor: un recorrido viejo o ya cerrado se descarta.
     tracker
       .reconcile()
       .then((active) => (active ? tracker.resume() : null))

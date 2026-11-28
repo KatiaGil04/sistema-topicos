@@ -1,4 +1,3 @@
-/** Pantalla 2 — Encontrar zona según ubicación (y elegirla tocando el mapa). */
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -46,9 +45,7 @@ export default function ZonaScreen() {
       .zones()
       .then(setZones)
       .catch((e) => setError(errorMessage(e)));
-    // La primera vez se busca la zona automáticamente.
     if (isFirst || !user?.zone) void locate();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (!user && !authLoading) return <Redirect href="/login" />;

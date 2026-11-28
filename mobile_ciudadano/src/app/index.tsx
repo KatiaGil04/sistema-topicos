@@ -2,7 +2,6 @@ import { Redirect } from 'expo-router';
 import { useAuth } from '../auth/AuthContext';
 import { LoadingView } from '../components/ui';
 
-/** Sin sesión → ingreso. Sin zona elegida → Seleccionar zona. Si no → Mis programaciones. */
 export default function Index() {
   const { user, loading } = useAuth();
   if (loading) return <LoadingView />;

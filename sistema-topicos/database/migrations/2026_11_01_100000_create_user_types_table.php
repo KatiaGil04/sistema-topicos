@@ -6,10 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Tipos de usuario del sistema (Avance 07). full_access = acceso total sin
-     * depender de los permisos marcados (el tipo Administrador).
-     */
     public function up(): void
     {
         Schema::create('user_types', function (Blueprint $table) {

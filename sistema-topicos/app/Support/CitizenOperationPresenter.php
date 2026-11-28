@@ -6,10 +6,6 @@ use App\Models\Citizen;
 use App\Models\Operation;
 use App\Models\Zone;
 
-/**
- * JSON de la app móvil del ciudadano (Avance 09). Contrato en mobile_ciudadano/API_CONTRACT.md.
- * Una "programación" = una fila de `operations` de la zona del ciudadano.
- */
 class CitizenOperationPresenter
 {
     public const WITH = [
@@ -27,7 +23,6 @@ class CitizenOperationPresenter
         };
     }
 
-    /** Fila de las listas (programaciones e historial). */
     public static function summary(Operation $operation, ?Citizen $citizen = null): array
     {
         $ratings = $operation->relationLoaded('ratings') ? $operation->ratings : $operation->ratings()->get();
@@ -51,7 +46,6 @@ class CitizenOperationPresenter
         ];
     }
 
-    /** Detalle de una programación: tripulación y perímetro de la zona para el mapa. */
     public static function detail(Operation $operation, Citizen $citizen): array
     {
         $driverName = $operation->driver
@@ -66,7 +60,6 @@ class CitizenOperationPresenter
         ];
     }
 
-    /** Recorrido: puntos GPS en orden y el último (posición actual del camión). */
     public static function tracking(Operation $operation): array
     {
         $points = $operation->gpsPoints()->reorder('recorded_at')->get(['latitude', 'longitude', 'speed', 'recorded_at'])
@@ -100,7 +93,6 @@ class CitizenOperationPresenter
             'name' => $zone->name,
             'sector' => $zone->sector?->name,
             'description' => $zone->description,
-            // Perímetro [[lat, lng], ...]
             'coordinates' => $zone->coordinates ?? [],
         ];
     }
@@ -122,7 +114,6 @@ class CitizenOperationPresenter
         ];
     }
 
-    /** Solo se califica un recorrido finalizado de la propia zona. */
     public static function canRate(Operation $operation, Citizen $citizen): bool
     {
         return $operation->status === Operation::STATUS_FINISHED

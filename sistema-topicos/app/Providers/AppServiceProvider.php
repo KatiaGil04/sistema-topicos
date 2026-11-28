@@ -22,6 +22,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if ($this->app->environment('production') || request()->header('x-forwarded-proto') === 'https') {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
+
         // Permisos del panel (Avance 07). Los usuarios inactivos no pueden nada; el tipo con
         // acceso total (Administrador) puede todo; el resto, solo los permisos marcados.
         // Las habilidades que no son del catálogo siguen su camino normal (políticas de Jetstream, etc.).

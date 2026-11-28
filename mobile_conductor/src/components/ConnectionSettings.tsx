@@ -1,6 +1,3 @@
-/**
- * ⚙ Conexión: dirección del servidor Laravel (IP de la PC en la red Wi-Fi o dominio).
- */
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { normalizeServerUrl, saveServerConfig, testServer, type ServerConfig } from '../serverConfig';

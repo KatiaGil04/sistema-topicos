@@ -10,14 +10,6 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/**
- * Tipos de usuario (perfiles) y su información. Sus permisos por defecto se configuran en
- * UserTypePermissionController y se COPIAN al usuario cuando se le asigna el tipo
- * (User::applyTypePermissions): cambiar un tipo después no altera a quienes ya lo tienen.
- *
- * El tipo con acceso total (Administrador) está protegido: no se renombra, desactiva ni elimina,
- * porque el sistema lo busca por nombre y siempre debe existir.
- */
 class UserTypeController extends Controller
 {
     public function index(Request $request): View|JsonResponse
@@ -47,7 +39,6 @@ class UserTypeController extends Controller
         $data = $this->validated($request, $userType);
 
         if ($userType->full_access) {
-            // Administrador: solo se edita la descripción.
             $data = ['description' => $data['description'] ?? $userType->description];
         }
 
@@ -96,7 +87,6 @@ class UserTypeController extends Controller
         return $this->respond($request, 'Tipo de usuario eliminado correctamente.', null);
     }
 
-    /** @return array<string, mixed> */
     private function validated(Request $request, ?UserType $type = null): array
     {
         return $request->validate([
@@ -112,7 +102,6 @@ class UserTypeController extends Controller
         ]);
     }
 
-    /** @return array<string, mixed> */
     private function toArray(UserType $type): array
     {
         $type->loadCount(['permissions', 'users']);

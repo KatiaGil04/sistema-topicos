@@ -1,13 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-/*
- * Tokens de color y tamaño de los CRUD.
- * El modo oscuro de AdminLTE 4 pone data-bs-theme="dark" en <html>,
- * así que basta con redefinir las variables ahí: ningún otro CSS lleva colores fijos.
- */
-
 html {
-    font-size: 87.5%; /* 14px en vez de 16px: reduce todo lo que usa rem, como el zoom al 80% pero permanente */
+    font-size: 87.5%;
 }
 
 :root {
@@ -47,7 +41,6 @@ html {
     --crud-shadow: 0 1rem 2.5rem rgb(16 35 63 / 22%);
 
     --swal2-background: var(--bs-body-bg);
-
 }
 
 [data-bs-theme='dark'] {

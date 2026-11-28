@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('vehicle_id')->constrained('vehicles')->cascadeOnDelete();
             $table->string('image');
-            $table->boolean('profile')->default(false); // imagen principal del vehículo
+            $table->boolean('profile')->default(false);
             $table->unsignedInteger('position')->default(0);
             $table->timestamps();
         });

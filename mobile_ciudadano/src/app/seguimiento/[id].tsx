@@ -1,4 +1,3 @@
-/** Pantalla 5 — Seguimiento del recorrido: el camión en el mapa, actualizado cada 5 s. */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -30,7 +29,6 @@ export default function SeguimientoScreen() {
   const load = useCallback(async () => {
     try {
       const next = await api.tracking(routeId);
-      // Si el recorrido termina mientras se mira, se invita a calificar.
       if (lastStatus.current === 'in_progress' && next.status === 'completed') setFinishedDialog(true);
       lastStatus.current = next.status;
       setData(next);
@@ -41,7 +39,6 @@ export default function SeguimientoScreen() {
     }
   }, [routeId]);
 
-  // Consulta cada 5 s solo mientras la pantalla está visible y el recorrido sigue en curso.
   useFocusEffect(
     useCallback(() => {
       void load();

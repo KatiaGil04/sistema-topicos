@@ -8,12 +8,6 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Las dos apps móviles usan tokens de Sanctum. Este middleware impide que el token de
- * un ciudadano sirva en la API del conductor y viceversa.
- *
- * Uso: ->middleware('mobile.actor:personnel') o ->middleware('mobile.actor:citizen')
- */
 class EnsureMobileActor
 {
     public function handle(Request $request, Closure $next, string $actor): Response

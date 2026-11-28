@@ -36,8 +36,6 @@ class BrandModelController extends Controller
             return response()->json(['data' => $models]);
         }
 
-        // $brands: para el formulario (cualquier marca activa, aunque aún no tenga modelos).
-        // $filterBrands: para el filtro del listado (solo marcas que ya tienen modelos).
         $brands = Brand::active()->orderBy('name')->get(['id', 'name']);
         $filterBrands = Brand::whereHas('models')->orderBy('name')->get(['id', 'name']);
 
@@ -58,14 +56,9 @@ class BrandModelController extends Controller
         return $this->respond($request, 'Modelo actualizado correctamente.', $brandModel->fresh());
     }
 
-    /**
-     * Baja lógica: activa o desactiva el modelo sin borrar el registro,
-     * para conservar los vehículos históricos que lo usan.
-     */
     public function toggleStatus(Request $request, BrandModel $brandModel): JsonResponse|RedirectResponse
     {
         if ($brandModel->isActive()) {
-            // TODO (módulo Vehículos): bloquear si tiene vehículos activos asociados.
             $brandModel->update(['status' => BrandModel::STATUS_INACTIVE]);
             $message = 'Modelo desactivado.';
         } else {
@@ -99,10 +92,6 @@ class BrandModelController extends Controller
         return $this->respond($request, $message, $brandModel->fresh());
     }
 
-    /**
-     * Eliminación física: borra el registro de la base de datos. Solo se permite si nada depende de él;
-     * en caso contrario conviene usar la baja lógica (desactivar), que conserva el historial.
-     */
     public function destroy(Request $request, BrandModel $brandModel): JsonResponse|RedirectResponse
     {
         if ($brandModel->vehicles()->exists()) {

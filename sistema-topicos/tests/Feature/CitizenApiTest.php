@@ -12,9 +12,6 @@ use App\Models\Zone;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * API de la app móvil del ciudadano (Avance 09): /api/citizen/...
- */
 class CitizenApiTest extends TestCase
 {
     use RefreshDatabase;
@@ -69,7 +66,6 @@ class CitizenApiTest extends TestCase
     private function auth(?Citizen $citizen = null): array
     {
         $citizen ??= Citizen::where('email', 'vecino@correo.pe')->first() ?? $this->citizen();
-        // En los tests la app no se reinicia entre peticiones: se olvida el usuario del guard anterior.
         $this->app['auth']->forgetGuards();
 
         return ['Authorization' => 'Bearer '.$citizen->createToken('test')->plainTextToken];
@@ -166,7 +162,6 @@ class CitizenApiTest extends TestCase
 
         $this->postJson("/api/citizen/schedules/{$finished->id}/rating", ['rating' => 4, 'comment' => 'Buen servicio'], $headers)
             ->assertOk()->assertJsonPath('rating.mine.rating', 4)->assertJsonPath('rating.count', 1);
-        // Corregir la calificación no crea otra.
         $this->postJson("/api/citizen/schedules/{$finished->id}/rating", ['rating' => 5], $headers)
             ->assertOk()->assertJsonPath('rating.mine.rating', 5)->assertJsonPath('rating.count', 1);
 
