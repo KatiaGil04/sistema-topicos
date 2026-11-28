@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin\Attendance;
 
+use App\Models\Contract;
 use App\Models\Personnel;
 use App\Models\PersonnelType;
 use App\Models\Shift;
@@ -29,6 +30,12 @@ class NightShiftAttendanceTest extends TestCase
         // 4. Creamos al personal al que se le registrará la asistencia
         $personnel = Personnel::factory()->create([
             'personnel_type_id' => $personnelType->id,
+        ]);
+
+        Contract::factory()->create([
+            'personnel_id' => $personnel->id,
+            'start_date' => '2026-06-01',
+            'end_date' => '2026-12-31',
         ]);
 
         // 5. Simulamos que es la madrugada del día siguiente (ej. 02:00 AM)
